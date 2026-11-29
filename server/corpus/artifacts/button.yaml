@@ -48,7 +48,7 @@ reveal:
     some have a loop on the back instead. They are made from plastic, metal,
     wood, or shell. New shirts often come with a spare sewn inside, and many
     homes keep a tin of loose ones.
-  image: corpus/images/button.jpg
+  image: blobs/artifacts/button.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Button

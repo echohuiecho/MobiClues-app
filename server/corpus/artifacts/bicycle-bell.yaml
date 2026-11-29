@@ -47,7 +47,7 @@ reveal:
     sound warns walkers and other riders that a bicycle is coming. Many
     countries require a bell on every bicycle used on the road. On shared paths
     a short, friendly ring is the usual way to ask someone to let you pass.
-  image: corpus/images/bicycle-bell.jpg
+  image: blobs/artifacts/bicycle-bell.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Bicycle bell

@@ -50,7 +50,7 @@ reveal:
     letters at least 70 millimetres tall. The driver must also show a fare
     card, in Arabic numerals with a dollar sign, for the place named on the
     plate. Passengers read both before they board.
-  image: corpus/images/minibus-placard.jpg
+  image: blobs/artifacts/minibus-placard.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Transport Department, public light bus destination and fare rules

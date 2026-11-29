@@ -48,7 +48,7 @@ reveal:
     Most are bright orange plastic with white reflective bands, so drivers can
     see them in daylight and in headlights. They are hollow, so a crew can
     stack dozens of them in a truck.
-  image: corpus/images/traffic-cone.jpg
+  image: blobs/artifacts/traffic-cone.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Traffic cone

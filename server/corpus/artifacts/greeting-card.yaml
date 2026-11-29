@@ -48,7 +48,7 @@ reveal:
     usually adds a handwritten note and a signature, and the card travels in
     an envelope. After the day, many people stand their cards on a shelf or
     mantel for a while.
-  image: corpus/images/greeting-card.jpg
+  image: blobs/artifacts/greeting-card.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Greeting card

@@ -207,7 +207,9 @@ def test_a_hosted_capture_keeps_its_photo_in_supabase(
     assert picture.status_code == 200
     assert picture.content == next(iter(fake.objects.values()))
 
-    # Corpus pictures still come from the files shipped with the server.
+    # Artifact pictures come only from Storage; none ship with the server.
+    assert client.get("/v1/artifacts/tiffin-carrier/image").status_code == 404
+    fake.objects["artifacts/tiffin-carrier.jpg"] = b"\xff\xd8stored"
     artifact = client.get("/v1/artifacts/tiffin-carrier/image")
     assert artifact.status_code == 200
-    assert artifact.content.startswith(b"\xff\xd8")
+    assert artifact.content == b"\xff\xd8stored"

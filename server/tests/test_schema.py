@@ -148,11 +148,10 @@ def test_an_old_message_can_leave_the_expedition_blank(tmp_path, monkeypatch) ->
     reset_settings()
 
 
-def test_a_saved_picture_replaces_the_corpus_file(tmp_path) -> None:
+def test_artifact_pictures_come_only_from_the_blob_store(tmp_path) -> None:
     store = LocalBlobStore(tmp_path / "blobs")
     save_artifact_image(store, "tiffin-carrier", b"generated")
     assert (tmp_path / "blobs" / "artifacts" / "tiffin-carrier.jpg").is_file()
     assert load_artifact_image(store, "tiffin-carrier") == b"generated"
-    original = load_artifact_image(LocalBlobStore(tmp_path / "empty"), "tiffin-carrier")
-    assert original is not None
-    assert original != b"generated"
+    # No pictures ship with the server: an empty store has none, even for a corpus artifact.
+    assert load_artifact_image(LocalBlobStore(tmp_path / "empty"), "tiffin-carrier") is None

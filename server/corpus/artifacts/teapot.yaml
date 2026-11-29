@@ -47,7 +47,7 @@ reveal:
     are made of ceramic, glass, or metal. Tea drinking spread from China across
     Asia and then to Europe, and the teapot travelled with it. Today a pot of
     tea is set in the middle of the table so that everyone can share it.
-  image: corpus/images/teapot.jpg
+  image: blobs/artifacts/teapot.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Teapot

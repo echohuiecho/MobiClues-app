@@ -48,7 +48,7 @@ reveal:
     many shapes and numbered sizes, from fine points for detail to wide flat
     ones for walls. Painters clean them after use so the bristles stay soft and
     keep their shape.
-  image: corpus/images/paintbrush.jpg
+  image: blobs/artifacts/paintbrush.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Paintbrush

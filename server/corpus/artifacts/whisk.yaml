@@ -48,7 +48,7 @@ reveal:
     common, but flat and spiral versions exist for sauces. Whisks are usually
     stainless steel, and nearly every baker keeps one in the drawer for cakes
     and batters.
-  image: corpus/images/whisk.jpg
+  image: blobs/artifacts/whisk.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Whisk

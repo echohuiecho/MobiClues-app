@@ -48,7 +48,7 @@ reveal:
     whatever is being measured. Tailors use a soft cloth tape that wraps around
     the body. Carpenters say measure twice and cut once, and this is the tool
     they measure with.
-  image: corpus/images/tape-measure.jpg
+  image: blobs/artifacts/tape-measure.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Tape measure

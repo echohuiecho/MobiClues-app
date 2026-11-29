@@ -48,7 +48,7 @@ reveal:
     Hammers are among the oldest tools, starting as stones held in the hand.
     Today the head is usually forged steel, and carpenters carry one in a loop
     on their belt.
-  image: corpus/images/hammer.jpg
+  image: blobs/artifacts/hammer.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Hammer

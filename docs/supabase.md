@@ -88,7 +88,7 @@ Photos, fusion pictures, and admin artifact pictures live in the private bucket 
 
 - The server reads and writes the bucket with the service-role key (`server/app/storage/store.py`). The anon and authenticated keys can't list, read, or upload.
 - Phones never talk to Storage. They load images from the server's `/v1/items/{id}/image` (owner only) and `/v1/artifacts/{id}/image`.
-- Keys: `ab/cd/<sha256>.jpg` for photos and fusions (the same bytes are uploaded once), and `artifacts/<id>.jpg` for admin pictures. The 48 corpus pictures ship with the server in `server/corpus/images/`, and a saved admin picture takes priority over them.
+- Keys: `ab/cd/<sha256>.jpg` for photos and fusions (the same bytes are uploaded once), and `artifacts/<id>.jpg` for artifact pictures. This is the only copy of the 48 corpus pictures; none ship with the server. `scripts.render_corpus_images` redraws any that are missing (see `docs/setup.md`).
 - Uploads run in a worker thread after the model calls and before the turn's commit.
 
 | Variable | Meaning |

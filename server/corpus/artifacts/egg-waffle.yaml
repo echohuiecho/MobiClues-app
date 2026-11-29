@@ -49,7 +49,7 @@ reveal:
     is still hot. It is a Hong Kong street food, sold from carts near schools
     and wet markets, and the grid of bubbles is how you recognise it across a
     crowded pavement.
-  image: corpus/images/egg-waffle.jpg
+  image: blobs/artifacts/egg-waffle.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Hong Kong Heritage Museum

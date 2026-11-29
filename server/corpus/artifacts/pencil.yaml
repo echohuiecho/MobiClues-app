@@ -48,7 +48,7 @@ reveal:
     back to a new point. Pencils are often the first writing tool children
     use, and artists and carpenters rely on them too. Despite the name, there
     is no lead inside.
-  image: corpus/images/pencil.jpg
+  image: blobs/artifacts/pencil.jpg
   licence: Project-generated picture of the object, not a photograph.
 sources:
   - title: Wikipedia, Pencil
