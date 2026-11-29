@@ -1,0 +1,209 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+
+import { MessageRow, TradeCard } from '../../../components/game';
+import { Icon } from '../../../components/Icon';
+import { Loading, PixelField, RetroButton, TextButton, Unavailable, useT } from '../../../components/retro';
+import { Sheet } from '../../../components/Sheet';
+import { useApp } from '../../../state/app';
+import type { ChatEntry } from '../../../state/chat';
+import { useObserved } from '../../../state/observable';
+import { alpha, usePalette } from '../../../theme/colors';
+import { RetroType } from '../../../theme/type';
+
+/** Talk to the tutor, attach items, ask the assessor, or guess. Ports ChatView.swift. */
+export default function ChatScreen() {
+  const app = useApp();
+  const chat = useObserved(app.chat);
+  const play = useObserved(app.play);
+  const inventory = useObserved(app.inventory);
+  const p = usePalette();
+  const t = useT();
+  const list = useRef<FlatList<ChatEntry>>(null);
+  const [picking, setPicking] = useState(false);
+  const [guessing, setGuessing] = useState(false);
+
+  const reload = useCallback(async () => {
+    if (app.inventory.items.length === 0) await app.inventory.reload();
+    await app.reloadChat();
+  }, [app]);
+
+  // Reload now and every 15 s while the tab is in front.
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+      const timer = setInterval(() => void reload(), 15_000);
+      return () => clearInterval(timer);
+    }, [reload]),
+  );
+
+  const send = (text: string, itemId: string | null) => {
+    chat.set({ draft: '', attachedItemId: null });
+    if (play.session) play.send(text, itemId);
+    else chat.sendDesk(text, itemId);
+  };
+
+  const openItem = (id: string) => router.push({ pathname: '/inventory/[id]', params: { id } });
+  const attached = chat.attachedItemId ? inventory.item(chat.attachedItemId) : undefined;
+  const busy = play.sendsArePaused || chat.sending;
+  const trimmed = chat.draft.trim();
+
+  let transcript;
+  if (chat.state.kind === 'loading') transcript = <Loading title={t('Loading the conversation')} />;
+  else if (chat.state.kind === 'failed')
+    transcript = (
+      <Unavailable title={t("Chat didn't load")} description={chat.state.message} action={<TextButton title={t('Try again')} onPress={() => void reload()} />} />
+    );
+  else if (chat.state.kind === 'empty')
+    transcript = <Unavailable icon="bubble" title={t('No messages yet')} description={t('Photograph an object or ask the tutor.')} />;
+  else
+    transcript = (
+      <FlatList
+        ref={list}
+        data={chat.entries}
+        keyExtractor={(entry) => entry.id}
+        contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+        keyboardDismissMode="interactive"
+        renderItem={({ item: entry }) =>
+          entry.kind === 'message' ? (
+            <MessageRow
+              message={entry.message}
+              attachedItem={entry.message.attachment ? inventory.item(entry.message.attachment.item_id) : undefined}
+              onOpenItem={openItem}
+            />
+          ) : (
+            <TradeCard trade={entry.trade} />
+          )
+        }
+      />
+    );
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <View style={{ flex: 1 }}>{transcript}</View>
+      <View style={{ padding: 12, margin: 8, gap: 8, borderWidth: 2, borderColor: p.ink, backgroundColor: p.surface, maxWidth: 760, width: '96%', alignSelf: 'center' }}>
+        {chat.sendError ? (
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Icon name="warning" color={p.danger} size={14} />
+            <Text style={[RetroType.footnote, { color: p.danger, flex: 1 }]}>{chat.sendError}</Text>
+          </View>
+        ) : null}
+        {chat.composerOpen ? (
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <TextButton title={t('Attach an item')} onPress={() => setPicking(true)} testID="chat.attach" />
+            <TextButton title={t('Make a guess')} disabled={!play.session} onPress={() => setGuessing(true)} testID="chat.guess" />
+          </View>
+        ) : null}
+        {attached ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, backgroundColor: alpha(p.mustard, 0.25) }}>
+              <Text numberOfLines={1} style={[RetroType.body, { color: p.ink, flex: 1 }]}>
+                {attached.title}
+              </Text>
+              <Pressable accessibilityLabel={t('Remove attachment')} onPress={() => chat.set({ attachedItemId: null })} hitSlop={8}>
+                <Icon name="close" color={p.ink} size={18} />
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <TextButton
+                title={t('Ask about this')}
+                disabled={busy}
+                onPress={() => send(trimmed || t('What is this, and how is it used?'), attached.id)}
+              />
+              {play.session ? (
+                <TextButton
+                  title={t('Ask the assessor')}
+                  disabled={play.sendsArePaused}
+                  onPress={() => {
+                    play.evaluate(attached.id, chat.draft ? chat.draft : null);
+                    chat.set({ draft: '', attachedItemId: null });
+                  }}
+                />
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <Pressable
+            testID="chat.plus"
+            accessibilityRole="button"
+            accessibilityLabel={t('Add')}
+            onPress={() => chat.set({ composerOpen: !chat.composerOpen })}
+            style={{ width: 40, height: 40, borderWidth: 2, borderColor: p.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="plus" color={p.ink} size={20} />
+          </Pressable>
+          <TextInput
+            value={chat.draft}
+            onChangeText={(draft) => chat.set({ draft })}
+            placeholder={t('Message the tutor')}
+            placeholderTextColor={p.secondary}
+            accessibilityLabel={t('Message the tutor')}
+            multiline
+            style={[RetroType.body, { flex: 1, color: p.ink, minHeight: 40, maxHeight: 120, paddingHorizontal: 8, paddingVertical: 8 }]}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Send')}
+            disabled={busy || !trimmed}
+            onPress={() => send(trimmed, chat.attachedItemId)}
+            style={{ opacity: busy || !trimmed ? 0.4 : 1 }}>
+            <Icon name="send" color={p.accent} size={34} />
+          </Pressable>
+        </View>
+      </View>
+      <Sheet visible={picking} title={t('Attach an item')} onClose={() => setPicking(false)} closeTitle={t('Close')}>
+        {inventory.items.length === 0 ? (
+          <Unavailable icon="box" title={t('Nothing to attach')} />
+        ) : (
+          inventory.items.map((item) => (
+            <TextButton
+              key={item.id}
+              title={item.title}
+              color={p.ink}
+              onPress={() => {
+                chat.set({ attachedItemId: item.id });
+                setPicking(false);
+              }}
+            />
+          ))
+        )}
+      </Sheet>
+      <GuessSheet visible={guessing} onClose={() => setGuessing(false)} />
+    </KeyboardAvoidingView>
+  );
+}
+
+function GuessSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const app = useApp();
+  const play = useObserved(app.play);
+  const t = useT();
+  const [text, setText] = useState('');
+  const [reason, setReason] = useState('');
+  const guess = text.trim();
+  return (
+    <Sheet
+      visible={visible}
+      title={t('Guess')}
+      onClose={onClose}
+      closeTitle={t('Close')}
+      footer={
+        <RetroButton
+          title={t('Submit')}
+          testID="guess.submit"
+          disabled={!guess || play.sendsArePaused}
+          onPress={() => {
+            const because = reason.trim();
+            onClose();
+            setText('');
+            setReason('');
+            play.guess(guess, because || null);
+          }}
+        />
+      }>
+      <PixelField title={t('Name the artifact')} value={text} onChangeText={setText} testID="guess.text" autoCapitalize="sentences" />
+      <PixelField title={t('Why do you think so?')} value={reason} onChangeText={setReason} testID="guess.reason" multiline autoCapitalize="sentences" />
+    </Sheet>
+  );
+}

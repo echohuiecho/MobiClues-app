@@ -1,0 +1,25 @@
+{
+  "api_version": "1.0.0",
+  "providers": {
+    "curator": "mock",
+    "alchemist": "mock",
+    "image": "mock",
+    "assessor": "mock",
+    "tutor": "mock"
+  },
+  "models": {
+    "text": "mock-text",
+    "image": "mock-image"
+  },
+  "prompt_versions": {
+    "curator": "v1",
+    "alchemist": "v1",
+    "assessor": "v1",
+    "tutor": "v1",
+    "referee": "v1"
+  },
+  "upload_limits": {
+    "max_bytes": 4194304,
+    "max_long_side": 2048
+  }
+}

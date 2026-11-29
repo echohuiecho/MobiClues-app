@@ -1,0 +1,21 @@
+{
+  "id": "item-basket",
+  "title": "Woven Bamboo Basket",
+  "origin": "capture",
+  "description": "A round lidded basket of split bamboo, darkened at the rim from steam.",
+  "markings": [
+    "stamped mark: 寶"
+  ],
+  "materials": [
+    "bamboo"
+  ],
+  "image_url": "/v1/items/item-basket/image",
+  "parents": null,
+  "score": {
+    "conceptual": 7.0,
+    "cultural": 6.5,
+    "visual": 4.0,
+    "aggregate": 6.1,
+    "tier": "SR"
+  }
+}

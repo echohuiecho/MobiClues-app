@@ -1,5 +1,14 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## MobiClues rules
+
+1. The phone and the server meet only at `contracts/openapi.yaml`. Never edit `src/api/schema.d.ts`; run `npm run sync:contracts` after a server contract change. Contract changes are made in the server repo, additive only.
+2. Never log tokens, image bytes, or text read from a photo. The request log holds endpoint, status, request id, and timings only.
+3. Every photo goes through `src/privacy/sanitize.ts` before upload. Do not upload a camera or library URI directly.
+4. Turns, guesses, messages, and trades carry an idempotency key; a resend must reuse the same key.
+5. Keys in i18n are the English source text. New strings get a zh-Hant entry in `src/i18n/locales/zh-Hant.extra.json`.
+6. `npm run check` (typecheck and Jest) must pass before each commit. Record decisions in `docs/adr/`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/VALIDATION_ERROR",
+  "title": "Invalid request",
+  "status": 422,
+  "code": "VALIDATION_ERROR",
+  "detail": "A field was missing.",
+  "retryable": false,
+  "request_id": "req-invalid"
+}

@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/TRADE_STALE",
+  "title": "Trade changed",
+  "status": 409,
+  "code": "TRADE_STALE",
+  "detail": "The trade was updated.",
+  "retryable": false,
+  "request_id": "req-trade"
+}

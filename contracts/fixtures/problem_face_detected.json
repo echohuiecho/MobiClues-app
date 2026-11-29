@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/FACE_DETECTED",
+  "title": "A face was detected",
+  "status": 422,
+  "code": "FACE_DETECTED",
+  "detail": "MobiClues only accepts photos of objects.",
+  "retryable": false,
+  "request_id": "req-face"
+}

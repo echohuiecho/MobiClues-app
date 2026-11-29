@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/PII_DETECTED",
+  "title": "Personal information",
+  "status": 422,
+  "code": "PII_DETECTED",
+  "detail": "The photo contains personal information.",
+  "retryable": false,
+  "request_id": "req-pii"
+}

@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/UNSUPPORTED_MEDIA",
+  "title": "Unsupported photo",
+  "status": 415,
+  "code": "UNSUPPORTED_MEDIA",
+  "detail": "Send a JPEG.",
+  "retryable": false,
+  "request_id": "req-media"
+}

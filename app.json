@@ -1,42 +1,61 @@
 {
   "expo": {
-    "name": "MobiClues-app",
-    "slug": "MobiClues-app",
+    "name": "MobiClues",
+    "slug": "mobiclues",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobicluesapp",
+    "scheme": "mobiclues",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "supportsTablet": true,
+      "bundleIdentifier": "app.mobiclues.client"
     },
     "android": {
+      "package": "app.mobiclues.client",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#F6EBD9",
+        "foregroundImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F6EBD9",
+          "image": "./assets/images/AppMark.png",
+          "imageWidth": 160,
+          "dark": { "backgroundColor": "#2A2320" }
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MobiClues photographs objects so the curator can describe them. People and faces are not accepted.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MobiClues can import a photo of an object instead of using the camera."
+        }
+      ],
+      "expo-secure-store",
+      "expo-audio",
+      "expo-localization",
+      "expo-sharing",
+      ["expo-font", { "fonts": ["./assets/fonts/PixelifySans.ttf"] }]
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": false,
+      "reactCompiler": false
     }
   }
 }

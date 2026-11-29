@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/VERSION_CONFLICT",
+  "title": "Version conflict",
+  "status": 409,
+  "code": "VERSION_CONFLICT",
+  "detail": "The session changed.",
+  "retryable": false,
+  "request_id": "req-version"
+}

@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/AI_UNAVAILABLE",
+  "title": "Unavailable",
+  "status": 502,
+  "code": "AI_UNAVAILABLE",
+  "detail": "The agents are unavailable.",
+  "retryable": true,
+  "request_id": "req-down"
+}

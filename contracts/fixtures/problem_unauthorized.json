@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/UNAUTHORIZED",
+  "title": "Unauthorized",
+  "status": 401,
+  "code": "UNAUTHORIZED",
+  "detail": "Sign in again.",
+  "retryable": false,
+  "request_id": "req-auth"
+}

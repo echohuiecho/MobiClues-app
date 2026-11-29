@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/UNSAFE_CONTENT",
+  "title": "Unsafe photo",
+  "status": 422,
+  "code": "UNSAFE_CONTENT",
+  "detail": "That photo cannot be used.",
+  "retryable": false,
+  "request_id": "req-unsafe"
+}

@@ -1,0 +1,3365 @@
+openapi: 3.1.0
+info:
+  title: MobiClues API
+  description: Wire version 1.0.0. Additive notes for the phone contract are in contracts/CHANGELOG.md.
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Report whether the database and the configured providers are up.
+      operationId: health_healthz_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /v1/meta:
+    get:
+      summary: Return the wire version, active models, and upload limits.
+      operationId: meta_v1_meta_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerMeta'
+  /v1/auth/device:
+    post:
+      summary: Sign in with a device id and return a bearer token.
+      operationId: authenticate_v1_auth_device_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/auth/login:
+    post:
+      summary: Sign in with a display name and password and return a bearer token.
+      operationId: login_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/auth/me:
+    get:
+      summary: Return the signed-in user.
+      operationId: current_user_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /v1/consent:
+    post:
+      summary: Record that this player accepted research consent.
+      operationId: record_consent_v1_consent_post
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /v1/admin/users:
+    post:
+      summary: Create a player. Admins only. A duplicate name is rejected.
+      operationId: create_player_v1_admin_users_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /v1/admin/artifacts:
+    get:
+      summary: List every artifact draft and published card. Admins only.
+      operationId: list_artifacts_v1_admin_artifacts_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AdminArtifact'
+                type: array
+                title: Response List Artifacts V1 Admin Artifacts Get
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+    post:
+      summary: Draft an artifact from criteria. Admins only.
+      operationId: create_artifact_v1_admin_artifacts_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /v1/admin/artifacts/{artifact_id}:
+    get:
+      summary: Read one artifact draft. Admins only.
+      operationId: read_artifact_v1_admin_artifacts__artifact_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      summary: Edit an artifact draft. Admins only.
+      operationId: patch_artifact_v1_admin_artifacts__artifact_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      summary: Delete an artifact that is not in play. Admins only.
+      operationId: delete_artifact_v1_admin_artifacts__artifact_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/artifacts/{artifact_id}/image:
+    put:
+      summary: Attach an uploaded picture to an artifact. Admins only.
+      operationId: upload_image_v1_admin_artifacts__artifact_id__image_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_image_v1_admin_artifacts__artifact_id__image_put'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/artifacts/{artifact_id}/image/link:
+    post:
+      summary: Attach a picture from a public HTTPS link. Admins only.
+      operationId: link_image_v1_admin_artifacts__artifact_id__image_link_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageLink'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/artifacts/{artifact_id}/image/generate:
+    post:
+      summary: Draw a picture for an artifact and store it. Admins only.
+      operationId: generate_image_v1_admin_artifacts__artifact_id__image_generate_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageGenerate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/artifacts/{artifact_id}/publish:
+    post:
+      summary: Publish an artifact into the expedition pool. Admins only.
+      operationId: publish_artifact_v1_admin_artifacts__artifact_id__publish_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Artifact Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArtifact'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions:
+    post:
+      summary: Start an expedition and return the first clue, without the artifact
+        name.
+      operationId: start_session_v1_sessions_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionStart'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/active:
+    get:
+      summary: Return the open expedition, or 404 when none is open.
+      operationId: active_session_v1_sessions_active_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /v1/sessions/{id}:
+    get:
+      summary: Return one expedition owned by the signed-in player.
+      operationId: read_session_v1_sessions__id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/artifacts/{id}/image:
+    get:
+      summary: Return the published picture for an artifact.
+      operationId: artifact_image_v1_artifacts__id__image_get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/end:
+    post:
+      summary: End the expedition and return the reveal.
+      operationId: end_session_v1_sessions__id__end_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reveal'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/turns/capture:
+    post:
+      summary: Photograph an object, score it, and store the card in one turn.
+      operationId: capture_v1_sessions__id__turns_capture_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          title: If-Match
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_capture_v1_sessions__id__turns_capture_post'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResult'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/turns/fusion:
+    post:
+      summary: Fuse two owned items into one new card and score it.
+      operationId: fuse_v1_sessions__id__turns_fusion_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          title: If-Match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FusionRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResult'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/turns/evaluate:
+    post:
+      summary: Ask the assessor to score an item the player already owns.
+      operationId: evaluate_v1_sessions__id__turns_evaluate_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          title: If-Match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResult'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/guess:
+    post:
+      summary: Judge a guess and reveal the artifact when it is correct.
+      operationId: guess_v1_sessions__id__guess_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          title: If-Match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuessRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuessResult'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/inventory:
+    get:
+      summary: List the signed-in player's active inventory cards.
+      operationId: inventory_v1_inventory_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPage'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/items/{id}:
+    get:
+      summary: Return one owned item with its score history and parents.
+      operationId: item_detail_v1_items__id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDetail'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      summary: Throw an owned item away. A second delete of a discarded item is empty.
+      operationId: discard_item_v1_items__id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/items/{id}/image:
+    get:
+      summary: Return the picture stored for an owned item.
+      operationId: item_image_v1_items__id__image_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/messages:
+    post:
+      summary: Send a chat message in an expedition, optionally about an attached
+        item.
+      operationId: send_message_v1_sessions__id__messages_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      summary: List chat messages for one expedition.
+      operationId: list_messages_v1_sessions__id__messages_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: After
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePage'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/messages:
+    post:
+      summary: Ask the tutor about an inventory item when no expedition is open.
+      operationId: send_desk_message_v1_messages_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      summary: Messages asked outside an expedition.
+      operationId: list_desk_messages_v1_messages_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: After
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePage'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/trades:
+    post:
+      summary: Offer an owned item to another player, as a swap or a gift.
+      operationId: offer_trade_v1_trades_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TradeOffer'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trade'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      summary: List trades sent or received by the signed-in player.
+      operationId: list_trades_v1_trades_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeList'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/players/{friend_code}/items:
+    get:
+      summary: Active items another player can give back. Titles only, no scores.
+      operationId: player_items_v1_players__friend_code__items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: friend_code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Friend Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradableItemList'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/trades/{id}/accept:
+    post:
+      summary: Accept an open offer and move ownership.
+      operationId: accept_trade_v1_trades__id__accept_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trade'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/trades/{id}/decline:
+    post:
+      summary: Decline an open offer and leave ownership where it was.
+      operationId: decline_trade_v1_trades__id__decline_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trade'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/trades/{id}/cancel:
+    post:
+      summary: Cancel an offer the signed-in player sent.
+      operationId: cancel_trade_v1_trades__id__cancel_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trade'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/quiz:
+    post:
+      summary: Store a before or after quiz. Off unless the quiz feature is enabled.
+      operationId: quiz_v1_sessions__id__quiz_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizBody'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/sessions/{id}/progress:
+    get:
+      summary: Stream turn stage names. Off unless progress streaming is enabled.
+      operationId: progress_v1_sessions__id__progress_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /dev/metrics:
+    get:
+      summary: Show session, turn, and model-call counts. Only answers in dev.
+      operationId: metrics_dev_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/html:
+              schema:
+                type: string
+  /v1/dev/fault:
+    post:
+      summary: Arm a one-shot commit fault for the next turn. Only answers in dev.
+      operationId: arm_fault_v1_dev_fault_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties:
+                type: string
+              type: object
+              title: Body
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    AdminArtifact:
+      properties:
+        id:
+          type: string
+          title: Id
+        name_en:
+          type: string
+          title: Name En
+        name_zh_hant:
+          type: string
+          title: Name Zh Hant
+        aliases:
+          items:
+            type: string
+          type: array
+          title: Aliases
+        theme:
+          type: string
+          title: Theme
+        difficulty:
+          type: string
+          enum:
+          - easy
+          - hard
+          title: Difficulty
+          default: hard
+        profile:
+          additionalProperties:
+            items:
+              type: string
+            type: array
+          type: object
+          title: Profile
+        clue_ladder:
+          items:
+            type: string
+          type: array
+          title: Clue Ladder
+        calibration:
+          items:
+            $ref: '#/components/schemas/CalibrationIn'
+          type: array
+          title: Calibration
+        probe_hints:
+          items:
+            type: string
+          type: array
+          title: Probe Hints
+        summary:
+          type: string
+          title: Summary
+        sources:
+          items:
+            $ref: '#/components/schemas/SourceIn'
+          type: array
+          title: Sources
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+          title: Status
+        has_image:
+          type: boolean
+          title: Has Image
+        image_prompt:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Prompt
+      type: object
+      required:
+      - id
+      - name_en
+      - name_zh_hant
+      - aliases
+      - theme
+      - profile
+      - clue_ladder
+      - calibration
+      - probe_hints
+      - summary
+      - sources
+      - status
+      - has_image
+      title: AdminArtifact
+    ArtifactCard:
+      properties:
+        name:
+          type: string
+          title: Name
+        theme:
+          type: string
+          title: Theme
+        summary:
+          type: string
+          title: Summary
+        image_url:
+          type: string
+          title: Image Url
+        sources:
+          items:
+            $ref: '#/components/schemas/Citation'
+          type: array
+          title: Sources
+        difficulty:
+          anyOf:
+          - type: string
+            enum:
+            - easy
+            - hard
+          - type: 'null'
+          title: Difficulty
+      type: object
+      required:
+      - name
+      - theme
+      - summary
+      - image_url
+      - sources
+      title: ArtifactCard
+    ArtifactCreate:
+      properties:
+        criteria:
+          type: string
+          maxLength: 600
+          minLength: 1
+          title: Criteria
+        theme:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Theme
+        difficulty:
+          type: string
+          enum:
+          - easy
+          - hard
+          title: Difficulty
+          default: hard
+        sources:
+          items:
+            $ref: '#/components/schemas/SourceIn'
+          type: array
+          maxItems: 6
+          title: Sources
+      type: object
+      required:
+      - criteria
+      title: ArtifactCreate
+    ArtifactPatch:
+      properties:
+        name_en:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Name En
+        name_zh_hant:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Name Zh Hant
+        aliases:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Aliases
+        theme:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Theme
+        difficulty:
+          anyOf:
+          - type: string
+            enum:
+            - easy
+            - hard
+          - type: 'null'
+          title: Difficulty
+        profile:
+          anyOf:
+          - additionalProperties:
+              items:
+                type: string
+              type: array
+            type: object
+          - type: 'null'
+          title: Profile
+        clue_ladder:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Clue Ladder
+        calibration:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/CalibrationIn'
+            type: array
+          - type: 'null'
+          title: Calibration
+        probe_hints:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Probe Hints
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Summary
+        sources:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/SourceIn'
+            type: array
+          - type: 'null'
+          title: Sources
+        image_prompt:
+          anyOf:
+          - type: string
+            maxLength: 400
+          - type: 'null'
+          title: Image Prompt
+      type: object
+      title: ArtifactPatch
+    Attachment:
+      properties:
+        type:
+          type: string
+          title: Type
+        item_id:
+          type: string
+          title: Item Id
+      type: object
+      required:
+      - type
+      - item_id
+      title: Attachment
+    AuthRequest:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        display_name:
+          type: string
+          title: Display Name
+      type: object
+      required:
+      - device_id
+      - display_name
+      title: AuthRequest
+    AuthResponse:
+      properties:
+        token:
+          type: string
+          title: Token
+        user:
+          $ref: '#/components/schemas/User'
+      type: object
+      required:
+      - token
+      - user
+      title: AuthResponse
+    Body_capture_v1_sessions__id__turns_capture_post:
+      properties:
+        image:
+          type: string
+          contentMediaType: application/octet-stream
+          title: Image
+        meta:
+          type: string
+          title: Meta
+      type: object
+      required:
+      - image
+      - meta
+      title: Body_capture_v1_sessions__id__turns_capture_post
+    Body_upload_image_v1_admin_artifacts__artifact_id__image_put:
+      properties:
+        image:
+          type: string
+          contentMediaType: application/octet-stream
+          title: Image
+      type: object
+      required:
+      - image
+      title: Body_upload_image_v1_admin_artifacts__artifact_id__image_put
+    CalibrationIn:
+      properties:
+        item:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Item
+        expected:
+          additionalProperties:
+            type: number
+          type: object
+          title: Expected
+      type: object
+      required:
+      - item
+      - expected
+      title: CalibrationIn
+    ChatRequest:
+      properties:
+        text:
+          type: string
+          title: Text
+        item_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Item Id
+      type: object
+      required:
+      - text
+      title: ChatRequest
+    Citation:
+      properties:
+        title:
+          type: string
+          title: Title
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - title
+      - url
+      title: Citation
+    Clue:
+      properties:
+        level:
+          type: integer
+          title: Level
+        dimension:
+          type: string
+          title: Dimension
+        text:
+          type: string
+          title: Text
+      type: object
+      required:
+      - level
+      - dimension
+      - text
+      title: Clue
+    EvaluateRequest:
+      properties:
+        item_id:
+          type: string
+          title: Item Id
+        text:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Text
+      type: object
+      required:
+      - item_id
+      title: EvaluateRequest
+    FusionRequest:
+      properties:
+        item_a_id:
+          type: string
+          title: Item A Id
+        item_b_id:
+          type: string
+          title: Item B Id
+      type: object
+      required:
+      - item_a_id
+      - item_b_id
+      title: FusionRequest
+    GuessRequest:
+      properties:
+        text:
+          type: string
+          title: Text
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - text
+      title: GuessRequest
+    GuessResult:
+      properties:
+        correct:
+          type: boolean
+          title: Correct
+        messages:
+          items:
+            $ref: '#/components/schemas/Message'
+          type: array
+          title: Messages
+        session:
+          $ref: '#/components/schemas/Session'
+        reveal:
+          anyOf:
+          - $ref: '#/components/schemas/Reveal'
+          - type: 'null'
+      type: object
+      required:
+      - correct
+      - messages
+      - session
+      title: GuessResult
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthStatus:
+      properties:
+        status:
+          type: string
+          title: Status
+        database:
+          type: string
+          title: Database
+        providers:
+          type: string
+          title: Providers
+      type: object
+      required:
+      - status
+      - database
+      - providers
+      title: HealthStatus
+    HistoricalScore:
+      properties:
+        conceptual:
+          type: number
+          title: Conceptual
+        cultural:
+          type: number
+          title: Cultural
+        visual:
+          type: number
+          title: Visual
+        aggregate:
+          type: number
+          title: Aggregate
+        tier:
+          type: string
+          enum:
+          - U
+          - N
+          - R
+          - SR
+          - SSR
+          - UR
+          title: Tier
+        session_id:
+          type: string
+          title: Session Id
+        scored_at:
+          type: string
+          title: Scored At
+      type: object
+      required:
+      - conceptual
+      - cultural
+      - visual
+      - aggregate
+      - tier
+      - session_id
+      - scored_at
+      title: HistoricalScore
+    ImageGenerate:
+      properties:
+        prompt:
+          anyOf:
+          - type: string
+            maxLength: 400
+          - type: 'null'
+          title: Prompt
+      type: object
+      title: ImageGenerate
+    ImageLink:
+      properties:
+        url:
+          type: string
+          maxLength: 400
+          minLength: 8
+          title: Url
+      type: object
+      required:
+      - url
+      title: ImageLink
+    Item:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+        origin:
+          type: string
+          enum:
+          - capture
+          - fusion
+          - trade
+          - starter
+          title: Origin
+        description:
+          type: string
+          title: Description
+        markings:
+          items:
+            type: string
+          type: array
+          title: Markings
+        materials:
+          items:
+            type: string
+          type: array
+          title: Materials
+        image_url:
+          type: string
+          title: Image Url
+        parents:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Parents
+        score:
+          anyOf:
+          - $ref: '#/components/schemas/Score'
+          - type: 'null'
+        score_parts:
+          items:
+            $ref: '#/components/schemas/ScorePart'
+          type: array
+          title: Score Parts
+      type: object
+      required:
+      - id
+      - title
+      - origin
+      - description
+      - markings
+      - materials
+      - image_url
+      title: Item
+    ItemDetail:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+        origin:
+          type: string
+          enum:
+          - capture
+          - fusion
+          - trade
+          - starter
+          title: Origin
+        description:
+          type: string
+          title: Description
+        markings:
+          items:
+            type: string
+          type: array
+          title: Markings
+        materials:
+          items:
+            type: string
+          type: array
+          title: Materials
+        image_url:
+          type: string
+          title: Image Url
+        parents:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Parents
+        score:
+          anyOf:
+          - $ref: '#/components/schemas/Score'
+          - type: 'null'
+        score_parts:
+          items:
+            $ref: '#/components/schemas/ScorePart'
+          type: array
+          title: Score Parts
+        scores:
+          items:
+            $ref: '#/components/schemas/HistoricalScore'
+          type: array
+          title: Scores
+        parent_items:
+          items:
+            $ref: '#/components/schemas/Item'
+          type: array
+          title: Parent Items
+      type: object
+      required:
+      - id
+      - title
+      - origin
+      - description
+      - markings
+      - materials
+      - image_url
+      - scores
+      - parent_items
+      title: ItemDetail
+    ItemPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Item'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - items
+      title: ItemPage
+    LoginRequest:
+      properties:
+        display_name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Display Name
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      type: object
+      required:
+      - display_name
+      - password
+      title: LoginRequest
+    Message:
+      properties:
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          enum:
+          - user
+          - agent
+          - system
+          title: Role
+        text:
+          type: string
+          title: Text
+        created_at:
+          type: string
+          title: Created At
+        agent:
+          anyOf:
+          - type: string
+            enum:
+            - curator
+            - alchemist
+            - assessor
+            - tutor
+            - referee
+            - merchant
+            - guardian
+          - type: 'null'
+          title: Agent
+        attachment:
+          anyOf:
+          - $ref: '#/components/schemas/Attachment'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - role
+      - text
+      - created_at
+      title: Message
+    MessageList:
+      properties:
+        messages:
+          items:
+            $ref: '#/components/schemas/Message'
+          type: array
+          title: Messages
+      type: object
+      required:
+      - messages
+      title: MessageList
+    MessagePage:
+      properties:
+        messages:
+          items:
+            $ref: '#/components/schemas/Message'
+          type: array
+          title: Messages
+        next:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next
+      type: object
+      required:
+      - messages
+      title: MessagePage
+    PlayerCreate:
+      properties:
+        display_name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Display Name
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      type: object
+      required:
+      - display_name
+      - password
+      title: PlayerCreate
+    Problem:
+      properties:
+        type:
+          type: string
+          title: Type
+        title:
+          type: string
+          title: Title
+        status:
+          type: integer
+          title: Status
+        code:
+          type: string
+          title: Code
+        retryable:
+          type: boolean
+          title: Retryable
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+        session_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Session Id
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - code
+      - retryable
+      title: Problem
+    QuizBody:
+      properties:
+        phase:
+          type: string
+          enum:
+          - before
+          - after
+          title: Phase
+        answers:
+          items:
+            type: integer
+          type: array
+          maxItems: 3
+          minItems: 3
+          title: Answers
+      type: object
+      required:
+      - phase
+      - answers
+      title: QuizBody
+    Reveal:
+      properties:
+        artifact:
+          $ref: '#/components/schemas/ArtifactCard'
+        rounds_used:
+          type: integer
+          title: Rounds Used
+        best_item:
+          anyOf:
+          - $ref: '#/components/schemas/Item'
+          - type: 'null'
+      type: object
+      required:
+      - artifact
+      - rounds_used
+      title: Reveal
+    Score:
+      properties:
+        conceptual:
+          type: number
+          title: Conceptual
+        cultural:
+          type: number
+          title: Cultural
+        visual:
+          type: number
+          title: Visual
+        aggregate:
+          type: number
+          title: Aggregate
+        tier:
+          type: string
+          enum:
+          - U
+          - N
+          - R
+          - SR
+          - SSR
+          - UR
+          title: Tier
+      type: object
+      required:
+      - conceptual
+      - cultural
+      - visual
+      - aggregate
+      - tier
+      title: Score
+    ScorePart:
+      properties:
+        label:
+          type: string
+          title: Label
+        counted:
+          type: boolean
+          title: Counted
+        score:
+          $ref: '#/components/schemas/Score'
+      type: object
+      required:
+      - label
+      - counted
+      - score
+      title: ScorePart
+    ServerMeta:
+      properties:
+        api_version:
+          type: string
+          title: Api Version
+        providers:
+          additionalProperties:
+            type: string
+          type: object
+          title: Providers
+        models:
+          additionalProperties:
+            type: string
+          type: object
+          title: Models
+        prompt_versions:
+          additionalProperties:
+            type: string
+          type: object
+          title: Prompt Versions
+        upload_limits:
+          $ref: '#/components/schemas/UploadLimits'
+      type: object
+      required:
+      - api_version
+      - providers
+      - models
+      - prompt_versions
+      - upload_limits
+      title: ServerMeta
+    Session:
+      properties:
+        id:
+          type: string
+          title: Id
+        status:
+          type: string
+          enum:
+          - active
+          - won
+          - ended
+          title: Status
+        round_no:
+          type: integer
+          title: Round No
+        max_rounds:
+          type: integer
+          title: Max Rounds
+        clue_level:
+          type: integer
+          title: Clue Level
+        best_aggregate:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Best Aggregate
+        version:
+          type: integer
+          title: Version
+        theme:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Theme
+        current_clue:
+          anyOf:
+          - $ref: '#/components/schemas/Clue'
+          - type: 'null'
+        difficulty:
+          anyOf:
+          - type: string
+            enum:
+            - easy
+            - hard
+          - type: 'null'
+          title: Difficulty
+      type: object
+      required:
+      - id
+      - status
+      - round_no
+      - max_rounds
+      - clue_level
+      - version
+      title: Session
+    SessionStart:
+      properties:
+        theme:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Theme
+        difficulty:
+          anyOf:
+          - type: string
+            enum:
+            - easy
+            - hard
+          - type: 'null'
+          title: Difficulty
+      type: object
+      title: SessionStart
+    SourceIn:
+      properties:
+        title:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Title
+        url:
+          type: string
+          maxLength: 400
+          minLength: 8
+          title: Url
+      type: object
+      required:
+      - title
+      - url
+      title: SourceIn
+    TradableItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+      type: object
+      required:
+      - id
+      - title
+      title: TradableItem
+    TradableItemList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TradableItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: TradableItemList
+    Trade:
+      properties:
+        id:
+          type: string
+          title: Id
+        from_user_id:
+          type: string
+          title: From User Id
+        to_user_id:
+          type: string
+          title: To User Id
+        offered_item_id:
+          type: string
+          title: Offered Item Id
+        status:
+          type: string
+          enum:
+          - open
+          - accepted
+          - declined
+          - cancelled
+          title: Status
+        version:
+          type: integer
+          title: Version
+        created_at:
+          type: string
+          title: Created At
+        requested_item_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Requested Item Id
+        resolved_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resolved At
+        offered_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Offered Title
+        requested_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Requested Title
+      type: object
+      required:
+      - id
+      - from_user_id
+      - to_user_id
+      - offered_item_id
+      - status
+      - version
+      - created_at
+      title: Trade
+    TradeList:
+      properties:
+        trades:
+          items:
+            $ref: '#/components/schemas/Trade'
+          type: array
+          title: Trades
+      type: object
+      required:
+      - trades
+      title: TradeList
+    TradeOffer:
+      properties:
+        to_friend_code:
+          type: string
+          title: To Friend Code
+        offered_item_id:
+          type: string
+          title: Offered Item Id
+        requested_item_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Requested Item Id
+      type: object
+      required:
+      - to_friend_code
+      - offered_item_id
+      title: TradeOffer
+    TurnResult:
+      properties:
+        turn_id:
+          type: string
+          title: Turn Id
+        session:
+          $ref: '#/components/schemas/Session'
+        messages:
+          items:
+            $ref: '#/components/schemas/Message'
+          type: array
+          title: Messages
+        timings_ms:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Timings Ms
+        item:
+          anyOf:
+          - $ref: '#/components/schemas/Item'
+          - type: 'null'
+        clue:
+          anyOf:
+          - $ref: '#/components/schemas/Clue'
+          - type: 'null'
+      type: object
+      required:
+      - turn_id
+      - session
+      - messages
+      - timings_ms
+      title: TurnResult
+    UploadLimits:
+      properties:
+        max_bytes:
+          type: integer
+          title: Max Bytes
+        max_long_side:
+          type: integer
+          title: Max Long Side
+      type: object
+      required:
+      - max_bytes
+      - max_long_side
+      title: UploadLimits
+    User:
+      properties:
+        id:
+          type: string
+          title: Id
+        device_id:
+          type: string
+          title: Device Id
+        display_name:
+          type: string
+          title: Display Name
+        friend_code:
+          type: string
+          title: Friend Code
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+          title: Role
+          default: user
+        consented_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Consented At
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - id
+      - device_id
+      - display_name
+      - friend_code
+      - created_at
+      title: User
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    ClientChecks:
+      properties:
+        exif_stripped:
+          title: Exif Stripped
+          type: boolean
+        faces_checked:
+          title: Faces Checked
+          type: boolean
+        faces_found:
+          title: Faces Found
+          type: integer
+        pii_checked:
+          title: Pii Checked
+          type: boolean
+        client_version:
+          title: Client Version
+          type: string
+        sanitize_ms:
+          title: Sanitize Ms
+          type: integer
+      required:
+      - exif_stripped
+      - faces_checked
+      - faces_found
+      - pii_checked
+      - client_version
+      - sanitize_ms
+      title: ClientChecks
+      type: object
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

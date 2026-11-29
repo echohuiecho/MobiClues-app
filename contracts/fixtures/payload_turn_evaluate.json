@@ -1,0 +1,63 @@
+{
+  "turn_id": "turn-evaluate-1",
+  "session": {
+    "id": "session-demo",
+    "status": "active",
+    "round_no": 3,
+    "max_rounds": 5,
+    "clue_level": 3,
+    "best_aggregate": 6.1,
+    "version": 4,
+    "theme": "food-culture"
+  },
+  "item": {
+    "id": "item-cup",
+    "title": "Porcelain Tea Cup",
+    "origin": "starter",
+    "description": "A small white porcelain cup with a pale blue rim, sized for tea.",
+    "markings": [
+      "blue ring"
+    ],
+    "materials": [
+      "porcelain"
+    ],
+    "image_url": "/v1/items/item-cup/image",
+    "parents": null,
+    "score": {
+      "conceptual": 7.0,
+      "cultural": 6.5,
+      "visual": 4.0,
+      "aggregate": 6.1,
+      "tier": "SR"
+    }
+  },
+  "clue": {
+    "level": 3,
+    "dimension": "cultural",
+    "text": "Think of the meal it is carried to, not the kitchen it leaves."
+  },
+  "messages": [
+    {
+      "id": "msg-user-1",
+      "role": "user",
+      "agent": null,
+      "text": "Is the mark a shop stamp?",
+      "attachment": null,
+      "created_at": "2026-11-20T03:13:00Z"
+    },
+    {
+      "id": "msg-tutor-1",
+      "role": "agent",
+      "agent": "tutor",
+      "text": "Picture it stacked in towers, with steam rising between the layers.",
+      "attachment": null,
+      "created_at": "2026-11-20T03:12:12Z"
+    }
+  ],
+  "timings_ms": {
+    "score": 2400,
+    "clue": 600,
+    "commit": 10,
+    "total": 3100
+  }
+}

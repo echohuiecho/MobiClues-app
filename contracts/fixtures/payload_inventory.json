@@ -1,0 +1,124 @@
+{
+  "items": [
+    {
+      "id": "item-basket",
+      "title": "Woven Bamboo Basket",
+      "origin": "capture",
+      "description": "A round lidded basket of split bamboo, darkened at the rim from steam.",
+      "markings": [
+        "stamped mark: 寶"
+      ],
+      "materials": [
+        "bamboo"
+      ],
+      "image_url": "/v1/items/item-basket/image",
+      "parents": null,
+      "score": {
+        "conceptual": 7.0,
+        "cultural": 6.5,
+        "visual": 4.0,
+        "aggregate": 6.1,
+        "tier": "SR"
+      }
+    },
+    {
+      "id": "item-lantern",
+      "title": "Red Paper Lantern",
+      "origin": "capture",
+      "description": "A collapsible red paper lantern with a bamboo frame and a tassel.",
+      "markings": [],
+      "materials": [
+        "paper",
+        "bamboo"
+      ],
+      "image_url": "/v1/items/item-lantern/image",
+      "parents": null,
+      "score": {
+        "conceptual": 4.0,
+        "cultural": 4.5,
+        "visual": 3.5,
+        "aggregate": 4.1,
+        "tier": "R"
+      }
+    },
+    {
+      "id": "item-cup",
+      "title": "Porcelain Tea Cup",
+      "origin": "starter",
+      "description": "A small white porcelain cup with a pale blue rim, sized for tea.",
+      "markings": [
+        "blue ring"
+      ],
+      "materials": [
+        "porcelain"
+      ],
+      "image_url": "/v1/items/item-cup/image",
+      "parents": null,
+      "score": {
+        "conceptual": 7.0,
+        "cultural": 6.5,
+        "visual": 4.0,
+        "aggregate": 6.1,
+        "tier": "SR"
+      }
+    },
+    {
+      "id": "item-chopsticks",
+      "title": "Bamboo Chopsticks",
+      "origin": "starter",
+      "description": "A plain pair of bamboo chopsticks, smoothed from use.",
+      "markings": [],
+      "materials": [
+        "bamboo"
+      ],
+      "image_url": "/v1/items/item-chopsticks/image",
+      "parents": null,
+      "score": {
+        "conceptual": 1.5,
+        "cultural": 1.0,
+        "visual": 2.0,
+        "aggregate": 1.5,
+        "tier": "N"
+      }
+    },
+    {
+      "id": "item-napkin",
+      "title": "Cloth Napkin",
+      "origin": "trade",
+      "description": "A square cotton napkin, creased as if it travelled in a basket.",
+      "markings": [],
+      "materials": [
+        "cotton"
+      ],
+      "image_url": "/v1/items/item-napkin/image",
+      "parents": null,
+      "score": {
+        "conceptual": 4.0,
+        "cultural": 4.5,
+        "visual": 3.5,
+        "aggregate": 4.1,
+        "tier": "R"
+      }
+    },
+    {
+      "id": "item-wok",
+      "title": "Seasoned Steel Wok",
+      "origin": "starter",
+      "description": "A round-bottomed steel wok with a dark seasoned surface.",
+      "markings": [],
+      "materials": [
+        "steel"
+      ],
+      "image_url": "/v1/items/item-wok/image",
+      "parents": null,
+      "score": {
+        "conceptual": 8.0,
+        "cultural": 7.5,
+        "visual": 6.5,
+        "aggregate": 7.5,
+        "tier": "SSR"
+      }
+    }
+  ],
+  "next_cursor": null
+}

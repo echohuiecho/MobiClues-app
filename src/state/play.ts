@@ -1,0 +1,547 @@
+import { newKey, keyFrom, type IdempotencyKey } from '../api/idempotency';
+import { describeError, isProblem, present, PrivacyRejection, type UserFacingError } from '../api/problem';
+import type { Clue, Difficulty, Reveal, SanitizedPhoto, Session, TurnResult } from '../api/types';
+import { appAudio } from '../audio/audio';
+import { t } from '../i18n';
+import { preparePhoto } from '../privacy/sanitize';
+import type { AppEnvironment } from './environment';
+import { Observable } from './observable';
+
+export type TurnKind = 'capture' | 'fuse' | 'evaluate' | 'guess' | 'message' | 'end';
+
+export type Phase =
+  | { kind: 'idle' }
+  | { kind: 'working'; turn: TurnKind; startedAt: number }
+  | { kind: 'needsResubmit'; message: string }
+  | { kind: 'backToCamera'; message: string }
+  | { kind: 'failed'; error: UserFacingError };
+
+export type CaptureStep =
+  | { kind: 'preparing' }
+  | { kind: 'camera' }
+  | { kind: 'reviewing'; photo: SanitizedPhoto }
+  | { kind: 'rejected'; message: string; previewUri: string | null };
+
+type Pending =
+  | { kind: 'capture'; photo: SanitizedPhoto; key: IdempotencyKey }
+  | { kind: 'fuse'; a: string; b: string; key: IdempotencyKey }
+  | { kind: 'evaluate'; itemId: string; text: string | null; key: IdempotencyKey }
+  | { kind: 'guess'; text: string; reason: string | null; key: IdempotencyKey }
+  | { kind: 'message'; text: string; itemId: string | null; key: IdempotencyKey }
+  | { kind: 'end'; key: IdempotencyKey };
+
+const IDLE: Phase = { kind: 'idle' };
+
+export function uiError(message: string, code: string | null = null): UserFacingError {
+  return { message, action: { kind: 'showDetails' }, requestId: null, code };
+}
+
+/** The turn state machine for one expedition. Ports PlayModel.swift. */
+export class PlayModel extends Observable {
+  session: Session | null = null;
+  sessionStartedAt: number | null = null;
+  tradeIdsAtStart = new Set<string>();
+  phase: Phase = IDLE;
+  isStarting = false;
+  captureStep: CaptureStep | null = null;
+  turnResult: TurnResult | null = null;
+  fusionResult: TurnResult | null = null;
+  artifactReveal: Reveal | null = null;
+  /** The turn that found the artifact. It stays set until the player opens the reveal. */
+  winningTurn: TurnResult | null = null;
+  isOpeningReveal = false;
+  showJournal = false;
+  guessNote: string | null = null;
+  sendDisabledUntil: number | null = null;
+  outboxPending = false;
+  waitingPhotoUri: string | null = null;
+  selectedTheme: string | null = null;
+  onTurnFinished: (() => void) | null = null;
+  onFusionRejected: (() => void) | null = null;
+
+  private inFlight: Promise<void> | null = null;
+  private pending: Pending | null = null;
+  private pendingPhoto: SanitizedPhoto | null = null;
+
+  constructor(private readonly env: AppEnvironment) {
+    super();
+  }
+
+  get difficulty(): Difficulty {
+    return this.env.prefs.difficulty;
+  }
+
+  setDifficulty(value: Difficulty) {
+    this.env.setDifficulty(value);
+    this.changed();
+  }
+
+  get celebrateWin(): boolean {
+    return this.winningTurn !== null;
+  }
+
+  get sendsArePaused(): boolean {
+    if (this.phase.kind === 'working') return true;
+    return this.sendDisabledUntil !== null && this.sendDisabledUntil > Date.now();
+  }
+
+  set(patch: Partial<Pick<PlayModel, 'captureStep' | 'turnResult' | 'fusionResult' | 'artifactReveal' | 'showJournal' | 'guessNote' | 'selectedTheme' | 'phase'>>) {
+    Object.assign(this, patch);
+    this.changed();
+  }
+
+  leaveAccount() {
+    Object.assign(this, {
+      session: null,
+      sessionStartedAt: null,
+      tradeIdsAtStart: new Set<string>(),
+      phase: IDLE,
+      captureStep: null,
+      turnResult: null,
+      fusionResult: null,
+      artifactReveal: null,
+      winningTurn: null,
+      isOpeningReveal: false,
+      guessNote: null,
+      pending: null,
+      pendingPhoto: null,
+    });
+    this.changed();
+  }
+
+  async restoreActiveSession() {
+    if (this.session?.status === 'active') return;
+    try {
+      const existing = await this.env.client.activeSession();
+      if (existing) await this.adopt(existing, this.session?.id !== existing.id);
+    } catch {
+      // No server yet; the home screen shows the access notice.
+    }
+  }
+
+  async start(theme: string) {
+    if (this.isStarting || this.blocked()) return;
+    this.isStarting = true;
+    this.changed();
+    try {
+      const created = await this.env.client.startSession(theme, this.difficulty, newKey());
+      await this.adopt(created, true);
+      this.phase = IDLE;
+    } catch (error) {
+      if (isProblem(error) && error.code === 'SESSION_ACTIVE') {
+        if (!error.sessionId) {
+          this.phase = { kind: 'failed', error: present(error) };
+        } else {
+          try {
+            const existing = await this.env.client.session(error.sessionId);
+            const sameTheme = existing.theme == null || existing.theme === theme;
+            const sameDifficulty = existing.difficulty == null || existing.difficulty === this.difficulty;
+            if (sameTheme && sameDifficulty) {
+              await this.adopt(existing, this.session?.id !== existing.id);
+              this.phase = IDLE;
+            } else {
+              this.phase = {
+                kind: 'failed',
+                error: {
+                  message: t('An expedition is already open. End it before starting a different theme or difficulty.'),
+                  action: { kind: 'showDetails' },
+                  requestId: error.requestId,
+                  code: 'SESSION_ACTIVE',
+                },
+              };
+            }
+          } catch (inner) {
+            this.phase = { kind: 'failed', error: this.failure(inner) };
+          }
+        }
+      } else {
+        this.phase = { kind: 'failed', error: this.failure(error) };
+      }
+    } finally {
+      this.isStarting = false;
+      this.changed();
+    }
+  }
+
+  beginCapture() {
+    if (this.blocked()) return;
+    this.captureStep = { kind: 'camera' };
+    this.changed();
+  }
+
+  /** Runs the privacy pipeline on a photo from the camera or the library. */
+  async review(uri: string, fromCamera: boolean) {
+    this.captureStep = { kind: 'preparing' };
+    this.changed();
+    try {
+      const photo = await preparePhoto(uri, {}, fromCamera);
+      this.captureStep = { kind: 'reviewing', photo };
+    } catch (error) {
+      if (error instanceof PrivacyRejection) {
+        this.captureStep = { kind: 'rejected', message: t(error.learnerMessage), previewUri: error.previewUri };
+      } else {
+        this.captureStep = { kind: 'rejected', message: t(describeError(error)), previewUri: null };
+      }
+    }
+    this.changed();
+  }
+
+  submit(photo: SanitizedPhoto, key: IdempotencyKey = newKey()) {
+    this.pendingPhoto = photo;
+    this.captureStep = null;
+    this.launch('capture', { kind: 'capture', photo, key }, async () => {
+      const session = this.session;
+      if (!session) return;
+      const kept = await this.env.outbox.enqueue({
+        id: key,
+        sessionId: session.id,
+        version: session.version,
+        jpegUri: photo.uri,
+        sha256: photo.sha256,
+        width: photo.width,
+        height: photo.height,
+        checks: photo.checks,
+        createdAt: new Date().toISOString(),
+      });
+      const sendable = { ...photo, uri: kept.jpegUri };
+      const result = await this.env.client.capture(session.id, sendable, session.version, key);
+      await this.env.outbox.remove(key);
+      this.outboxPending = false;
+      this.waitingPhotoUri = null;
+      await this.apply(result, 'turn');
+    });
+  }
+
+  fuse(itemA: string, itemB: string, key: IdempotencyKey = newKey()) {
+    if (itemA === itemB) {
+      this.onFusionRejected?.();
+      this.phase = {
+        kind: 'failed',
+        error: { message: t('Choose two different items.'), action: { kind: 'clearFusion' }, requestId: null, code: 'SAME_ITEM' },
+      };
+      this.changed();
+      return;
+    }
+    this.launch('fuse', { kind: 'fuse', a: itemA, b: itemB, key }, async () => {
+      await this.ensureActiveSession();
+      const session = this.session;
+      if (!session) return;
+      const result = await this.env.client.fuse(session.id, itemA, itemB, session.version, key);
+      await this.apply(result, 'fusion');
+    });
+  }
+
+  evaluate(itemId: string, text: string | null, key: IdempotencyKey = newKey()) {
+    this.launch('evaluate', { kind: 'evaluate', itemId, text, key }, async () => {
+      const session = this.session;
+      if (!session) return;
+      const result = await this.env.client.evaluate(session.id, itemId, text, session.version, key);
+      await this.apply(result, 'turn');
+    });
+  }
+
+  send(text: string, itemId: string | null = null, key: IdempotencyKey = newKey()) {
+    this.launch('message', { kind: 'message', text, itemId, key }, async () => {
+      const session = this.session;
+      if (!session) return;
+      await this.env.client.sendMessage(session.id, text, itemId, key);
+      this.phase = IDLE;
+      this.onTurnFinished?.();
+    });
+  }
+
+  guess(text: string, reason: string | null, key: IdempotencyKey = newKey()) {
+    this.launch('guess', { kind: 'guess', text, reason, key }, async () => {
+      const session = this.session;
+      if (!session) return;
+      const result = await this.env.client.guess(session.id, text, reason, session.version, key);
+      this.session = result.session;
+      if (result.reveal) {
+        this.closeExpedition(result.reveal);
+      } else {
+        appAudio.play('wrongAnswer');
+        this.guessNote = result.messages.at(-1)?.text ?? t('Not this time.');
+        this.phase = IDLE;
+      }
+      this.onTurnFinished?.();
+    });
+  }
+
+  end(key: IdempotencyKey = newKey()) {
+    this.launch('end', { kind: 'end', key }, async () => {
+      const session = this.session;
+      if (!session) return;
+      const reveal = await this.env.client.endSession(session.id, key);
+      this.closeExpedition(reveal);
+    });
+  }
+
+  /** Sends the last request again with the same idempotency key. */
+  retryLast() {
+    const pending = this.pending;
+    if (!pending) return;
+    switch (pending.kind) {
+      case 'capture':
+        return this.submit(pending.photo, pending.key);
+      case 'fuse':
+        return this.fuse(pending.a, pending.b, pending.key);
+      case 'evaluate':
+        return this.evaluate(pending.itemId, pending.text, pending.key);
+      case 'guess':
+        return this.guess(pending.text, pending.reason, pending.key);
+      case 'message':
+        return this.send(pending.text, pending.itemId, pending.key);
+      case 'end':
+        return this.end(pending.key);
+    }
+  }
+
+  dismissFailure() {
+    if (this.phase.kind === 'failed' || this.phase.kind === 'needsResubmit' || this.phase.kind === 'backToCamera') {
+      this.phase = IDLE;
+      this.changed();
+    }
+  }
+
+  refreshOutbox() {
+    const entry = this.env.outbox.pending();
+    this.outboxPending = entry !== null;
+    this.waitingPhotoUri = entry?.jpegUri ?? null;
+    this.changed();
+  }
+
+  async discardOutbox() {
+    const entry = this.env.outbox.pending();
+    if (entry) await this.env.outbox.remove(entry.id);
+    this.outboxPending = false;
+    this.waitingPhotoUri = null;
+    this.changed();
+  }
+
+  async resumeOutbox() {
+    const entry = this.env.outbox.pending();
+    if (!entry || !this.session) {
+      this.outboxPending = entry !== null;
+      this.changed();
+      return;
+    }
+    const photo: SanitizedPhoto = {
+      uri: entry.jpegUri,
+      width: entry.width,
+      height: entry.height,
+      sha256: entry.sha256,
+      checks: entry.checks,
+    };
+    this.submit(photo, keyFrom(entry.id));
+  }
+
+  waitUntilIdle(): Promise<void> {
+    return this.inFlight ?? Promise.resolve();
+  }
+
+  /** Fetches the reveal while the win screen stays up, so the cover swaps content instead of closing. */
+  async acknowledgeWin() {
+    if (!this.winningTurn || this.isOpeningReveal) return;
+    this.isOpeningReveal = true;
+    this.changed();
+    try {
+      await this.finishBecauseEnded();
+    } finally {
+      this.winningTurn = null;
+      this.isOpeningReveal = false;
+      this.changed();
+    }
+  }
+
+  private async ensureActiveSession() {
+    if (this.session?.status === 'active') return;
+    const existing = await this.env.client.activeSession();
+    if (existing) {
+      await this.adopt(existing, this.session?.id !== existing.id);
+      return;
+    }
+    const theme = this.selectedTheme ?? 'food-culture';
+    try {
+      const created = await this.env.client.startSession(theme, this.difficulty, newKey());
+      await this.adopt(created, true);
+    } catch (error) {
+      if (isProblem(error) && error.code === 'SESSION_ACTIVE' && error.sessionId) {
+        const found = await this.env.client.session(error.sessionId);
+        await this.adopt(found, this.session?.id !== found.id);
+        return;
+      }
+      throw error;
+    }
+  }
+
+  private async remember(clue: Clue | null | undefined) {
+    if (!clue) return;
+    try {
+      await this.env.outbox.record(clue, null, null);
+    } catch {
+      // The journal is local convenience; a write failure must not stop the turn.
+    }
+  }
+
+  private async adopt(session: Session, refreshBaseline: boolean) {
+    const changedSession = this.session?.id !== session.id;
+    this.session = session;
+    await this.remember(session.current_clue);
+    if (this.sessionStartedAt === null || changedSession || refreshBaseline) {
+      this.sessionStartedAt = Date.now();
+      try {
+        const trades = await this.env.client.trades(null);
+        this.tradeIdsAtStart = new Set(trades.map((tr) => tr.id));
+      } catch {
+        this.tradeIdsAtStart = new Set();
+      }
+    }
+    this.changed();
+  }
+
+  private async apply(result: TurnResult, presentation: 'turn' | 'fusion') {
+    this.session = result.session;
+    await this.remember(result.session.current_clue);
+    if (result.clue) {
+      try {
+        await this.env.outbox.record(result.clue, result.item?.id ?? null, result.item?.title ?? null);
+      } catch {
+        // See remember().
+      }
+    }
+    const won = result.session.status === 'won';
+    const ended = result.session.status !== 'active';
+    if (won) {
+      this.winningTurn = result;
+      appAudio.play('win');
+    } else if (presentation === 'turn') {
+      this.turnResult = result;
+    } else {
+      this.fusionResult = result;
+    }
+    this.phase = IDLE;
+    this.changed();
+    this.onTurnFinished?.();
+    if (!won && ended) await this.finishBecauseEnded();
+  }
+
+  private closeExpedition(reveal: Reveal) {
+    this.artifactReveal = reveal;
+    this.session = null;
+    this.sessionStartedAt = null;
+    this.phase = IDLE;
+    this.changed();
+  }
+
+  private blocked(): boolean {
+    const message = this.env.accessBlock;
+    if (!message) return false;
+    this.phase = { kind: 'failed', error: uiError(message) };
+    this.changed();
+    return true;
+  }
+
+  private launch(turn: TurnKind, pending: Pending, body: () => Promise<void>) {
+    if (this.inFlight) return;
+    this.pending = pending;
+    this.phase = { kind: 'working', turn, startedAt: Date.now() };
+    this.changed();
+    const task = (async () => {
+      try {
+        await body();
+        if (this.phase.kind === 'working') this.phase = IDLE;
+      } catch (error) {
+        await this.handle(error, turn);
+      } finally {
+        this.inFlight = null;
+        this.changed();
+      }
+    })();
+    this.inFlight = task;
+  }
+
+  private async handle(error: unknown, turn: TurnKind) {
+    if (!isProblem(error)) {
+      this.phase = { kind: 'failed', error: this.failure(error) };
+      if (turn === 'capture') this.refreshOutbox();
+      return;
+    }
+    const facing = present(error);
+    const message = facing.message ? t(facing.message) : '';
+    switch (facing.action.kind) {
+      case 'backToCamera':
+        this.phase = { kind: 'backToCamera', message };
+        this.captureStep = { kind: 'rejected', message, previewUri: this.pendingPhoto?.uri ?? null };
+        if (turn === 'capture' && this.pending?.kind === 'capture') await this.env.outbox.remove(this.pending.key);
+        this.refreshOutbox();
+        return;
+      case 'refetchThenResubmit': {
+        const id = this.session?.id;
+        if (id) {
+          try {
+            this.session = await this.env.client.session(id);
+          } catch {
+            // Keep the old copy; the resend will fail again with a clearer reason.
+          }
+        }
+        this.phase = { kind: 'needsResubmit', message: message || t('The expedition moved on. Send it again?') };
+        return;
+      }
+      case 'keepWaiting':
+        this.phase = { kind: 'working', turn, startedAt: Date.now() };
+        return;
+      case 'showReveal':
+        await this.finishBecauseEnded();
+        return;
+      case 'reauthenticate':
+        this.phase = { kind: 'failed', error: uiError(t('Sign in again to keep playing.'), 'UNAUTHORIZED') };
+        return;
+      case 'clearFusion':
+        this.onFusionRejected?.();
+        this.phase = { kind: 'failed', error: { ...facing, message } };
+        return;
+      case 'disableSend':
+        this.sendDisabledUntil = Date.now() + facing.action.seconds * 1000;
+        this.phase = { kind: 'failed', error: { ...facing, message } };
+        return;
+      default:
+        if (turn === 'capture') this.refreshOutbox();
+        this.phase = { kind: 'failed', error: { ...facing, message } };
+    }
+  }
+
+  private async finishBecauseEnded() {
+    const session = this.session;
+    if (!session) {
+      this.showJournal = true;
+      this.phase = IDLE;
+      this.changed();
+      return;
+    }
+    this.session = null;
+    this.sessionStartedAt = null;
+    try {
+      this.closeExpedition(await this.env.client.endSession(session.id, newKey()));
+    } catch {
+      this.showJournal = true;
+      this.phase = {
+        kind: 'failed',
+        error: {
+          message: t('This expedition has ended. Your clues are still on this phone.'),
+          action: { kind: 'showReveal' },
+          requestId: null,
+          code: 'SESSION_ENDED',
+        },
+      };
+      this.changed();
+    }
+  }
+
+  private failure(error: unknown): UserFacingError {
+    if (isProblem(error)) {
+      const facing = present(error);
+      return { ...facing, message: t(facing.message) };
+    }
+    return uiError(t(describeError(error)));
+  }
+}

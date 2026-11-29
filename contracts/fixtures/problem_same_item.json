@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/SAME_ITEM",
+  "title": "Same item",
+  "status": 422,
+  "code": "SAME_ITEM",
+  "detail": "Choose two different items.",
+  "retryable": false,
+  "request_id": "req-same"
+}

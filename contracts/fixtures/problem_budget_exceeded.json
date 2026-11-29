@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/BUDGET_EXCEEDED",
+  "title": "Budget",
+  "status": 503,
+  "code": "BUDGET_EXCEEDED",
+  "detail": "Today's AI limit has been reached.",
+  "retryable": false,
+  "request_id": "req-budget"
+}

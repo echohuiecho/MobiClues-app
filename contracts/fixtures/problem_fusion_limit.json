@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/FUSION_LIMIT",
+  "title": "Fusion limit",
+  "status": 429,
+  "code": "FUSION_LIMIT",
+  "detail": "One fusion per round.",
+  "retryable": false,
+  "request_id": "req-fusion"
+}

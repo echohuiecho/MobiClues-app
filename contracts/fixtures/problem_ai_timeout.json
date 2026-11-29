@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/AI_TIMEOUT",
+  "title": "Timed out",
+  "status": 504,
+  "code": "AI_TIMEOUT",
+  "detail": "The agents took too long.",
+  "retryable": true,
+  "request_id": "req-timeout"
+}

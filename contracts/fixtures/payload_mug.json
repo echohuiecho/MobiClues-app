@@ -1,0 +1,19 @@
+{
+  "id": "item-mug",
+  "title": "Ceramic Tea Mug",
+  "origin": "capture",
+  "description": "A thick ceramic mug with a sturdy handle and a tea-stained inner rim.",
+  "markings": [],
+  "materials": [
+    "ceramic"
+  ],
+  "image_url": "/v1/items/item-mug/image",
+  "parents": null,
+  "score": {
+    "conceptual": 4.0,
+    "cultural": 4.5,
+    "visual": 3.5,
+    "aggregate": 4.1,
+    "tier": "R"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/ITEM_NOT_OWNED",
+  "title": "Item not owned",
+  "status": 403,
+  "code": "ITEM_NOT_OWNED",
+  "detail": "That item is not in your inventory.",
+  "retryable": false,
+  "request_id": "req-owned"
+}

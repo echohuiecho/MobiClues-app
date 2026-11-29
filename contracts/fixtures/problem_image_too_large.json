@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/IMAGE_TOO_LARGE",
+  "title": "Photo too large",
+  "status": 413,
+  "code": "IMAGE_TOO_LARGE",
+  "detail": "The photo exceeds the upload limit.",
+  "retryable": false,
+  "request_id": "req-large"
+}

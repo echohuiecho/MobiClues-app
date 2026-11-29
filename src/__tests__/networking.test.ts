@@ -1,0 +1,224 @@
+import { endpointURL, validatedServerURL } from '../api/client';
+import { keyFrom } from '../api/idempotency';
+import { LiveApiClient } from '../api/live';
+import { MockApiClient } from '../api/mock';
+import { sortedChecks } from '../api/multipart';
+import { Problem } from '../api/problem';
+import { immediateRetry, TransportError } from '../api/retry';
+import type { SanitizedPhoto } from '../api/types';
+import { MemoryTokenStore } from '../auth/tokenStore';
+import { MemoryStateFile, Outbox } from '../storage/outbox';
+
+// Ports NetworkingTests.swift.
+
+const photo: SanitizedPhoto = {
+  uri: 'file:///cache/photo.jpg',
+  width: 640,
+  height: 480,
+  sha256: 'abc123',
+  checks: {
+    exif_stripped: true,
+    faces_checked: false,
+    faces_found: 0,
+    pii_checked: false,
+    client_version: '1.0.0',
+    sanitize_ms: 12,
+  },
+};
+
+describe('URLs', () => {
+  it('joins a base URL without doubling or encoding slashes', () => {
+    expect(endpointURL('http://mac.local:8000/', '/v1/sessions/abc/turns/capture')).toBe('http://mac.local:8000/v1/sessions/abc/turns/capture');
+    expect(endpointURL('http://h:8000', 'v1/inventory', { cursor: 'n x', after: null })).toBe('http://h:8000/v1/inventory?cursor=n%20x');
+  });
+
+  it('accepts only http and https server addresses', () => {
+    expect(validatedServerURL(' http://192.168.1.20:8000/ ')).toBe('http://192.168.1.20:8000');
+    expect(validatedServerURL('https://pc.tail1234.ts.net')).toBe('https://pc.tail1234.ts.net');
+    expect(validatedServerURL('192.168.1.20:8000')).toBeNull();
+    expect(validatedServerURL('ftp://host')).toBeNull();
+  });
+
+  it('sends client checks with sorted keys', () => {
+    expect(Object.keys(sortedChecks(photo.checks))).toEqual([...Object.keys(photo.checks)].sort());
+  });
+});
+
+describe('mock server', () => {
+  it('lets an admin create a player who can sign in elsewhere', async () => {
+    const mock = new MockApiClient();
+    mock.grantAdmin();
+    await mock.createPlayer('Ada Lovelace', 'pw-1');
+    await expect(mock.login('ada  lovelace', 'wrong')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    const auth = await mock.login('Ada Lovelace', 'pw-1');
+    expect(auth.user.display_name).toBe('Ada Lovelace');
+    expect(auth.user.role).toBe('user');
+  });
+
+  it('keeps the chosen difficulty', async () => {
+    const mock = new MockApiClient();
+    const session = await mock.startSession('street-life', 'easy', keyFrom('k-start'));
+    expect(session.difficulty).toBe('easy');
+  });
+
+  it('replays a capture sent twice with the same key, and rejects a stale version', async () => {
+    const mock = new MockApiClient();
+    const session = await mock.startSession('food-culture', 'hard', keyFrom('k1'));
+    const first = await mock.capture(session.id, photo, session.version, keyFrom('cap-1'));
+    const again = await mock.capture(session.id, photo, session.version, keyFrom('cap-1'));
+    expect(again).toEqual(first);
+    expect(first.session.round_no).toBe(2);
+    await expect(mock.capture(session.id, photo, session.version, keyFrom('cap-2'))).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+    await expect(mock.capture(session.id, { ...photo, sha256: 'other' }, first.session.version, keyFrom('cap-1'))).rejects.toMatchObject({
+      code: 'IDEMPOTENCY_KEY_REUSED',
+    });
+  });
+
+  it('answers SESSION_ACTIVE with the open session id', async () => {
+    const mock = new MockApiClient();
+    const session = await mock.startSession('food-culture', null, keyFrom('a'));
+    await expect(mock.startSession('street-life', null, keyFrom('b'))).rejects.toMatchObject({ code: 'SESSION_ACTIVE', sessionId: session.id });
+  });
+
+  it('removes a discarded item from the inventory', async () => {
+    const mock = new MockApiClient();
+    const before = (await mock.inventory(null)).items;
+    await mock.discardItem(before[0].id);
+    const after = (await mock.inventory(null)).items;
+    expect(after.map((i) => i.id)).not.toContain(before[0].id);
+    await expect(mock.item(before[0].id)).rejects.toBeInstanceOf(Problem);
+  });
+
+  it('fuses two distinct items once per round, and a correct guess reveals the artifact', async () => {
+    const mock = new MockApiClient();
+    const items = (await mock.inventory(null)).items;
+    let session = await mock.startSession('food-culture', 'hard', keyFrom('s'));
+    await expect(mock.fuse(session.id, items[0].id, items[0].id, session.version, keyFrom('f0'))).rejects.toMatchObject({ code: 'SAME_ITEM' });
+    const fused = await mock.fuse(session.id, items[0].id, items[1].id, session.version, keyFrom('f1'));
+    expect(fused.item?.parents).toEqual([items[0].id, items[1].id]);
+    session = fused.session;
+    const wrong = await mock.guess(session.id, 'a teapot', null, session.version, keyFrom('g1'));
+    expect(wrong.correct).toBe(false);
+    const right = await mock.guess(session.id, 'bamboo steamer', 'it stacks', session.version, keyFrom('g2'));
+    expect(right.correct).toBe(true);
+    expect(right.reveal?.artifact.name).toBeTruthy();
+    expect(right.session.status).toBe('won');
+  });
+});
+
+describe('outbox and journal', () => {
+  it('survive a relaunch', async () => {
+    const file = new MemoryStateFile();
+    const first = await Outbox.open(file);
+    await first.enqueue({
+      id: 'key-1',
+      sessionId: 's',
+      version: 3,
+      jpegUri: photo.uri,
+      sha256: photo.sha256,
+      width: 640,
+      height: 480,
+      checks: photo.checks,
+      createdAt: new Date().toISOString(),
+    });
+    const clue = { level: 2, dimension: 'visual', text: 'Steam rises between layers.' };
+    await first.record(clue, null, null);
+    await first.record(clue, 'item-1', 'Basket');
+    await first.updateNote('2|visual|Steam rises between layers.', 'looks like dim sum');
+
+    const relaunched = await Outbox.open(file);
+    expect(relaunched.pending()?.id).toBe('key-1');
+    expect(relaunched.clues()).toHaveLength(1);
+    expect(relaunched.clues()[0]).toMatchObject({ itemId: 'item-1', itemTitle: 'Basket', note: 'looks like dim sum' });
+    await relaunched.remove('key-1');
+    expect((await Outbox.open(file)).pending()).toBeNull();
+  });
+});
+
+describe('live client', () => {
+  function response(status: number, body: unknown, headers: Record<string, string> = {}) {
+    return new Response(body === null ? '' : JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json', ...headers },
+    });
+  }
+
+  it('retries with the same idempotency key and If-Match', async () => {
+    const seen: { key: string | null; match: string | null; auth: string | null }[] = [];
+    const replies = [
+      response(504, { type: 't', title: 'slow', status: 504, code: 'AI_TIMEOUT', retryable: true }),
+      response(409, { type: 't', title: 'busy', status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', retryable: true }),
+      response(
+        200,
+        {
+          turn_id: 't-1',
+          session: { id: 's', status: 'active', round_no: 2, max_rounds: 5, clue_level: 2, version: 8 },
+          messages: [],
+          timings_ms: { total: 42 },
+        },
+        { 'X-Request-ID': 'req-9' },
+      ),
+    ];
+    const fetchImpl = jest.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const headers = init?.headers as Record<string, string>;
+      seen.push({ key: headers['Idempotency-Key'] ?? null, match: headers['If-Match'] ?? null, auth: headers.Authorization ?? null });
+      return replies.shift()!;
+    });
+    const client = new LiveApiClient({
+      baseURL: 'http://mac:8000',
+      tokens: new MemoryTokenStore('device', 'tok'),
+      retryPolicy: immediateRetry,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const result = await client.fuse('s', 'a', 'b', 7, keyFrom('same-key'));
+    expect(result.session.version).toBe(8);
+    expect(seen).toHaveLength(3);
+    expect(new Set(seen.map((s) => s.key))).toEqual(new Set(['same-key']));
+    expect(seen.every((s) => s.match === '"7"' && s.auth === 'Bearer tok')).toBe(true);
+    expect(client.log.recent()[0]).toMatchObject({
+      status: 200,
+      requestId: 'req-9',
+      endpoint: 'POST /v1/sessions/s/turns/fusion',
+      serverTimingsTotalMs: 42,
+    });
+  });
+
+  it('fails a health probe once when the server is missing', async () => {
+    const fetchImpl = jest.fn(async () => {
+      throw new TypeError('Network request failed');
+    });
+    const client = new LiveApiClient({
+      baseURL: 'http://nowhere:8000',
+      tokens: new MemoryTokenStore(),
+      retryPolicy: immediateRetry,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await expect(client.health()).rejects.toBeInstanceOf(TransportError);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the token and signals sign-in on 401', async () => {
+    const tokens = new MemoryTokenStore('device', 'old');
+    const onUnauthorized = jest.fn();
+    const client = new LiveApiClient({
+      baseURL: 'http://mac:8000',
+      tokens,
+      retryPolicy: immediateRetry,
+      onUnauthorized,
+      fetchImpl: (async () => response(401, { type: 't', title: 'no', status: 401, code: 'UNAUTHORIZED', retryable: false })) as unknown as typeof fetch,
+    });
+    await expect(client.currentUser()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(await tokens.token()).toBeNull();
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a missing active session as none', async () => {
+    const client = new LiveApiClient({
+      baseURL: 'http://mac:8000',
+      tokens: new MemoryTokenStore('d', 't'),
+      retryPolicy: immediateRetry,
+      fetchImpl: (async () => response(404, { type: 't', title: 'none', status: 404, code: 'VALIDATION_ERROR', retryable: false })) as unknown as typeof fetch,
+    });
+    await expect(client.activeSession()).resolves.toBeNull();
+  });
+});

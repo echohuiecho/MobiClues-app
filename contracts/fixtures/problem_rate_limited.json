@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/RATE_LIMITED",
+  "title": "Slow down",
+  "status": 429,
+  "code": "RATE_LIMITED",
+  "detail": "Too many messages.",
+  "retryable": false,
+  "request_id": "req-rate"
+}

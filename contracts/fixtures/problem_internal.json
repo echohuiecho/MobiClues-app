@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/INTERNAL",
+  "title": "Server error",
+  "status": 500,
+  "code": "INTERNAL",
+  "detail": "Something unexpected happened.",
+  "retryable": false,
+  "request_id": "req-internal"
+}

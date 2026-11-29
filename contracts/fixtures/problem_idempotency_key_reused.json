@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/IDEMPOTENCY_KEY_REUSED",
+  "title": "Key reused",
+  "status": 422,
+  "code": "IDEMPOTENCY_KEY_REUSED",
+  "detail": "This key was used for a different request.",
+  "retryable": false,
+  "request_id": "req-reused"
+}

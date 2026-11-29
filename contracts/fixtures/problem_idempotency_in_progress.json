@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/IDEMPOTENCY_IN_PROGRESS",
+  "title": "In progress",
+  "status": 409,
+  "code": "IDEMPOTENCY_IN_PROGRESS",
+  "detail": "This turn is still running.",
+  "retryable": true,
+  "request_id": "req-progress"
+}

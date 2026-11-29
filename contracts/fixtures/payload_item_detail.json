@@ -1,0 +1,79 @@
+{
+  "id": "item-lantern-basket",
+  "title": "Lantern-Lidded Steamer",
+  "origin": "fusion",
+  "description": "A bamboo steamer whose lid has taken on the red paper and tassel of a lantern.",
+  "markings": [
+    "stamped mark: 寶"
+  ],
+  "materials": [
+    "bamboo",
+    "paper"
+  ],
+  "image_url": "/v1/items/item-lantern-basket/image",
+  "parents": [
+    "item-basket",
+    "item-lantern"
+  ],
+  "score": {
+    "conceptual": 9.0,
+    "cultural": 8.8,
+    "visual": 8.6,
+    "aggregate": 8.8,
+    "tier": "UR"
+  },
+  "scores": [
+    {
+      "conceptual": 9.0,
+      "cultural": 8.8,
+      "visual": 8.6,
+      "aggregate": 8.8,
+      "tier": "UR",
+      "session_id": "session-demo",
+      "scored_at": "2026-11-20T03:18:00Z"
+    }
+  ],
+  "parent_items": [
+    {
+      "id": "item-basket",
+      "title": "Woven Bamboo Basket",
+      "origin": "capture",
+      "description": "A round lidded basket of split bamboo, darkened at the rim from steam.",
+      "markings": [
+        "stamped mark: 寶"
+      ],
+      "materials": [
+        "bamboo"
+      ],
+      "image_url": "/v1/items/item-basket/image",
+      "parents": null,
+      "score": {
+        "conceptual": 7.0,
+        "cultural": 6.5,
+        "visual": 4.0,
+        "aggregate": 6.1,
+        "tier": "SR"
+      }
+    },
+    {
+      "id": "item-lantern",
+      "title": "Red Paper Lantern",
+      "origin": "capture",
+      "description": "A collapsible red paper lantern with a bamboo frame and a tassel.",
+      "markings": [],
+      "materials": [
+        "paper",
+        "bamboo"
+      ],
+      "image_url": "/v1/items/item-lantern/image",
+      "parents": null,
+      "score": {
+        "conceptual": 4.0,
+        "cultural": 4.5,
+        "visual": 3.5,
+        "aggregate": 4.1,
+        "tier": "R"
+      }
+    }
+  ]
+}

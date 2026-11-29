@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/SESSION_ENDED",
+  "title": "Session ended",
+  "status": 410,
+  "code": "SESSION_ENDED",
+  "detail": "This expedition is over.",
+  "retryable": false,
+  "request_id": "req-ended"
+}

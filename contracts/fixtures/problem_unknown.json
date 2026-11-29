@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/FUTURE_CODE",
+  "title": "Future",
+  "status": 500,
+  "code": "FUTURE_CODE",
+  "detail": "A code this app does not know yet.",
+  "retryable": false,
+  "request_id": "req-future"
+}

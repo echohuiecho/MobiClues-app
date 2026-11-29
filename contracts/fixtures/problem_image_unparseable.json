@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/IMAGE_UNPARSEABLE",
+  "title": "Unreadable photo",
+  "status": 422,
+  "code": "IMAGE_UNPARSEABLE",
+  "detail": "The image could not be decoded.",
+  "retryable": false,
+  "request_id": "req-unparseable"
+}

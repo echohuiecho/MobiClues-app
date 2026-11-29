@@ -1,0 +1,11 @@
+{
+  "token": "demo-token",
+  "user": {
+    "id": "user-demo",
+    "device_id": "7E3B1C4A-9F20-4D6E-8A11-2B5C6D7E8F90",
+    "display_name": "Explorer",
+    "friend_code": "HK8K2Q",
+    "consented_at": "2026-11-20T03:00:00Z",
+    "created_at": "2026-11-20T03:00:00Z"
+  }
+}

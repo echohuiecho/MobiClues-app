@@ -1,0 +1,10 @@
+{
+  "id": "session-demo",
+  "status": "active",
+  "round_no": 1,
+  "max_rounds": 5,
+  "clue_level": 1,
+  "best_aggregate": null,
+  "version": 1,
+  "theme": "food-culture"
+}

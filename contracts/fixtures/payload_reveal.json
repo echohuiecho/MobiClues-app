@@ -1,0 +1,36 @@
+{
+  "artifact": {
+    "name": "Bamboo dim sum steamer",
+    "theme": "food-culture",
+    "summary": "A bamboo dim sum steamer is a round stacked basket used in Hong Kong teahouses to cook and serve dumplings with steam. Split bamboo lets vapour rise through each tier, so several dishes cook together and reach the table still hot. The lid holds the steam, and the pale rings darken with years of use. Kitchens stack the baskets beside the wok, then carry a tower out for a shared meal. Look for the woven wall, the tight lid, and the stains that steam and tea leave behind.",
+    "image_url": "/v1/items/artifact-steamer/image",
+    "sources": [
+      {
+        "title": "Hong Kong Heritage Museum",
+        "url": "https://www.heritagemuseum.gov.hk/"
+      }
+    ]
+  },
+  "best_item": {
+    "id": "item-basket",
+    "title": "Woven Bamboo Basket",
+    "origin": "capture",
+    "description": "A round lidded basket of split bamboo, darkened at the rim from steam.",
+    "markings": [
+      "stamped mark: 寶"
+    ],
+    "materials": [
+      "bamboo"
+    ],
+    "image_url": "/v1/items/item-basket/image",
+    "parents": null,
+    "score": {
+      "conceptual": 7.0,
+      "cultural": 6.5,
+      "visual": 4.0,
+      "aggregate": 6.1,
+      "tier": "SR"
+    }
+  },
+  "rounds_used": 3
+}

@@ -1,0 +1,9 @@
+{
+  "type": "https://mobiclues.app/errors/NOT_INANIMATE",
+  "title": "Not an object",
+  "status": 422,
+  "code": "NOT_INANIMATE",
+  "detail": "Point the camera at an object.",
+  "retryable": false,
+  "request_id": "req-animate"
+}

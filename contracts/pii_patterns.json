@@ -1,0 +1,29 @@
+{
+  "patterns": [
+    {
+      "name": "hkid",
+      "regex": "[A-Z]{1,2}[0-9]{6}\\([0-9A]\\)",
+      "luhn": false
+    },
+    {
+      "name": "hk_phone",
+      "regex": "\\b[2-9][0-9]{3}[\\s-]?[0-9]{4}\\b",
+      "luhn": false
+    },
+    {
+      "name": "email",
+      "regex": "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b",
+      "luhn": false
+    },
+    {
+      "name": "payment_card",
+      "regex": "\\b(?:[0-9][ -]*?){13,19}\\b",
+      "luhn": true
+    },
+    {
+      "name": "hk_plate",
+      "regex": "\\b[A-Z]{2}[0-9]{3,4}\\b",
+      "luhn": false
+    }
+  ]
+}
