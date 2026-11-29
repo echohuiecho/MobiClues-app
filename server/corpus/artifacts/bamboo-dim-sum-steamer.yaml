@@ -1,0 +1,60 @@
+id: bamboo-dim-sum-steamer
+name:
+  en: Bamboo dim sum steamer
+  zh_hant: 竹蒸籠
+aliases:
+  - bamboo steamer
+  - steamer basket
+  - dim sum basket
+  - 蒸籠
+theme: food-culture
+profile:
+  conceptual:
+    - cooking by steam
+    - stacked tiers cook several dishes at once
+    - served at the table in the basket
+  cultural:
+    - Cantonese yum cha
+    - Hong Kong tea houses
+    - family weekend ritual
+  visual:
+    - round
+    - woven split bamboo
+    - lidded
+    - stackable
+    - light tan colour
+  materials:
+    - bamboo
+clue_ladder:
+  - I belong to a ritual people share on weekend mornings.
+  - I work best when I am not alone, because we stack.
+  - Water below me never touches what I hold.
+  - I am woven, round, and lidded, and I come to the table hot.
+  - A tea house would feel unfinished without my towers of small dishes.
+calibration:
+  - item: plastic food container
+    expected: {conceptual: 3, cultural: 1, visual: 2}
+  - item: woven rattan basket
+    expected: {conceptual: 2, cultural: 3, visual: 7}
+  - item: metal rack that sits over boiling water
+    expected: {conceptual: 9, cultural: 6, visual: 3}
+probe_hints:
+  - basket
+  - pot lid
+  - dumpling
+  - tea cup
+reveal:
+  summary: >
+    A round lidded basket woven from split cane sits over boiling water in a
+    Hong Kong teahouse. Vapour rises through the weave, so several small dishes
+    cook at once and the water never touches them. Staff carry a tower of
+    baskets to the table while the food is still hot, and the pale rings darken
+    after years of weekend meals. Families share this morning ritual of tea and
+    many little plates. The object is light, stackable, and meant to leave the
+    kitchen and arrive at the table.
+  image: corpus/images/bamboo-dim-sum-steamer.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Museum of History
+    url: https://hk.history.museum/en/web/mh/index.html
+    accessed: "2026-11-20"

@@ -1,0 +1,56 @@
+id: wrapped-gift
+name:
+  en: Wrapped gift
+  zh_hant: 包裝好的禮物
+aliases:
+  - gift box
+  - wrapped present
+theme: festivals-and-rituals
+difficulty: easy
+profile:
+  conceptual:
+    - an object hidden in decorated paper to be given away
+    - the wrapping keeps a surprise until it is opened
+    - given on birthdays and holidays
+  cultural:
+    - exchanged at Christmas, birthdays, and other celebrations
+    - unwrapped in front of the giver in many families
+    - a small card is often tucked under the ribbon
+  visual:
+    - a box covered in patterned paper
+    - a ribbon tied in a bow on top
+    - neat folded corners taped down
+  materials:
+    - wrapping paper
+    - satin ribbon
+clue_ladder:
+  - Nobody should know what is inside me yet.
+  - Patterned paper covers all my sides.
+  - A bow sits on my top.
+  - Paper tears when someone finally opens me.
+  - I am handed over on birthdays and holidays.
+calibration:
+  - item: cardboard box
+    expected: {conceptual: 3, cultural: 1, visual: 5}
+  - item: shopping bag
+    expected: {conceptual: 3, cultural: 2, visual: 2}
+  - item: paper covered box tied with a bow
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - bow
+  - wrapping paper
+  - ribbon
+reveal:
+  summary: >
+    A wrapped gift is a present covered in decorative paper so the person who
+    receives it cannot see what it is until they open it. Gift wrapping is
+    usually printed paper folded around a box and held with tape, then tied
+    with a ribbon or topped with a bow. People exchange wrapped gifts at
+    birthdays, weddings, Christmas, and other celebrations, and the moment of
+    tearing the paper is part of the fun.
+  image: corpus/images/wrapped-gift.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Gift wrapping
+    url: https://en.wikipedia.org/wiki/Gift_wrapping
+    accessed: "2026-11-22"

@@ -1,0 +1,58 @@
+id: wooden-mooncake-mould
+name:
+  en: Wooden mooncake mould
+  zh_hant: 月餅木模
+aliases:
+  - mooncake press
+  - carved festival mould
+theme: food-culture
+profile:
+  conceptual:
+    - a carved wooden block that presses a pattern into festival pastry
+    - the cake is filled, pressed, then baked
+    - one mould can stamp many cakes in an afternoon
+  cultural:
+    - mooncakes are the food and the gift of the Mid-Autumn Festival
+    - lotus-seed paste is the filling the inventory names first
+    - Hong Kong bakeries still stamp a pattern on each cake
+  visual:
+    - a block of wood with a round recessed well
+    - a reversed floral or character pattern in the well
+    - flour dusted on the carving so the pastry releases
+  materials:
+    - carved wood
+    - pastry
+    - lotus-seed paste
+clue_ladder:
+  - I work in the weeks before the full moon of the eighth lunar month.
+  - I do not bake anything. I only press a pattern and step aside.
+  - A round well is carved into a block of wood, pattern reversed.
+  - Pastry wrapped around a sweet filling is pushed into that well.
+  - Flour in the carving lets the cake drop out, ready for the oven.
+calibration:
+  - item: rolling pin
+    expected: {conceptual: 3, cultural: 1, visual: 2}
+  - item: cookie cutter
+    expected: {conceptual: 5, cultural: 2, visual: 4}
+  - item: carved wooden press for a round festival cake
+    expected: {conceptual: 9, cultural: 7, visual: 8}
+probe_hints:
+  - carved well
+  - lotus paste
+  - bakery bench
+reveal:
+  summary: >
+    Hong Kong's inventory lists mooncake making as the festive food and gift
+    of the Mid-Autumn Festival. The cakes use pastry, lotus-seed paste, and
+    other fillings. The wooden mould gives each cake its face. A round well is
+    carved into the block with the pattern reversed, so flowers or characters
+    read correctly once the pastry is pressed in and turned out. Flour keeps
+    the dough from sticking. The stamped cake then goes to the oven. One block
+    can mark a whole tray of gifts in an afternoon, which is why a bakery keeps
+    several.
+  image: corpus/images/wooden-mooncake-mould.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

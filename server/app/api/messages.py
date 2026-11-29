@@ -1,0 +1,372 @@
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header
+from fastapi.responses import Response
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.agents.read import read_once
+from app.agents.schemas import TutorReply
+from app.agents.tutor import _shorten
+from app.api.deps import get_db, require_user
+from app.api.errors import PROBLEM_RESPONSES, APIError
+from app.api.inventory import owned_active
+from app.api.schemas import Attachment, ChatRequest, Message, MessageList, MessagePage
+from app.api.sessions import current_clue
+from app.config import Settings, get_settings
+from app.core.idempotency import claim_turn, fail_turn, request_hash
+from app.core.ids import uuid7
+from app.db.models import AICall, Turn, User
+from app.db.models import Item as ItemRow
+from app.db.models import Message as MessageRow
+from app.db.models import Session as SessionRow
+from app.providers.base import ImagePart, LLMResult, TextPart
+from app.providers.registry import llm_for
+from app.storage.blobs import read_blob
+
+_CHAT_PROMPT = Path(__file__).resolve().parents[1] / "agents" / "prompts" / "chat.v1.md"
+_HISTORY = 20
+
+router = APIRouter(responses=PROBLEM_RESPONSES)
+_recent: dict[str, list[float]] = {}
+
+
+def history_parts(
+    rows: list[tuple[str, str | None, str, str | None]],
+    latest: str,
+    *,
+    item_note: str | None = None,
+    clue: str | None = None,
+    image: bytes | None = None,
+) -> list[TextPart | ImagePart]:
+    """Earlier turns, the item being asked about, then the new player line."""
+    parts: list[TextPart | ImagePart] = []
+    for role, agent, text, about in rows:
+        if agent == "merchant":
+            continue
+        speaker = "Player" if role == "user" else "Tutor"
+        line = f"{speaker}: {text}"
+        if about:
+            line = f"{line}\nItem discussed: {about}"
+        parts.append(TextPart(text=line))
+    if clue:
+        parts.append(TextPart(text=f"Clue already shown to the player: {clue}"))
+    if item_note:
+        parts.append(TextPart(text=f"Attached item: {item_note}"))
+    if image:
+        parts.append(ImagePart(data=image))
+    parts.append(TextPart(text=f"Player: {latest}"))
+    return parts
+
+
+def item_note(row: ItemRow) -> str:
+    materials = (
+        ", ".join(str(part) for part in row.materials) if isinstance(row.materials, list) else ""
+    )
+    features = (
+        ", ".join(str(part) for part in row.visual_features)
+        if isinstance(row.visual_features, list)
+        else ""
+    )
+    return f"{row.title}. {row.description} Materials: {materials}. Features: {features}."
+
+
+def _allow(user_id: str, limit: int) -> bool:
+    now = time.time()
+    recent = [stamp for stamp in _recent.get(user_id, []) if now - stamp < 60]
+    if len(recent) >= limit:
+        _recent[user_id] = recent
+        return False
+    recent.append(now)
+    _recent[user_id] = recent
+    return True
+
+
+@router.post("/v1/sessions/{id}/messages", response_model=MessageList)
+async def send_message(
+    id: str,
+    body: ChatRequest,
+    response: Response,
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
+) -> MessageList:
+    """Send a chat message in an expedition, optionally about an attached item."""
+    settings = get_settings()
+    if not _allow(user.id, settings.chat_per_minute):
+        raise APIError(429, "RATE_LIMITED", "Slow down a moment", retryable=False)
+    digest = request_hash(body.model_dump())
+    turn, replay = claim_turn(
+        db,
+        user_id=user.id,
+        session_id=id,
+        key=idempotency_key,
+        kind="chat",
+        digest=digest,
+    )
+    if replay is not None and int(replay["http_status"]) == 200:
+        response.headers["Idempotent-Replay"] = "true"
+        return MessageList.model_validate(replay["body"])
+    game = db.get(SessionRow, id)
+    if game is None or game.user_id != user.id:
+        fail_turn(db, turn, "VALIDATION_ERROR")
+        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+    version = game.version
+    clue = current_clue(db, game)
+    return await _converse(
+        db,
+        settings,
+        user_id=user.id,
+        session_id=id,
+        turn=turn,
+        body=body,
+        clue=clue.text if clue is not None else None,
+        expected_version=version,
+    )
+
+
+@router.post("/v1/messages", response_model=MessageList)
+async def send_desk_message(
+    body: ChatRequest,
+    response: Response,
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
+) -> MessageList:
+    """Ask the tutor about an inventory item when no expedition is open."""
+    settings = get_settings()
+    if not _allow(user.id, settings.chat_per_minute):
+        raise APIError(429, "RATE_LIMITED", "Slow down a moment", retryable=False)
+    digest = request_hash(body.model_dump())
+    turn, replay = claim_turn(
+        db,
+        user_id=user.id,
+        session_id=None,
+        key=idempotency_key,
+        kind="chat",
+        digest=digest,
+    )
+    if replay is not None and int(replay["http_status"]) == 200:
+        response.headers["Idempotent-Replay"] = "true"
+        return MessageList.model_validate(replay["body"])
+    return await _converse(
+        db,
+        settings,
+        user_id=user.id,
+        session_id=None,
+        turn=turn,
+        body=body,
+        clue=None,
+        expected_version=None,
+    )
+
+
+async def _converse(
+    db: Session,
+    settings: Settings,
+    *,
+    user_id: str,
+    session_id: str | None,
+    turn: Turn,
+    body: ChatRequest,
+    clue: str | None,
+    expected_version: int | None,
+) -> MessageList:
+    row = _owned_item(db, user_id, body.item_id, turn)
+    note = item_note(row) if row is not None else None
+    picture = _item_photo(settings, row)
+    turn_id = turn.id
+    query = select(MessageRow)
+    if session_id is None:
+        query = query.join(Turn, MessageRow.turn_id == Turn.id).where(
+            MessageRow.session_id.is_(None), Turn.user_id == user_id
+        )
+    else:
+        query = query.where(MessageRow.session_id == session_id)
+    ordered = query.order_by(MessageRow.created_at.desc(), MessageRow.id.desc()).limit(_HISTORY)
+    earlier = list(db.scalars(ordered))
+    earlier.reverse()
+    notes = _notes_for(db, [row.attachment_item_id for row in earlier])
+    prior = [
+        (row.role, row.agent, row.text, notes.get(row.attachment_item_id or "")) for row in earlier
+    ]
+    db.rollback()
+    llm = llm_for(settings, "tutor")
+    temperature = settings.temperatures["tutor"]
+
+    async def _ask() -> LLMResult[BaseModel]:
+        return await llm.generate_json(
+            system=_CHAT_PROMPT.read_text(encoding="utf-8"),
+            parts=history_parts(prior, body.text, item_note=note, clue=clue, image=picture),
+            schema=TutorReply,
+            temperature=temperature,
+            seed=1,
+            timeout_s=settings.text_timeout_s,
+        )
+
+    result = await read_once(_ask, "The tutor could not answer")
+    reply = result.value if isinstance(result.value, TutorReply) else None
+    text = _shorten(reply.text) if reply and reply.text else "What would you like to know about it?"
+    now = datetime.now(UTC)
+    messages = [
+        Message(
+            id=uuid7(),
+            role="user",
+            agent=None,
+            text=body.text,
+            attachment=Attachment(type="item", item_id=body.item_id) if body.item_id else None,
+            created_at=now,
+        ),
+        Message(
+            id=uuid7(),
+            role="agent",
+            agent="tutor",
+            text=text,
+            attachment=None,
+            created_at=now + timedelta(seconds=1),
+        ),
+    ]
+    stored = db.get(Turn, turn_id)
+    if stored is None:
+        raise APIError(500, "INTERNAL", "The turn was lost")
+    turn = stored
+    for message in messages:
+        db.add(
+            MessageRow(
+                id=message.id,
+                session_id=session_id,
+                turn_id=turn.id,
+                role=message.role,
+                agent=message.agent,
+                text=message.text,
+                attachment_item_id=body.item_id if message.role == "user" else None,
+                created_at=message.created_at,
+            )
+        )
+    turn.status = "completed"
+    db.add(
+        AICall(
+            id=uuid7(),
+            turn_id=turn.id,
+            agent="tutor",
+            provider=settings.provider("tutor"),
+            model_id=result.model_id,
+            prompt_version="v1",
+            temperature=temperature,
+            latency_ms=result.latency_ms,
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+            est_cost_usd=result.est_cost_usd,
+            outcome="ok",
+            created_at=now,
+        )
+    )
+    payload = MessageList(messages=messages)
+    turn.response_json = {"http_status": 200, "body": payload.model_dump(mode="json")}
+    turn.completed_at = now
+    db.commit()
+    if session_id is not None and expected_version is not None:
+        fresh = db.get(SessionRow, session_id)
+        assert fresh is not None
+        assert fresh.version == expected_version
+    return payload
+
+
+def _owned_item(db: Session, user_id: str, item_id: str | None, turn: Turn) -> ItemRow | None:
+    if item_id is None:
+        return None
+    row = db.get(ItemRow, item_id)
+    if not owned_active(row, user_id):
+        fail_turn(db, turn, "VALIDATION_ERROR")
+        raise APIError(404, "VALIDATION_ERROR", "That item was not found")
+    return row
+
+
+def _item_photo(settings: Settings, row: ItemRow | None) -> bytes | None:
+    if row is None or not row.image_sha256:
+        return None
+    try:
+        return read_blob(settings.blob_dir, row.image_sha256)
+    except OSError:
+        return None
+
+
+def _notes_for(db: Session, item_ids: list[str | None]) -> dict[str, str]:
+    wanted = [item_id for item_id in item_ids if item_id]
+    if not wanted:
+        return {}
+    rows = db.scalars(select(ItemRow).where(ItemRow.id.in_(wanted))).all()
+    return {row.id: item_note(row) for row in rows}
+
+
+def _public_message(row: MessageRow) -> Message:
+    attachment = None
+    if row.attachment_item_id:
+        attachment = Attachment(type="item", item_id=row.attachment_item_id)
+    return Message(
+        id=row.id,
+        role=row.role,  # type: ignore[arg-type]
+        agent=row.agent,  # type: ignore[arg-type]
+        text=row.text,
+        attachment=attachment,
+        created_at=row.created_at,
+    )
+
+
+@router.get("/v1/sessions/{id}/messages", response_model=MessagePage)
+def list_messages(
+    id: str,
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+    after: str | None = None,
+    limit: int = 50,
+) -> MessagePage:
+    """List chat messages for one expedition."""
+    game = db.get(SessionRow, id)
+    if game is None or game.user_id != user.id:
+        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+    limit = max(1, min(limit, 100))
+    rows = list(
+        db.scalars(
+            select(MessageRow)
+            .where(MessageRow.session_id == id)
+            .order_by(MessageRow.created_at, MessageRow.id)
+        )
+    )
+    if after:
+        ids = [row.id for row in rows]
+        if after in ids:
+            rows = rows[ids.index(after) + 1 :]
+    page = rows[:limit]
+    next_id = page[-1].id if len(rows) > limit else None
+    return MessagePage(messages=[_public_message(row) for row in page], next=next_id)
+
+
+@router.get("/v1/messages", response_model=MessagePage)
+def list_desk_messages(
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+    after: str | None = None,
+    limit: int = 50,
+) -> MessagePage:
+    """Messages asked outside an expedition."""
+    limit = max(1, min(limit, 100))
+    rows = list(
+        db.scalars(
+            select(MessageRow)
+            .join(Turn, MessageRow.turn_id == Turn.id)
+            .where(MessageRow.session_id.is_(None), Turn.user_id == user.id)
+            .order_by(MessageRow.created_at, MessageRow.id)
+        )
+    )
+    if after:
+        ids = [row.id for row in rows]
+        if after in ids:
+            rows = rows[ids.index(after) + 1 :]
+    page = rows[:limit]
+    next_id = page[-1].id if len(rows) > limit else None
+    return MessagePage(messages=[_public_message(row) for row in page], next=next_id)

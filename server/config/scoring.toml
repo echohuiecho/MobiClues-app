@@ -1,0 +1,41 @@
+[weights]
+conceptual = 0.40
+cultural = 0.35
+visual = 0.25
+
+# Deterministic similarity lift, see docs/adr/006-assessor-similarity-lift.md.
+# final = 10 * (1 - (1 - ai/10) * (1 - weight * evidence))
+[similarity]
+weight = 0.85
+identity_centre = 0.6
+identity_steepness = 12.0
+profile_centre = 0.40
+profile_steepness = 10.0
+win_identity = 0.75
+# Folded SequenceMatcher floor for titles that identity alone misses.
+win_fuzzy = 0.80
+
+[[tiers]]
+name = "N"
+low = 0.0
+high = 2.9
+
+[[tiers]]
+name = "R"
+low = 3.0
+high = 4.9
+
+[[tiers]]
+name = "SR"
+low = 5.0
+high = 6.9
+
+[[tiers]]
+name = "SSR"
+low = 7.0
+high = 8.4
+
+[[tiers]]
+name = "UR"
+low = 8.5
+high = 10.0

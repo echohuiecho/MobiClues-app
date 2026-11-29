@@ -1,0 +1,57 @@
+id: egg-waffle
+name:
+  en: Egg waffle
+  zh_hant: 雞蛋仔
+aliases:
+  - bubble waffle
+  - egg waffle iron
+theme: food-culture
+profile:
+  conceptual:
+    - a batter of egg, sugar, and flour cooked in a hinged griddle
+    - the balls are crisp outside and soft inside
+    - sold hot from a street stall
+  cultural:
+    - Hong Kong street snack
+    - after-school treat
+    - cooked to order at a cart
+  visual:
+    - round cells in a honeycomb grid
+    - hinged metal plates
+    - golden brown bubbles
+  materials:
+    - iron
+    - egg
+    - flour
+clue_ladder:
+  - I am a treat people buy while they are still walking.
+  - I am cooked between two plates that close like a book.
+  - My face is a grid of little round cells.
+  - Batter of egg and sugar fills those cells until they puff.
+  - You break me apart with your fingers while I am still too hot.
+calibration:
+  - item: sandwich press
+    expected: {conceptual: 4, cultural: 1, visual: 3}
+  - item: honeycomb
+    expected: {conceptual: 1, cultural: 1, visual: 6}
+  - item: round-ball waffle
+    expected: {conceptual: 9, cultural: 6, visual: 8}
+probe_hints:
+  - waffle
+  - griddle
+  - paper cone of snacks
+reveal:
+  summary: >
+    A street vendor heats a hinged iron plate covered in round pits. Egg, sugar,
+    flour, and milk make a batter that is poured in, and the plate closes so
+    each pit becomes a small ball. The outside turns crisp and the centre stays
+    soft. The snack is broken into pieces and eaten from a paper bag while it
+    is still hot. It is a Hong Kong street food, sold from carts near schools
+    and wet markets, and the grid of bubbles is how you recognise it across a
+    crowded pavement.
+  image: corpus/images/egg-waffle.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Heritage Museum
+    url: https://www.heritagemuseum.gov.hk/
+    accessed: "2026-11-20"

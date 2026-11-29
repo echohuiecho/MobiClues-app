@@ -1,0 +1,59 @@
+id: hakka-hat
+name:
+  en: Hakka cool hat
+  zh_hant: 涼帽
+aliases:
+  - liangmao
+  - hakka bamboo hat
+theme: craft-and-trade
+profile:
+  conceptual:
+    - a sun hat for farm and fishing work
+    - no crown, so the head stays cool
+    - a cloth fringe shades the face and neck
+  cultural:
+    - worn by Hakka women in the New Territories
+    - a Fanling example was collected for a museum
+    - Hakka villages kept their own speech and rites after settling here
+  visual:
+    - a flat woven disc with a hole in the middle
+    - a pleated black cloth veil around the rim
+    - about forty centimetres across
+  materials:
+    - woven bamboo disc
+    - black cotton
+clue_ladder:
+  - I am for outdoor work, and I have no crown on purpose.
+  - A flat woven disc sits on the head, with a hole where a crown would be.
+  - Black cloth, pleated, hangs from my rim and covers the shoulders.
+  - The cloth keeps sun and insects off the face, and it can be taken off in summer.
+  - Hakka women in the northern New Territories wore me in the fields.
+calibration:
+  - item: baseball cap
+    expected: {conceptual: 3, cultural: 1, visual: 2}
+  - item: conical straw hat
+    expected: {conceptual: 6, cultural: 4, visual: 6}
+  - item: flat bamboo disc hat with a black cloth fringe
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - woven disc
+  - black fringe
+  - field work
+reveal:
+  summary: >
+    A museum record describes a Hakka woman's hat bought in Fanling around
+    1982. It is a flat disc of woven bamboo, about forty-two centimetres
+    across, with a hole in the centre and no crown, so the head stays cool.
+    Black cotton trims the hole, and a pleated black fringe hangs from the rim
+    to shade the face and neck and to keep insects off. It was worn for farm
+    and fishing work. In summer the cloth can come off and the disc is tied
+    through loops at the centre. Hakka villages nearby kept their own rites.
+  image: corpus/images/hakka-hat.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Powerhouse Collection, Hakka woman's hat (liangmao), Fanling
+    url: https://collection.powerhouse.com.au/object/153159
+    accessed: "2026-11-22"
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

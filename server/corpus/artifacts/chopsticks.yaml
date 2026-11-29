@@ -1,0 +1,56 @@
+id: chopsticks
+name:
+  en: Chopsticks
+  zh_hant: 筷子
+aliases:
+  - chop sticks
+  - eating sticks
+theme: food-culture
+difficulty: easy
+profile:
+  conceptual:
+    - two thin sticks held in one hand to pick up food
+    - one stick stays still while the other moves
+    - used for noodles, rice, and vegetables
+  cultural:
+    - the everyday eating tool in China, Japan, Korea, and Vietnam
+    - leaving them upright in a rice bowl is avoided in many homes
+    - first used in cooking before they were used for eating
+  visual:
+    - a matching pair of long thin rods
+    - tips narrower than the ends you hold
+    - laid side by side on a small rest
+  materials:
+    - wood or bamboo
+    - stainless steel sticks in Korea
+clue_ladder:
+  - I always come as a pair.
+  - You hold me in one hand and pinch with my tips.
+  - Slippery noodles are no problem for me.
+  - One of us stays still while the other moves.
+  - Across East Asia I am set beside the bowl at every meal.
+calibration:
+  - item: fork
+    expected: {conceptual: 5, cultural: 2, visual: 2}
+  - item: two pencils
+    expected: {conceptual: 2, cultural: 1, visual: 6}
+  - item: pair of wooden rods for picking up food
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - pair
+  - rest
+  - noodles
+reveal:
+  summary: >
+    Chopsticks are a pair of equal-length sticks used to pick up food. One
+    stick rests against the hand while the other moves, so the tips can pinch.
+    They were first used in China for cooking and later became the main eating
+    tool across East Asia, including Japan, Korea, and Vietnam. They are made
+    of wood, bamboo, metal, or plastic, and many homes avoid standing them
+    upright in a bowl of rice.
+  image: corpus/images/chopsticks.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Chopsticks
+    url: https://en.wikipedia.org/wiki/Chopsticks
+    accessed: "2026-11-22"

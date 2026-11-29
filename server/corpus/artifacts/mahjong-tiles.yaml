@@ -1,0 +1,61 @@
+id: mahjong-tiles
+name:
+  en: Mahjong tiles
+  zh_hant: 麻雀牌
+aliases:
+  - hand-carved game tiles
+  - acrylic game set
+theme: street-life
+profile:
+  conceptual:
+    - a set of small rectangular tiles for a four-player table game
+    - faces carry circles, bamboo, characters, and honours
+    - tiles are shuffled, stacked into walls, then drawn
+  cultural:
+    - a Hong Kong living-room and teahouse pastime
+    - the click of tiles is a familiar corridor sound
+    - masters still cut, carve, and paint sets by hand
+  visual:
+    - small rectangular blocks standing in walls
+    - engraved faces filled with coloured paint
+    - a square table with four seats
+  materials:
+    - acrylic
+    - bamboo blanks on older sets
+    - wood
+clue_ladder:
+  - I keep four people at one table long after tea has gone cold.
+  - You hear me before you see me, a dry click down the corridor.
+  - We stand in four walls, then fall when a hand is finished.
+  - Each face is carved, then filled with a colour that names its suit.
+  - Circles, sticks, and characters share the box with the honours.
+calibration:
+  - item: deck of playing cards
+    expected: {conceptual: 4, cultural: 2, visual: 1}
+  - item: dominoes on a table
+    expected: {conceptual: 6, cultural: 3, visual: 5}
+  - item: engraved rectangular game tiles
+    expected: {conceptual: 9, cultural: 7, visual: 8}
+probe_hints:
+  - square table
+  - clicking tiles
+  - four players
+reveal:
+  summary: >
+    A Hong Kong set is a box of small rectangular tiles for a game played by
+    four people around one table. Older tiles were cut from wood, ivory, or
+    bamboo. Most sets now start as acrylic sheet. A maker cuts and polishes
+    each block, carves the faces with a chisel, and fills the cuts with paint
+    before scraping the excess away. The faces are the suits of circles,
+    bamboo, and characters, plus the honours. Players stack the tiles into
+    walls, then draw. The scrape and click carry down a corridor long before
+    anyone sees the table.
+  image: corpus/images/mahjong-tiles.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Office, Living Craftsmanship pamphlet
+    url: https://www.icho.hk/documents/Exhibition/Living%20Craftsmanship/Living%20Craftsmanship_exhibition%20pamphlet.pdf
+    accessed: "2026-11-22"
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

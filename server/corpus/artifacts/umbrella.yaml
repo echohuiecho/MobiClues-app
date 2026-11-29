@@ -1,0 +1,56 @@
+id: umbrella
+name:
+  en: Umbrella
+  zh_hant: 雨傘
+aliases:
+  - brolly
+  - folding rain shade
+theme: street-life
+difficulty: easy
+profile:
+  conceptual:
+    - a folding canopy held overhead against rain or sun
+    - opens on ribs that spread from a central shaft
+    - folds small to carry
+  cultural:
+    - a common sight on rainy city streets everywhere
+    - also carried for shade on hot days
+    - left by the door to drip dry
+  visual:
+    - a round dome of fabric on thin metal ribs
+    - a curved or straight handle
+    - a pointed tip at the top
+  materials:
+    - waterproof nylon
+    - steel ribs
+clue_ladder:
+  - When the sky turns grey, people reach for me.
+  - I open like a flower above your head.
+  - Thin ribs spread my cloth into a dome.
+  - Close me and I become a stick with a hook.
+  - I drip by the door after a wet walk.
+calibration:
+  - item: raincoat
+    expected: {conceptual: 6, cultural: 6, visual: 2}
+  - item: folding fan
+    expected: {conceptual: 4, cultural: 3, visual: 5}
+  - item: folded rain canopy on a stick
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - canopy
+  - ribs
+  - handle
+reveal:
+  summary: >
+    An umbrella is a folding canopy on a central rod, held over the head to
+    keep off rain or sun. Thin ribs spread the fabric into a dome when it
+    opens, and they fold back along the shaft when it closes. Umbrellas have
+    been used for thousands of years, first mainly as sunshades. Today the
+    canopy is usually waterproof nylon on steel ribs, and on wet days city
+    streets fill with them.
+  image: corpus/images/umbrella.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Umbrella
+    url: https://en.wikipedia.org/wiki/Umbrella
+    accessed: "2026-11-22"

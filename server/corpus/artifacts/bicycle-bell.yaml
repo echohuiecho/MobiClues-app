@@ -1,0 +1,55 @@
+id: bicycle-bell
+name:
+  en: Bicycle bell
+  zh_hant: 單車鈴
+aliases:
+  - bike bell
+  - cycle bell
+theme: street-life
+difficulty: easy
+profile:
+  conceptual:
+    - a small bell clamped to the handlebars
+    - rung with a thumb lever to warn people ahead
+    - a polite way to say you are passing
+  cultural:
+    - required on bicycles in many countries
+    - heard on shared paths and in cycling cities
+    - a quick ring means please let me by
+  visual:
+    - a shiny metal dome on a clamp
+    - a small spring lever on the side
+    - fixed near the rider's grip
+  materials:
+    - chrome-plated steel
+    - a coiled spring
+clue_ladder:
+  - I speak with a quick ring, not words.
+  - A thumb flicks my little lever.
+  - I am clamped near where a rider's hand rests.
+  - People on the path step aside when they hear me.
+  - My shiny dome fits in your palm.
+calibration:
+  - item: doorbell
+    expected: {conceptual: 4, cultural: 3, visual: 3}
+  - item: car horn
+    expected: {conceptual: 6, cultural: 4, visual: 1}
+  - item: handlebar thumb ringer
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - handlebar
+  - lever
+  - ring
+reveal:
+  summary: >
+    A bicycle bell is a small bell fixed to the handlebars. The rider flicks a
+    lever with a thumb, and a striker hits the metal dome to make a ring. The
+    sound warns walkers and other riders that a bicycle is coming. Many
+    countries require a bell on every bicycle used on the road. On shared paths
+    a short, friendly ring is the usual way to ask someone to let you pass.
+  image: corpus/images/bicycle-bell.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Bicycle bell
+    url: https://en.wikipedia.org/wiki/Bicycle_bell
+    accessed: "2026-11-22"

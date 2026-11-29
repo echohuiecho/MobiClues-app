@@ -1,0 +1,61 @@
+[project]
+name = "mobiclues-server"
+version = "1.0.0"
+description = "MobiClues Mac server and multi-agent pipeline"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pillow>=11.0",
+    "pillow-heif>=0.21",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "pyjwt>=2.10",
+    "python-multipart>=0.0.17",
+    "pyyaml>=6.0",
+    "sqlalchemy>=2.0",
+    "structlog>=24.4",
+    "uvicorn[standard]>=0.32",
+    "zeroconf>=0.136",
+]
+
+[project.optional-dependencies]
+local = [
+    "mflux>=0.15",
+    "mlx-vlm>=0.1",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.120",
+    "matplotlib>=3.9",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["app", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient`:starlette.exceptions.StarletteDeprecationWarning",
+]

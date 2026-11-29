@@ -1,0 +1,56 @@
+id: backpack
+name:
+  en: Backpack
+  zh_hant: 背囊
+aliases:
+  - rucksack
+  - knapsack
+theme: street-life
+difficulty: easy
+profile:
+  conceptual:
+    - a bag carried on the back with two shoulder straps
+    - spreads the weight across both shoulders
+    - carries books, lunch, and a water bottle
+  cultural:
+    - the everyday bag of students and hikers
+    - commuters carry them on trains and buses
+    - worn on the front in crowded carriages as a courtesy
+  visual:
+    - a fabric bag with two padded straps
+    - zipped pockets on the front
+    - a small loop at the top for hanging
+  materials:
+    - nylon canvas
+    - plastic zips
+clue_ladder:
+  - Students carry me every school day.
+  - Two straps hold me against your back.
+  - My front has zipped pockets.
+  - On a crowded train, polite people move me to their front.
+  - Hikers fill me with water and snacks.
+calibration:
+  - item: handbag
+    expected: {conceptual: 5, cultural: 4, visual: 4}
+  - item: suitcase
+    expected: {conceptual: 5, cultural: 3, visual: 2}
+  - item: two strap fabric bag worn on the back
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - shoulder straps
+  - zip pocket
+  - school bag
+reveal:
+  summary: >
+    A backpack is a bag carried on the back, held by two straps that go over
+    the shoulders. Carrying the load on the back spreads the weight, which
+    makes it comfortable for walking. Hikers and soldiers used large packs long
+    before schoolchildren adopted smaller ones for books. Most are made of
+    nylon or canvas with zipped pockets. On busy trains many riders wear theirs
+    on the front so it does not bump other people.
+  image: corpus/images/backpack.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Backpack
+    url: https://en.wikipedia.org/wiki/Backpack
+    accessed: "2026-11-22"

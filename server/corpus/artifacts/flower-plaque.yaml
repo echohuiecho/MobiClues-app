@@ -1,0 +1,61 @@
+id: flower-plaque
+name:
+  en: Bamboo flower plaque
+  zh_hant: 花牌
+aliases:
+  - fa pai
+  - congratulatory flower board
+theme: festivals-and-rituals
+profile:
+  conceptual:
+    - a temporary billboard of luck for an opening or a birthday
+    - names of the hosts and the guests are written on it
+    - it stands for a few days, then comes down
+  cultural:
+    - shop openings, weddings, and deities' birthdays
+    - a Hong Kong street still recognises the tall frame
+    - paper-craft workshops build the structure
+  visual:
+    - a tall bamboo frame on the pavement
+    - panels of red, gold, and pink
+    - large Chinese characters across the middle
+  materials:
+    - split bamboo poles
+    - coloured paper
+    - cloth flowers
+clue_ladder:
+  - I stand on the pavement for a few days, then I am gone.
+  - A shop opening, a wedding, or a deity's birthday is why I appear.
+  - Bamboo poles make a tall frame, and coloured paper covers it.
+  - The largest characters name the event, and smaller ones name who sent me.
+  - Red, gold, and pink are the colours, with flowers fixed to the frame.
+calibration:
+  - item: printed poster
+    expected: {conceptual: 3, cultural: 2, visual: 2}
+  - item: floral wreath on a stand
+    expected: {conceptual: 5, cultural: 4, visual: 4}
+  - item: tall bamboo congratulatory board
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - shop opening
+  - bamboo poles
+  - red and gold panel
+reveal:
+  summary: >
+    Hong Kong's inventory lists flower boards for deities' birthdays, new
+    buildings, and shop openings. The event and the names of the people who
+    present the board are written on it. Making one means building the
+    structure, writing the messages, and assembling the parts in coloured
+    paper. The same paper-craft tradition uses bamboo for lion heads and
+    lanterns, and the flower board is the piece that stands in the street. It
+    is temporary. After the celebration the frame comes down. Red, gold, and
+    pink, with the largest characters in the middle, is how a passer-by reads it.
+  image: corpus/images/flower-plaque.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"
+  - title: Intangible Cultural Heritage Office, traditional craftsmanship panel
+    url: https://www.icho.hk/documents/Education/exhibition_panels/Exhibition_panel_traditional_craftsmanship.pdf
+    accessed: "2026-11-22"

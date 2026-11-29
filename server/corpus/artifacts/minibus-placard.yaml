@@ -1,0 +1,58 @@
+id: minibus-placard
+name:
+  en: Minibus destination placard
+  zh_hant: 小巴牌
+aliases:
+  - public light bus destination indicator
+  - minibus roller blind
+theme: street-life
+profile:
+  conceptual:
+    - a sign in the front window that names where the bus is going
+    - the driver changes it from inside, stop by stop
+    - a separate card shows the fare for that destination
+  cultural:
+    - required on every Hong Kong public light bus
+    - red minibuses set the destination themselves
+    - passengers read the plate before they wave the bus down
+  visual:
+    - a wide shallow panel above the windscreen
+    - white characters on dark blue, green, yellow, or red
+    - a roller, or yellow letters on a dark electronic panel
+  materials:
+    - printed cloth or plastic slats
+    - safety glass
+    - a metal housing
+clue_ladder:
+  - I sit above the windscreen and tell you whether to wave.
+  - The person at the wheel changes me from inside, without stopping.
+  - I am a wide, shallow panel, and the letters have to be tall enough to read.
+  - A roller shows white words on dark blue, green, yellow, or red.
+  - A small card beside me states the fare for the place I name.
+calibration:
+  - item: bus stop pole
+    expected: {conceptual: 3, cultural: 3, visual: 1}
+  - item: franchise bus destination display
+    expected: {conceptual: 7, cultural: 5, visual: 6}
+  - item: minibus roller destination plate
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - windscreen header
+  - fare card
+  - red minibus
+reveal:
+  summary: >
+    The Transport Department requires a destination indicator on the front of
+    every public light bus. From 5 July 2020 a roller plate may use dark blue,
+    green, yellow, or red, with white English and Chinese words. An electronic
+    plate must use yellow or amber letters on a dark, non-reflective ground.
+    The window is at least 140 by 460 millimetres, or 80 by 920, and the
+    letters at least 70 millimetres tall. The driver must also show a fare
+    card, in Arabic numerals with a dollar sign, for the place named on the
+    plate. Passengers read both before they board.
+  image: corpus/images/minibus-placard.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Transport Department, public light bus destination and fare rules
+    url: https://www.td.gov.hk/en/transport_in_hong_kong/public_transport/minibuses/new_regulations/index.html
+    accessed: "2026-11-22"

@@ -1,12 +1,4 @@
-# MobiClues (Expo client)
+# MobiClues
 
-The React Native (Expo SDK 58) phone app for MobiClues paper. 
-
-## Quick start (Windows)
-
-```powershell
-npm install
-copy .env.example .env      # then set EXPO_PUBLIC_API_URL
-npx expo start              # press a for Android, or scan the QR code with Expo Go on a phone
-```
+A learning game: a player photographs ordinary objects, server-side agents score how close each one is to a hidden heritage or everyday artifact, and clues lead the player to guess it.
 

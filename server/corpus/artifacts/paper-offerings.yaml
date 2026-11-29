@@ -1,0 +1,57 @@
+id: paper-offerings
+name:
+  en: Paper craft offerings
+  zh_hant: 紙紮祭品
+aliases:
+  - joss paper models
+  - funeral paper goods
+theme: festivals-and-rituals
+profile:
+  conceptual:
+    - models burned so the dead or the gods receive them
+    - houses, clothes, and money are built at full household scale
+    - they last only until the fire
+  cultural:
+    - funeral and burial rites in Hong Kong
+    - Yu Lan and other offerings also burn paper
+    - a specialist shop still builds them to order
+  visual:
+    - bamboo ribs under coloured paper
+    - gold and silver paper ingots
+    - a miniature house or sedan
+  materials:
+    - ritual bamboo ribs
+    - coloured tissue covering
+    - metallic foil
+clue_ladder:
+  - I am made to be given away, and fire is how the gift is sent.
+  - A shop builds me to order in the days before a funeral.
+  - Bamboo ribs hold up coloured paper until I look like a small house.
+  - Gold and silver piles, clothes, and furniture leave with me.
+  - Once the prayers end, I am carried outside and burned.
+calibration:
+  - item: wrapping paper
+    expected: {conceptual: 1, cultural: 1, visual: 2}
+  - item: paper lantern
+    expected: {conceptual: 4, cultural: 5, visual: 5}
+  - item: paper model of a house made to be burned
+    expected: {conceptual: 9, cultural: 8, visual: 7}
+probe_hints:
+  - funeral shop
+  - gold paper
+  - bamboo frame
+reveal:
+  summary: >
+    Hong Kong's inventory describes paper offerings as a main part of
+    traditional ritual, built from bamboo strips and tissue paper. They are
+    now used above all in funeral and burial rites. A set can include red and
+    white banners, tablets, cranes, golden and silver bridges, bathing
+    pavilions, red boxes, garden houses, mountains of gold and silver, sedan
+    chairs, and towers that look back toward home.     The frame is tied first, then coloured paper is pasted on and painted. The
+    finished model is not kept. After the prayers it is carried out and burned.
+  image: corpus/images/paper-offerings.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

@@ -1,0 +1,315 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, PlainSerializer
+
+TierName = Literal["U", "N", "R", "SR", "SSR", "UR"]
+ItemOrigin = Literal["capture", "fusion", "trade", "starter"]
+SessionStatus = Literal["active", "won", "ended"]
+Difficulty = Literal["easy", "hard"]
+AgentName = Literal[
+    "curator",
+    "alchemist",
+    "assessor",
+    "tutor",
+    "referee",
+    "merchant",
+    "guardian",
+]
+
+
+def _utc_z(value: datetime) -> str:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+UtcDateTime = Annotated[datetime, PlainSerializer(_utc_z, when_used="json")]
+
+
+class UploadLimits(BaseModel):
+    max_bytes: int
+    max_long_side: int
+
+
+class HealthStatus(BaseModel):
+    status: str
+    database: str
+    providers: str
+
+
+class ServerMeta(BaseModel):
+    api_version: str
+    providers: dict[str, str]
+    models: dict[str, str]
+    prompt_versions: dict[str, str]
+    upload_limits: UploadLimits
+
+
+class User(BaseModel):
+    id: str
+    device_id: str
+    display_name: str
+    friend_code: str
+    role: Literal["user", "admin"] = "user"
+    consented_at: UtcDateTime | None = None
+    created_at: UtcDateTime
+
+
+class AuthRequest(BaseModel):
+    device_id: str
+    display_name: str
+
+
+class LoginRequest(BaseModel):
+    display_name: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class PlayerCreate(BaseModel):
+    display_name: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: User
+
+
+class Score(BaseModel):
+    conceptual: float
+    cultural: float
+    visual: float
+    aggregate: float
+    tier: TierName
+
+
+class ScorePart(BaseModel):
+    label: str
+    counted: bool
+    score: Score
+
+
+def score_parts_from(evidence: object) -> list[ScorePart]:
+    if not isinstance(evidence, dict):
+        return []
+    rows = evidence.get("parts")
+    if not isinstance(rows, list):
+        return []
+    parts: list[ScorePart] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        label = row.get("label")
+        tier = row.get("tier")
+        if not isinstance(label, str) or not label.strip():
+            continue
+        if tier not in {"U", "N", "R", "SR", "SSR", "UR"}:
+            continue
+        try:
+            conceptual = float(row["conceptual"])
+            cultural = float(row["cultural"])
+            visual = float(row["visual"])
+            aggregate = float(row["aggregate"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        parts.append(
+            ScorePart(
+                label=label[:60],
+                counted=bool(row.get("counted")),
+                score=Score(
+                    conceptual=conceptual,
+                    cultural=cultural,
+                    visual=visual,
+                    aggregate=aggregate,
+                    tier=tier,
+                ),
+            )
+        )
+    return parts
+
+
+class Item(BaseModel):
+    id: str
+    title: str
+    origin: ItemOrigin
+    description: str
+    markings: list[str]
+    materials: list[str]
+    image_url: str
+    parents: list[str] | None = None
+    score: Score | None = None
+    score_parts: list[ScorePart] = Field(default_factory=list)
+
+
+class ItemPage(BaseModel):
+    items: list[Item]
+    next_cursor: str | None = None
+
+
+class HistoricalScore(Score):
+    session_id: str
+    scored_at: UtcDateTime
+
+
+class ItemDetail(Item):
+    scores: list[HistoricalScore]
+    parent_items: list[Item]
+
+
+class Session(BaseModel):
+    id: str
+    status: SessionStatus
+    round_no: int
+    max_rounds: int
+    clue_level: int
+    best_aggregate: float | None = None
+    version: int
+    theme: str | None = None
+    current_clue: Clue | None = None
+    difficulty: Difficulty | None = None
+
+
+class Clue(BaseModel):
+    level: int
+    dimension: str
+    text: str
+
+
+class Attachment(BaseModel):
+    type: str
+    item_id: str
+
+
+class Message(BaseModel):
+    id: str
+    role: Literal["user", "agent", "system"]
+    text: str
+    created_at: UtcDateTime
+    agent: AgentName | None = None
+    attachment: Attachment | None = None
+
+
+class MessagePage(BaseModel):
+    messages: list[Message]
+    next: str | None = None
+
+
+class MessageList(BaseModel):
+    messages: list[Message]
+
+
+class TurnResult(BaseModel):
+    turn_id: str
+    session: Session
+    messages: list[Message]
+    timings_ms: dict[str, int]
+    item: Item | None = None
+    clue: Clue | None = None
+
+
+class Citation(BaseModel):
+    title: str
+    url: str
+
+
+class ArtifactCard(BaseModel):
+    name: str
+    theme: str
+    summary: str
+    image_url: str
+    sources: list[Citation]
+    difficulty: Difficulty | None = None
+
+
+class Reveal(BaseModel):
+    artifact: ArtifactCard
+    rounds_used: int
+    best_item: Item | None = None
+
+
+class GuessResult(BaseModel):
+    correct: bool
+    messages: list[Message]
+    session: Session
+    reveal: Reveal | None = None
+
+
+class Trade(BaseModel):
+    id: str
+    from_user_id: str
+    to_user_id: str
+    offered_item_id: str
+    status: Literal["open", "accepted", "declined", "cancelled"]
+    version: int
+    created_at: UtcDateTime
+    requested_item_id: str | None = None
+    resolved_at: UtcDateTime | None = None
+    offered_title: str | None = None
+    requested_title: str | None = None
+
+
+class TradeList(BaseModel):
+    trades: list[Trade]
+
+
+class TradableItem(BaseModel):
+    id: str
+    title: str
+
+
+class TradableItemList(BaseModel):
+    items: list[TradableItem]
+
+
+class TradeOffer(BaseModel):
+    to_friend_code: str
+    offered_item_id: str
+    requested_item_id: str | None = None
+
+
+class ClientChecks(BaseModel):
+    exif_stripped: bool
+    faces_checked: bool
+    faces_found: int
+    pii_checked: bool
+    client_version: str
+    sanitize_ms: int
+
+
+class Problem(BaseModel):
+    type: str
+    title: str
+    status: int
+    code: str
+    retryable: bool
+    detail: str | None = None
+    request_id: str | None = None
+    session_id: str | None = None
+
+
+class ChatRequest(BaseModel):
+    text: str
+    item_id: str | None = None
+
+
+class FusionRequest(BaseModel):
+    item_a_id: str
+    item_b_id: str
+
+
+class EvaluateRequest(BaseModel):
+    item_id: str
+    text: str | None = None
+
+
+class GuessRequest(BaseModel):
+    text: str
+    reason: str | None = None
+
+
+class SessionStart(BaseModel):
+    theme: str | None = None
+    difficulty: Difficulty | None = None

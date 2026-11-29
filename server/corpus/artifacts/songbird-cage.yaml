@@ -1,0 +1,58 @@
+id: songbird-cage
+name:
+  en: Songbird cage
+  zh_hant: 鳥籠
+aliases:
+  - bamboo birdcage
+  - pet songbird cage
+theme: craft-and-trade
+profile:
+  conceptual:
+    - a portable home for a small bird kept for its song
+    - carried out in the morning so the bird sings among others
+    - a hook lets the cage hang at eye level
+  cultural:
+    - Yuen Po Street Bird Garden in Mong Kok took in the old bird market
+    - keepers meet, compare songs, and buy seed and cages
+    - the cage is shown as much as the bird
+  visual:
+    - a round or tall bamboo cage with close bars
+    - a porcelain feed cup and a perch
+    - a carved wooden base and a carrying hook
+  materials:
+    - closely spaced bamboo bars
+    - carved wooden cage base
+    - porcelain seed cup
+clue_ladder:
+  - I am carried outdoors in the morning and hung up where others can hear.
+  - Close bars of bamboo form a small round or tall house.
+  - A perch, a seed cup, and a water cup travel with me.
+  - A hook at the top lets me hang at eye level in a garden walkway.
+  - Mong Kok still has a garden where keepers meet to show us off.
+calibration:
+  - item: wire pet carrier
+    expected: {conceptual: 4, cultural: 1, visual: 2}
+  - item: bamboo steamer
+    expected: {conceptual: 2, cultural: 3, visual: 5}
+  - item: round bamboo cage with a porcelain cup
+    expected: {conceptual: 9, cultural: 7, visual: 8}
+probe_hints:
+  - carrying hook
+  - seed cup
+  - morning walk
+reveal:
+  summary: >
+    Yuen Po Street Bird Garden in Mong Kok is the public garden that replaced
+    the old street bird market. Keepers bring small birds in the morning, hang
+    the cages along the walkways, and listen as the birds answer one another.
+    The cage is part of what is shown. Traditional ones are bamboo, round or
+    tall, with close bars, a wooden base, a perch, and porcelain cups for seed
+    and water. A hook on top hangs the cage at eye level. Shops there still
+    sell cages and fittings. The object is built to be carried out, not left
+    at home.
+  image: corpus/images/songbird-cage.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Leisure and Cultural Services Department, Yuen Po Street Bird Garden
+    url: https://www.lcsd.gov.hk/en/parks/ypsbg/index.html
+    accessed: "2026-11-22"

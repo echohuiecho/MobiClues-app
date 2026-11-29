@@ -1,0 +1,56 @@
+id: scissors
+name:
+  en: Scissors
+  zh_hant: 剪刀
+aliases:
+  - shears
+  - pair of shears
+theme: craft-and-trade
+difficulty: easy
+profile:
+  conceptual:
+    - two blades joined at a pivot that cut as they close
+    - fingers go through two loops to open and close them
+    - cut paper, cloth, and string
+  cultural:
+    - a basic tool for tailors, hairdressers, and schoolchildren
+    - children use round-tipped ones in class
+    - used to cut the ribbon at an opening ceremony
+  visual:
+    - two crossed blades held by a screw
+    - two finger loops at the handle end
+    - pointed or rounded tips
+  materials:
+    - stainless steel blades
+    - plastic handles
+clue_ladder:
+  - I cut, but I am not a knife.
+  - Two blades cross at my middle.
+  - Your thumb and fingers slip into my loops.
+  - Tailors and hairdressers keep me close.
+  - At an opening ceremony I cut the ribbon.
+calibration:
+  - item: kitchen knife
+    expected: {conceptual: 5, cultural: 3, visual: 3}
+  - item: tweezers
+    expected: {conceptual: 2, cultural: 2, visual: 4}
+  - item: two bladed hand cutter with finger loops
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - blades
+  - finger loops
+  - pivot
+reveal:
+  summary: >
+    Scissors are a hand tool with two blades joined at a pivot. When the
+    handles close, the sharp edges slide past each other and cut whatever is
+    between them. They are used for paper, cloth, hair, and string. Tailors,
+    hairdressers, and craft workers each have their own kinds, and
+    schoolchildren learn with round-tipped pairs. Larger versions are often
+    called shears, and a big pair cuts the ribbon at opening ceremonies.
+  image: corpus/images/scissors.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Scissors
+    url: https://en.wikipedia.org/wiki/Scissors
+    accessed: "2026-11-22"

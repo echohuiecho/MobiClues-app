@@ -1,0 +1,57 @@
+id: red-envelope
+name:
+  en: Red envelope
+  zh_hant: 利是封
+aliases:
+  - red packet
+  - lai see
+  - hongbao
+theme: festivals-and-rituals
+difficulty: easy
+profile:
+  conceptual:
+    - a small paper envelope holding money as a gift
+    - handed over with both hands and a greeting
+    - given for good luck rather than for the amount
+  cultural:
+    - given at Lunar New Year by married adults to children
+    - also handed out at weddings and birthdays
+    - crisp new banknotes are preferred inside
+  visual:
+    - a bright red pocket with gold printing
+    - a flap folded over the top
+    - lucky characters or animals on the front
+  materials:
+    - glossy red card paper
+    - gold ink
+clue_ladder:
+  - Children hope to collect many of me in spring.
+  - I am small and flat, and I hold money.
+  - My colour is the colour of luck, with gold printing.
+  - Married adults hand me out with good wishes.
+  - Fresh banknotes are tucked inside me at the new year.
+calibration:
+  - item: plain white envelope
+    expected: {conceptual: 5, cultural: 2, visual: 4}
+  - item: wallet
+    expected: {conceptual: 4, cultural: 2, visual: 2}
+  - item: red paper money pocket for the new year
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - money
+  - gold printing
+  - Lunar New Year
+reveal:
+  summary: >
+    A red envelope is a small paper packet that holds money given as a gift.
+    Red stands for good luck in Chinese culture. At Lunar New Year, married
+    adults give red envelopes to children and to younger unmarried relatives,
+    and they are also given at weddings and other celebrations. Givers prefer
+    new banknotes, and the envelope is handed over with both hands and a
+    greeting. The gesture matters more than the amount inside.
+  image: corpus/images/red-envelope.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Red envelope
+    url: https://en.wikipedia.org/wiki/Red_envelope
+    accessed: "2026-11-22"

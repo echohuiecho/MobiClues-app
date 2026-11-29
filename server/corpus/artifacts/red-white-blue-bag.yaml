@@ -1,0 +1,57 @@
+id: red-white-blue-bag
+name:
+  en: Red-white-blue bag
+  zh_hant: 紅白藍膠袋
+aliases:
+  - nylon plaid bag
+  - rwb nylon bag
+theme: street-life
+profile:
+  conceptual:
+    - a cheap woven plastic bag for carrying almost anything
+    - strong enough for market shopping and moving house
+    - a portable sign of working life
+  cultural:
+    - Hong Kong street markets
+    - migrant and working-class everyday carry
+    - later adopted as a local design motif
+  visual:
+    - plaid of red, white, and blue strips
+    - woven polyethylene
+    - two short handles
+  materials:
+    - polyethylene
+    - nylon
+clue_ladder:
+  - I show up wherever people are carrying more than their hands can hold.
+  - Markets, ferries, and moving day all know me.
+  - I am woven from plastic tape, not from cloth.
+  - My plaid is three bright colours, and my handles are short.
+  - You have seen me leaving a wet market, heavy with vegetables.
+calibration:
+  - item: canvas tote
+    expected: {conceptual: 6, cultural: 3, visual: 2}
+  - item: plaid shirt
+    expected: {conceptual: 1, cultural: 1, visual: 5}
+  - item: woven plastic shopper
+    expected: {conceptual: 8, cultural: 7, visual: 7}
+probe_hints:
+  - shopping bag
+  - market
+  - plaid plastic
+reveal:
+  summary: >
+    The bag is woven from polyethylene tape in a plaid of red, white, and blue.
+    It is cheap, light, and strong, so market shoppers, movers, and travellers
+    have used it to carry rice, clothes, and tools. In Hong Kong it became part
+    of the look of the street: a working object, not a fashion one, though
+    designers later borrowed the plaid. The handles are short and the surface
+    is slightly shiny. You still see it leaving a wet market, stretched at the
+    sides. It matters because ordinary carrying, not a museum vitrine, is where
+    this pattern lived.
+  image: corpus/images/red-white-blue-bag.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Heritage Museum
+    url: https://www.heritagemuseum.gov.hk/
+    accessed: "2026-11-20"

@@ -1,0 +1,55 @@
+id: colander
+name:
+  en: Colander
+  zh_hant: 濾水籃
+aliases:
+  - pasta strainer
+  - draining bowl
+theme: food-culture
+difficulty: easy
+profile:
+  conceptual:
+    - a bowl full of holes that lets water drain away
+    - holds pasta or washed vegetables while liquid runs out
+    - sits in the sink after cooking
+  cultural:
+    - draining boiled pasta is the classic use
+    - fruit and vegetables are rinsed in it
+    - many kitchens hang one on a hook
+  visual:
+    - a deep bowl pierced with many small holes
+    - two side handles or a ring base
+    - water streaming through the bottom
+  materials:
+    - perforated metal
+    - moulded plastic
+clue_ladder:
+  - I hold food but let the water go.
+  - I am a bowl, but I would never keep soup.
+  - Small holes cover my sides and bottom.
+  - After the pasta boils, I wait in the sink.
+  - Rinse fruit in me and the drips fall straight through.
+calibration:
+  - item: mixing bowl
+    expected: {conceptual: 3, cultural: 2, visual: 5}
+  - item: sieve
+    expected: {conceptual: 7, cultural: 5, visual: 6}
+  - item: metal bowl with many drain holes
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - holes
+  - sink
+  - pasta
+reveal:
+  summary: >
+    A colander is a bowl with holes in it, used to drain liquid away from food.
+    Cooks pour boiled pasta or rice into it, and the water runs out through the
+    holes while the food stays behind. It is also used to rinse vegetables and
+    fruit. Colanders are made of metal, plastic, or enamel, and most stand on a
+    ring or little feet so they can sit in the sink while they drain.
+  image: corpus/images/colander.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Colander
+    url: https://en.wikipedia.org/wiki/Colander
+    accessed: "2026-11-22"

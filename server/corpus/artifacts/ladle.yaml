@@ -1,0 +1,55 @@
+id: ladle
+name:
+  en: Ladle
+  zh_hant: 湯勺
+aliases:
+  - soup ladle
+  - serving dipper
+theme: food-culture
+difficulty: easy
+profile:
+  conceptual:
+    - a deep cup on a long handle for serving liquids
+    - scoops soup from a pot into bowls
+    - the long handle keeps hands away from the heat
+  cultural:
+    - used for soups and stews in kitchens around the world
+    - dishes up congee and broth at the table
+    - a serving tool more than an eating tool
+  visual:
+    - a round deep bowl at the end of a long handle
+    - handle bent so it can hang on the pot rim
+    - a hook or hole at the top end
+  materials:
+    - stainless steel bowl and handle
+    - wooden ladle variants
+clue_ladder:
+  - I go into the pot when dinner is ready.
+  - My bowl is deep, and my handle is long.
+  - I carry hot liquid from the stove to your bowl.
+  - My handle curves so I can hang on the rim.
+  - Soup, stew, and broth all pass through me before you eat.
+calibration:
+  - item: teaspoon
+    expected: {conceptual: 6, cultural: 4, visual: 5}
+  - item: measuring cup
+    expected: {conceptual: 4, cultural: 2, visual: 4}
+  - item: long handled soup scoop
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - soup
+  - long handle
+  - deep bowl
+reveal:
+  summary: >
+    A ladle is a large spoon with a deep bowl and a long handle, used to serve
+    soup, stew, and other liquids. The handle is often bent near the top so the
+    ladle can hang on the edge of a pot without sliding in. Ladles are made of
+    metal, wood, or heat-resistant plastic. They are serving tools, so a cook
+    uses one to fill the bowls and then each person eats with a smaller spoon.
+  image: corpus/images/ladle.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Ladle (spoon)
+    url: https://en.wikipedia.org/wiki/Ladle_(spoon)
+    accessed: "2026-11-22"

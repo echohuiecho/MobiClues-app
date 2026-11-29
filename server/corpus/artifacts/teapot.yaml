@@ -1,0 +1,55 @@
+id: teapot
+name:
+  en: Teapot
+  zh_hant: 茶壺
+aliases:
+  - tea pot
+  - brewing pot
+theme: food-culture
+difficulty: easy
+profile:
+  conceptual:
+    - a lidded pot for steeping tea leaves in hot water
+    - poured through a spout into cups
+    - holds enough for several people to share
+  cultural:
+    - tea is brewed in pots across Asia and Europe
+    - set in the middle of the table and shared
+    - spread around the world with the tea trade
+  visual:
+    - a round belly with a curved spout
+    - a handle on the side opposite the spout
+    - a small lid with a knob on top
+  materials:
+    - glazed stoneware
+    - fired clay
+clue_ladder:
+  - I wait on the table with something hot inside me.
+  - Dried leaves soak in me before anyone drinks.
+  - I have a belly, a lid, a handle, and a spout.
+  - Tip me forward and I fill small cups one by one.
+  - Friends share what I hold, and someone refills me with hot water.
+calibration:
+  - item: coffee mug
+    expected: {conceptual: 3, cultural: 3, visual: 3}
+  - item: kettle
+    expected: {conceptual: 6, cultural: 4, visual: 6}
+  - item: ceramic pot with a spout and lid
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - spout
+  - lid
+  - tea leaves
+reveal:
+  summary: >
+    A teapot is a vessel for steeping tea leaves in hot water. It has a lid to
+    keep the heat in, a handle, and a spout that pours the tea into cups. Most
+    are made of ceramic, glass, or metal. Tea drinking spread from China across
+    Asia and then to Europe, and the teapot travelled with it. Today a pot of
+    tea is set in the middle of the table so that everyone can share it.
+  image: corpus/images/teapot.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Teapot
+    url: https://en.wikipedia.org/wiki/Teapot
+    accessed: "2026-11-22"

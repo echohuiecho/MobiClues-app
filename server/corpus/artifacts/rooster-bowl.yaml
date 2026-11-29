@@ -1,0 +1,56 @@
+id: rooster-bowl
+name:
+  en: Rooster bowl
+  zh_hant: 公雞碗
+aliases:
+  - gai gung wun
+  - painted rooster rice bowl
+theme: food-culture
+profile:
+  conceptual:
+    - a deep rice bowl for an everyday Cantonese meal
+    - the painted bird marks a cheap, sturdy set
+    - used at home, in dai pai dong, and in tea restaurants
+  cultural:
+    - a Hong Kong table still recognises the bird
+    - rice, noodles, and soup all go in the same shape
+    - the pattern was printed so a whole set could match
+  visual:
+    - a white porcelain well
+    - a red-combed rooster among peonies
+    - a coloured band at the rim
+  materials:
+    - everyday porcelain bowl
+    - overglaze enamel
+clue_ladder:
+  - I am the bowl a rice meal is served in, not a dish for show.
+  - Tea restaurants and cooked-food stalls keep a stack of me by the stove.
+  - I am white porcelain, deep enough for rice or a noodle soup.
+  - A bird with a red comb stands among flowers on the outside.
+  - The same picture repeats on every bowl, because it was printed, not painted once.
+calibration:
+  - item: paper takeaway box
+    expected: {conceptual: 2, cultural: 2, visual: 1}
+  - item: plain white rice bowl
+    expected: {conceptual: 7, cultural: 5, visual: 4}
+  - item: porcelain rice bowl painted with a rooster
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - rice bowl
+  - red comb
+  - tea restaurant
+reveal:
+  summary: >
+    This is the deep porcelain bowl used for rice, noodles, and soup at a Hong
+    Kong meal, at home and at a cooked-food stall. The outside carries a
+    repeated rooster with a red comb among peonies, and a coloured band at the
+    rim. The picture was printed in overglaze enamel so a kitchen could buy a
+    matching stack rather than one hand-painted piece. The bowl is sturdy and
+    cheap, which is why it became the ordinary bowl of a Cantonese table.
+    People name the bowl for that bird. A plain white bowl is only a near miss.
+  image: corpus/images/rooster-bowl.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Museum of History
+    url: https://hk.history.museum/en/web/mh/index.html
+    accessed: "2026-11-22"

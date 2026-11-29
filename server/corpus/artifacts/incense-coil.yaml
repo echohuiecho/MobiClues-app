@@ -1,0 +1,61 @@
+id: incense-coil
+name:
+  en: Hanging incense coil
+  zh_hant: 盤香
+aliases:
+  - spiral temple incense
+  - coil incense
+theme: festivals-and-rituals
+profile:
+  conceptual:
+    - a long spiral that burns for hours or days
+    - hung from the ceiling so the ash falls clear of the altar
+    - a paper slip on the coil names the wish
+  cultural:
+    - offered at Man Mo Temple on Hollywood Road
+    - worship of Man Cheong and Mo Tai
+    - the cone of smoke is part of the hall, not a side rite
+  visual:
+    - a flat spiral suspended on wires
+    - a red paper tag at the centre
+    - a slow grey thread of smoke
+  materials:
+    - incense powder
+    - bamboo core
+    - red paper
+clue_ladder:
+  - I hang above the worshippers instead of standing in a pot.
+  - One lighting is meant to last, not to finish in a few minutes.
+  - I am a flat spiral, held up on wires from the roof beams.
+  - A red paper slip at my centre carries the name and the wish.
+  - You meet me in the Sheung Wan temple of the civil and martial gods.
+calibration:
+  - item: scented candle
+    expected: {conceptual: 3, cultural: 2, visual: 1}
+  - item: stick incense in a burner
+    expected: {conceptual: 6, cultural: 6, visual: 3}
+  - item: spiral hung from a temple ceiling
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - temple ceiling
+  - red wish slip
+  - slow smoke
+reveal:
+  summary: >
+    Man Mo Temple on Hollywood Road was built for Man Cheong, god of
+    literature, and Mo Tai, god of martial arts. Tung Wah has managed it since
+    1908, and the compound was declared a monument in 2010. The temple offers
+    worshippers coil incense, lanterns, and wishing ribbons. The coil is a flat
+    spiral hung from the ceiling on wires, so it burns for a long time while
+    ash falls clear of the altar. A red paper slip at the centre carries the
+    name and the wish. The thread of smoke hangs above the plaques and the
+    altars in the hall.
+  image: corpus/images/incense-coil.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Tung Wah Group of Hospitals, Man Mo Temple
+    url: https://temples.tungwahcsd.org/twghs-man-mo-temple?_lang=en
+    accessed: "2026-11-22"
+  - title: Antiquities and Monuments Office, Man Mo Temple Compound
+    url: https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_96/index.html
+    accessed: "2026-11-22"

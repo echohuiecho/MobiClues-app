@@ -1,0 +1,56 @@
+id: padlock
+name:
+  en: Padlock
+  zh_hant: 掛鎖
+aliases:
+  - shackle lock
+  - hanging lock
+theme: street-life
+difficulty: easy
+profile:
+  conceptual:
+    - a portable lock with a U-shaped shackle
+    - opened with a key or a code
+    - secures gates, cabinets, and bicycle chains
+  cultural:
+    - hung on school cabinets and gym bags
+    - couples leave them on bridges as love tokens
+    - a symbol of security in signs and icons
+  visual:
+    - a solid body with a curved metal loop on top
+    - a keyhole or number dials on the front
+    - the loop snaps shut when pressed
+  materials:
+    - hardened steel
+    - zinc alloy
+clue_ladder:
+  - I keep things shut when you walk away.
+  - My top is a curved loop that snaps closed.
+  - A key or a row of numbers lets me open.
+  - Students hang me on their storage doors at school.
+  - Couples sometimes leave me on bridge railings.
+calibration:
+  - item: door key
+    expected: {conceptual: 5, cultural: 4, visual: 3}
+  - item: door handle
+    expected: {conceptual: 2, cultural: 2, visual: 2}
+  - item: U-shackle security device with a keyhole
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - shackle
+  - keyhole
+  - chain
+reveal:
+  summary: >
+    A padlock is a portable lock with a U-shaped shackle that passes through a
+    hasp, chain, or ring. Pressing the shackle into the body locks it, and a
+    key or a combination opens it again. Padlocks secure gates, bicycles,
+    cabinets, and luggage. Because they are cheap and easy to carry, students
+    use them at school, and in many cities couples clip them to bridges as a
+    sign of love.
+  image: corpus/images/padlock.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Padlock
+    url: https://en.wikipedia.org/wiki/Padlock
+    accessed: "2026-11-22"

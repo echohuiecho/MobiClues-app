@@ -1,0 +1,58 @@
+id: paper-lantern
+name:
+  en: Traditional paper lantern
+  zh_hant: 紙燈籠
+aliases:
+  - palace lantern
+  - flower lantern
+theme: festivals-and-rituals
+profile:
+  conceptual:
+    - a hollow frame that holds a flame or a bulb
+    - hung to mark a festival or a new son
+    - the paper is the shade, not the structure
+  cultural:
+    - Lunar New Year and the Mid-Autumn Festival
+    - New Territories lantern-lighting rites for newborn boys
+    - also carried at weddings and at the Yu Lan festival
+  visual:
+    - a bamboo cage under taut paper
+    - painted flowers or an inscription
+    - a tassel or a handle at the base
+  materials:
+    - split bamboo ribs
+    - painted tissue shade
+    - wire
+clue_ladder:
+  - I come out when the year turns, or when a family has a new son.
+  - Split bamboo makes my cage, and paper is only the skin.
+  - A candle or a bulb sits inside, and the paper turns warm.
+  - Flowers, words, and a tassel finish me before I am hung.
+  - In some villages the lighting itself is the rite, lasting several nights.
+calibration:
+  - item: desk lamp
+    expected: {conceptual: 3, cultural: 1, visual: 2}
+  - item: sky lantern
+    expected: {conceptual: 5, cultural: 6, visual: 4}
+  - item: bamboo and paper festival lamp
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - candle
+  - tassel
+  - ancestral hall
+reveal:
+  summary: >
+    The inventory describes flower lanterns, also called palace lanterns, for
+    Lunar New Year, the Mid-Autumn Festival, and the celebration of newborn
+    sons. Bamboo is split, tissue paper is cut, and the case is built, covered,
+    inscribed, painted, and hung. A candle was the old light. Other lanterns of
+    bamboo and paper appear at weddings, funerals, and the Yu Lan festival. In
+    New Territories villages a lantern-lighting rite in the first lunar month
+    marks the birth of boys and can run for several nights at the ancestral
+    hall or the earth-god shrine.
+  image: corpus/images/paper-lantern.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

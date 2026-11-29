@@ -1,46 +1,38 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
-node_modules/
-
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
+# OS and editors
 .DS_Store
+**/.DS_Store
+Thumbs.db
 *.pem
 
-# local env files
+# Secrets. Commit .env.example only.
+.env
+**/.env
 .env*.local
 
-# typescript
-*.tsbuildinfo
+# Server runtime (server/)
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+server/data/
+data/blobs/
+*.sqlite
+*.sqlite3
+*.db
+server/config/default.toml.checkbak
 
-example
+# Local model weights
+server/models/*.onnx
+server/models/*.safetensors
+server/models/*.gguf
 
-# generated native folders
-/ios
-/android
+# Evaluation inputs that may contain faces
+eval/private/
 
-# MobiClues: the local .env holds this machine's server address
-.env
+# The Expo app has its own mobile/.gitignore (node_modules, .expo, native folders).

@@ -1,0 +1,60 @@
+id: pillar-box
+name:
+  en: Colonial pillar box
+  zh_hant: 郵筒
+aliases:
+  - cast-iron posting box
+  - street letter pillar
+theme: street-life
+profile:
+  conceptual:
+    - a locked cast-iron column for posting letters
+    - collected on a round, not emptied by the sender
+    - a cypher on the door dates the reign that cast it
+  cultural:
+    - Hongkong Post still keeps pillar, wall, and oval iron boxes
+    - the old ones were red, and many survivors were painted green
+    - nine were restored in 2013, and four are on display
+  visual:
+    - a round iron column with a posting slot
+    - a hinged door low on the body
+    - red, or the later viridian green
+  materials:
+    - cast iron
+    - enamel paint
+clue_ladder:
+  - I stand on the pavement and take letters when the office is far.
+  - I am a hollow iron column, locked, with a slot near the top.
+  - A royal mark on my door tells you which reign had me cast.
+  - I used to be red, and many of my survivors were painted green.
+  - The post office restored nine old ones, and four of them are on show.
+calibration:
+  - item: household mailbox
+    expected: {conceptual: 4, cultural: 2, visual: 2}
+  - item: green rectangular posting box
+    expected: {conceptual: 7, cultural: 6, visual: 4}
+  - item: round cast-iron street posting column
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - posting slot
+  - cast iron
+  - collection plate
+reveal:
+  summary: >
+    Hongkong Post says the city has about 1,170 street posting boxes. Most are
+    rectangular fibreglass. A smaller number are cast iron, in oval, pillar,
+    and wall types. The pillar type is a round column with a slot and a locked
+    door. The post office finished restoring nine old boxes in October 2013.
+    Four are on display: two at the General Post Office gallery, one at the
+    Hongkong Post Building, and one on the wall of Stanley Post Office. Older
+    boxes were red. A 2011 stamp sets a red Victorian column beside its green
+    successor.
+  image: corpus/images/pillar-box.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hongkong Post, Old Posting Boxes
+    url: https://www.hongkongpost.hk/en/about_us/corp_info/history/old_boxes/index.html
+    accessed: "2026-11-22"
+  - title: Hongkong Post, 170th Anniversary stamp notes
+    url: https://stamps.hongkongpost.hk/filemanager/newsletter/en/2011/8/20110804a.pdf
+    accessed: "2026-11-22"

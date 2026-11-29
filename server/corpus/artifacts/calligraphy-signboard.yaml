@@ -1,0 +1,57 @@
+id: calligraphy-signboard
+name:
+  en: Calligraphy shop signboard
+  zh_hant: 招牌木匾
+aliases:
+  - wooden shop plaque
+  - carved shop board
+theme: craft-and-trade
+profile:
+  conceptual:
+    - a horizontal board that gives a shop its name
+    - the characters are written by a calligrapher, then carved or painted
+    - hung above the door so the street can read it
+  cultural:
+    - an old Hong Kong shop is known by its board
+    - wood carving of text is a listed craft
+    - temple and clan name plaques belong to the same habit of inscribed boards
+  visual:
+    - a long hardwood rectangle
+    - large black or gold characters
+    - a simple frame, sometimes with a carved border
+  materials:
+    - hardwood
+    - lacquer
+    - gold leaf
+clue_ladder:
+  - I hang above a doorway and I am the name of the place.
+  - A calligrapher writes the words first, large enough for the street.
+  - The strokes are then carved into hardwood, or painted on and lacquered.
+  - Gold or black characters sit in a long horizontal rectangle.
+  - Temples and old shops both keep boards of this kind, and carvers still correct the strokes by hand.
+calibration:
+  - item: printed window sticker
+    expected: {conceptual: 3, cultural: 2, visual: 2}
+  - item: neon shop characters
+    expected: {conceptual: 5, cultural: 4, visual: 3}
+  - item: carved wooden board with shop characters
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - shop doorway
+  - gold characters
+  - hardwood board
+reveal:
+  summary: >
+    Hong Kong's inventory describes wood carving as cutting text and pictures
+    into wood, and stone inscription as making name plaques for temples and
+    schools. A shop signboard is the wooden form of that habit. A calligrapher
+    writes the shop's name in large characters. A carver cuts them into a long
+    hardwood board, or a painter lays them in lacquer and gold, and the board
+    hangs above the door. Master carvers still correct turns and depth by hand.
+    An old shop is known by this board as much as by what it sells.
+  image: corpus/images/calligraphy-signboard.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

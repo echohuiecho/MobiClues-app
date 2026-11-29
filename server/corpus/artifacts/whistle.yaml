@@ -1,0 +1,56 @@
+id: whistle
+name:
+  en: Whistle
+  zh_hant: 哨子
+aliases:
+  - sports whistle
+  - pea whistle
+theme: street-life
+difficulty: easy
+profile:
+  conceptual:
+    - blow air through it to make a sharp high sound
+    - a tiny ball inside makes the sound trill
+    - heard far away above the noise of a crowd
+  cultural:
+    - referees stop a game with one blast
+    - police and lifeguards use it to get attention
+    - kept in emergency kits to call for help
+  visual:
+    - a small mouthpiece leading to a round chamber
+    - a slot on top where the air escapes
+    - a ring for a lanyard
+  materials:
+    - nickel-plated brass
+    - moulded plastic body
+clue_ladder:
+  - I am small, but people hear me across a field.
+  - You put me to your lips and blow.
+  - A tiny ball rattles inside my round chamber.
+  - When the referee uses me, the game stops.
+  - Lifeguards wear me on a cord around their necks.
+calibration:
+  - item: recorder flute
+    expected: {conceptual: 4, cultural: 2, visual: 3}
+  - item: small plastic toy
+    expected: {conceptual: 1, cultural: 1, visual: 3}
+  - item: small blown signal used by referees
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - mouthpiece
+  - lanyard
+  - referee
+reveal:
+  summary: >
+    A whistle makes a loud, high sound when air is blown through it. In the
+    common pea whistle, a small ball inside the round chamber spins in the air
+    flow and makes the sound trill. Referees use whistles to start and stop
+    games, and police officers, lifeguards, and teachers use them to get
+    attention. Because the sound carries far, a whistle is also kept in
+    emergency kits to call for help.
+  image: corpus/images/whistle.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Whistle
+    url: https://en.wikipedia.org/wiki/Whistle
+    accessed: "2026-11-22"

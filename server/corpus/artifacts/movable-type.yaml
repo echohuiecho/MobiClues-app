@@ -1,0 +1,60 @@
+id: movable-type
+name:
+  en: Chinese metal movable type
+  zh_hant: 活字
+aliases:
+  - letterpress sorts
+  - metal printing type
+theme: craft-and-trade
+profile:
+  conceptual:
+    - one metal piece for each character, set by hand into a line
+    - the line is locked, inked, and pressed, then the pieces return to the case
+    - a case holds thousands of sorts because the script is large
+  cultural:
+    - Hong Kong jobbing printers used it from the post-war years
+    - the Intangible Cultural Heritage Office funded a collation of the surviving material
+    - shop cards, notices, and small books were set this way
+  visual:
+    - a mirror-image character on the end of a metal stick
+    - wooden cases with many small compartments
+    - a locked forme of type on the press bed
+  materials:
+    - lead alloy
+    - wood type case
+    - printing ink
+clue_ladder:
+  - I am a single character you can pick up and put back.
+  - A compositor reads me backwards, because the inked face is a mirror.
+  - Thousands of us live in a wooden case, one compartment to a character.
+  - We are locked into a line, inked, and pressed, then distributed again.
+  - Hong Kong jobbing shops set notices and small books with us after the war.
+calibration:
+  - item: ballpoint pen
+    expected: {conceptual: 2, cultural: 1, visual: 1}
+  - item: rubber stamp
+    expected: {conceptual: 5, cultural: 3, visual: 3}
+  - item: compartmented case of metal character sorts
+    expected: {conceptual: 9, cultural: 7, visual: 8}
+probe_hints:
+  - type case
+  - composing stick
+  - printing press
+reveal:
+  summary: >
+    A sort is one character cast in metal, reversed so it reads correctly once
+    ink meets paper. The compositor picks sorts from a wooden case of small
+    compartments, sets them in a stick, and locks the line. After printing, the
+    pieces go back to their compartments. The script needs thousands of
+    characters, so the case is far larger than a Latin one. A funded study
+    collated this printing material in Hong Kong from the post-war years
+    onward, including oral histories of the people who set the type by hand.
+  image: corpus/images/movable-type.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Chinese Culture Promotion Office, intangible cultural heritage publications
+    url: https://www.ccpo.gov.hk/en/resources/electronic-publications/intangible-cultural-heritage/
+    accessed: "2026-11-22"
+  - title: Intangible Cultural Heritage Funding Scheme Annual Report 2023
+    url: https://www.icho.hk/documents/Annual-Report/2023/ICHFS_AnnualReport_2023_EN.pdf
+    accessed: "2026-11-22"

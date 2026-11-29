@@ -1,0 +1,56 @@
+id: ping-on-bun
+name:
+  en: Ping On bun
+  zh_hant: 平安包
+aliases:
+  - cheung chau bun
+  - peace bun
+theme: festivals-and-rituals
+profile:
+  conceptual:
+    - a steamed bun printed with a wish for peace
+    - piled into towers during a once-a-year festival
+    - people race to pull the buns down
+  cultural:
+    - Cheung Chau
+    - the bun festival
+    - a ritual to pacify restless spirits
+  visual:
+    - round white bun
+    - a red stamp on the top
+    - stacked in a tall cone
+  materials:
+    - wheat dough
+    - sugar
+clue_ladder:
+  - Once a year an island builds towers for me.
+  - I carry a printed wish rather than a filling.
+  - People climb to take me down, and that scramble is the rite.
+  - I am round, white, and marked in red on top.
+  - The scramble happens on an outlying island after the spirits are fed.
+calibration:
+  - item: plain bread roll
+    expected: {conceptual: 4, cultural: 2, visual: 5}
+  - item: festival paper charm
+    expected: {conceptual: 3, cultural: 6, visual: 1}
+  - item: white steamed bun with a red stamp
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - steamed bun
+  - festival tower
+  - red stamp
+reveal:
+  summary: >
+    On Cheung Chau, once a year, tall bamboo towers are covered with steamed
+    buns. Each bun is round and white, with a red stamp that asks for peace and
+    safety. The festival recalls hungry spirits and a plague that the island
+    remembers through ritual. After the spirits are offered food, teams climb
+    the towers and pull the buns down. Taking one home is meant to carry that
+    wish back to the family. The bun is plain inside. What matters is the stamp,
+    the tower, and the night the island spends scrambling for them.
+  image: corpus/images/ping-on-bun.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Intangible Cultural Heritage Database
+    url: https://www.hkichdb.gov.hk/en/
+    accessed: "2026-11-20"

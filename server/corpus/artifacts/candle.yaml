@@ -1,0 +1,55 @@
+id: candle
+name:
+  en: Candle
+  zh_hant: 蠟燭
+aliases:
+  - wax taper
+  - tealight
+theme: festivals-and-rituals
+difficulty: easy
+profile:
+  conceptual:
+    - a stick of wax around a wick that burns to give light
+    - melted wax feeds the flame
+    - burns down slowly over hours
+  cultural:
+    - lit on birthday cakes and blown out with a wish
+    - used in religious services and memorials
+    - set on a dinner table for a special evening
+  visual:
+    - a smooth pale cylinder with a dark wick on top
+    - a single teardrop flame
+    - drips of wax running down the side
+  materials:
+    - paraffin wax
+    - cotton wick
+clue_ladder:
+  - I give light, and I get shorter as I do it.
+  - A thin string runs through my middle.
+  - My flame is shaped like a teardrop.
+  - On a birthday you make a wish and blow me out.
+  - My wax runs down my side when I have burned a while.
+calibration:
+  - item: flashlight
+    expected: {conceptual: 5, cultural: 3, visual: 2}
+  - item: crayon
+    expected: {conceptual: 1, cultural: 1, visual: 6}
+  - item: wax stick with a burning wick
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - wick
+  - flame
+  - wax
+reveal:
+  summary: >
+    A candle is a block of wax with a wick through the middle. When the wick is
+    lit, the heat melts the wax, and the liquid wax climbs the wick and burns,
+    keeping a steady flame. Candles were once the main source of light at night.
+    Today they are lit for birthdays, religious services, memorials, and quiet
+    dinners. Most modern candles are paraffin wax with a cotton wick.
+  image: corpus/images/candle.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Candle
+    url: https://en.wikipedia.org/wiki/Candle
+    accessed: "2026-11-22"

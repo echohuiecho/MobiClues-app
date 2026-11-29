@@ -1,0 +1,61 @@
+id: famille-rose
+name:
+  en: Famille-rose porcelain
+  zh_hant: 粉彩瓷
+aliases:
+  - guangcai
+  - canton enamelled porcelain
+theme: craft-and-trade
+profile:
+  conceptual:
+    - white porcelain painted with enamel colours, then fired again
+    - the drawing is done with a fine brush before the colour
+    - made as bowls, plates, and vases for export and for home
+  cultural:
+    - Guangcai, the Canton overglaze technique kept in Hong Kong
+    - a listed craft of the city's intangible heritage
+    - workshop pieces still show flowers, figures, and gold borders
+  visual:
+    - a white ground under soft pinks, greens, and blues
+    - a crowded border of flowers or figures
+    - a glossy surface from the second firing
+  materials:
+    - porcelain
+    - enamel pigment
+    - gold
+clue_ladder:
+  - I start plain and white, and the picture is added later.
+  - A fine brush draws the lines before any colour goes down.
+  - Pinks, greens, and blues sit on the glaze, then I go back into the kiln.
+  - Flowers, figures, and a gold edge crowd the rim of a bowl or a vase.
+  - The Canton workshop method is one Hong Kong still lists as a living craft.
+calibration:
+  - item: plain white mug
+    expected: {conceptual: 2, cultural: 1, visual: 2}
+  - item: blue-and-white plate
+    expected: {conceptual: 5, cultural: 4, visual: 5}
+  - item: enamelled porcelain bowl with a flower border
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - fine brush
+  - white porcelain
+  - flower border
+reveal:
+  summary: >
+    Hong Kong's inventory describes Guangcai, also called Canton famille-rose
+    porcelain, as painting patterns on white porcelain. The work is drawing
+    the lines, laying in the colours, and a glost firing that fixes the
+    enamels. The Living Craftsmanship exhibition sets this technique beside
+    steamer making and tile carving. Bowls, plates, and vases leave the kiln
+    with a glossy white ground and enamel pinks, greens, and blues, often with
+    flowers and a gold line at the rim. The painting sits on the glaze, so a
+    second firing is required. Workshops in the city still practise it.
+  image: corpus/images/famille-rose.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"
+  - title: Intangible Cultural Heritage Office, Living Craftsmanship pamphlet
+    url: https://www.icho.hk/documents/Exhibition/Living%20Craftsmanship/Living%20Craftsmanship_exhibition%20pamphlet.pdf
+    accessed: "2026-11-22"

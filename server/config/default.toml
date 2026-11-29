@@ -1,0 +1,85 @@
+[server]
+env = "dev"
+host = "0.0.0.0"
+port = 8000
+database_url = "sqlite:///./data/mobiclues.db"
+blob_dir = "./data/blobs"
+bonjour = false
+token_days = 30
+
+[session]
+max_rounds = 5
+near_miss_aggregate = 6.0
+certain_aggregate = 9.0
+
+[upload]
+max_bytes = 4194304
+max_long_side = 2048
+max_megapixels = 12
+jpeg_quality = 85
+
+[providers]
+curator = "mlx"
+alchemist = "mlx"
+image = "mlx"
+assessor = "mlx"
+tutor = "mlx"
+referee = "mlx"
+merchant = "mlx"
+author = "mlx"
+
+[models]
+gemini_text = "gemini-3.5-flash"
+gemini_image = "gemini-3.1-flash-image"
+openai_text = "gpt-4.1"
+openai_image = "gpt-image-1"
+mlx_text = "mlx-community/Qwen3-VL-4B-Instruct-4bit"
+mlx_image = "flux2-klein-4b"
+
+[prompts]
+curator = "v1"
+alchemist = "v1"
+assessor = "v3"
+tutor = "v1"
+referee = "v1"
+merchant = "v1"
+author = "v1"
+
+[temperatures]
+curator = 0.2
+alchemist = 0.8
+assessor = 0.0
+tutor = 0.4
+referee = 0.0
+merchant = 0.5
+author = 0.4
+
+[budget]
+daily_usd_cap = 3.00
+
+[prices]
+input_per_million = 0.30
+output_per_million = 2.50
+image_usd = 0.04
+
+[timeouts]
+text_s = 180
+image_s = 180
+turn_s = 90
+
+[assessor]
+samples = 3
+extra_samples = 2
+spread = 2.0
+cache = true
+
+[rate_limit]
+chat_per_minute = 10
+
+[face]
+score_threshold = 0.6
+min_px = 20
+
+[features]
+quiz = false
+progress_stream = false

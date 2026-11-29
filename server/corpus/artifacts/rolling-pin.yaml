@@ -1,0 +1,56 @@
+id: rolling-pin
+name:
+  en: Rolling pin
+  zh_hant: 擀麵棍
+aliases:
+  - dough roller
+  - pastry pin
+theme: food-culture
+difficulty: easy
+profile:
+  conceptual:
+    - a cylinder rolled across dough to flatten it
+    - presses dough to an even thickness
+    - used for pastry, noodles, and dumpling skins
+  cultural:
+    - found in kitchens from Italy to China
+    - dumpling makers roll small wrappers one at a time
+    - flour is dusted on to stop the dough sticking
+  visual:
+    - a long smooth cylinder
+    - sometimes a handle at each end
+    - pale wood dusted with flour
+  materials:
+    - smooth turned hardwood
+    - marble
+clue_ladder:
+  - Flour usually covers me after I work.
+  - I travel back and forth across a soft lump.
+  - When I am done, the lump is flat and even.
+  - I am a long smooth cylinder, sometimes with a grip at each end.
+  - Dumpling wrappers and pie crusts both start under me.
+calibration:
+  - item: broom handle
+    expected: {conceptual: 1, cultural: 1, visual: 5}
+  - item: glass bottle
+    expected: {conceptual: 2, cultural: 1, visual: 4}
+  - item: wooden cylinder for flattening dough
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - dough
+  - flour
+  - cylinder
+reveal:
+  summary: >
+    A rolling pin is a cylinder that is rolled over dough to flatten it to an
+    even thickness. Some are a single straight rod, and others turn on an axle
+    between two handles. They are usually made of wood, though marble and
+    metal are also used. Bakers dust the pin and the table with flour so the
+    dough does not stick. The same tool shapes pie crusts in Europe and thin
+    dumpling wrappers in China.
+  image: corpus/images/rolling-pin.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Rolling pin
+    url: https://en.wikipedia.org/wiki/Rolling_pin
+    accessed: "2026-11-22"

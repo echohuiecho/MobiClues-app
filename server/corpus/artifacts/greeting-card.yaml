@@ -1,0 +1,56 @@
+id: greeting-card
+name:
+  en: Greeting card
+  zh_hant: 賀卡
+aliases:
+  - birthday card
+  - holiday card
+theme: festivals-and-rituals
+difficulty: easy
+profile:
+  conceptual:
+    - a folded card with a printed picture and a written message
+    - sent to celebrate or to say thank you
+    - signed by hand on the inside
+  cultural:
+    - posted at Christmas, the new year, and birthdays
+    - kept on shelves after the day has passed
+    - many are now sent online, but paper ones remain popular
+  visual:
+    - a folded rectangle of stiff paper
+    - a picture on the front
+    - handwriting on the inside
+  materials:
+    - thick card stock
+    - printed ink
+clue_ladder:
+  - I open like a tiny book.
+  - My front has a picture, and my inside has handwriting.
+  - I usually travel in an envelope.
+  - After the party, people stand me on a shelf.
+  - A wish for a happy year is often written inside me.
+calibration:
+  - item: postcard
+    expected: {conceptual: 6, cultural: 5, visual: 5}
+  - item: notebook
+    expected: {conceptual: 2, cultural: 1, visual: 4}
+  - item: folded picture card with a handwritten wish
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - envelope
+  - signature
+  - folded card
+reveal:
+  summary: >
+    A greeting card is a folded piece of card with a picture or design on the
+    front and a message inside. People send them to mark birthdays, holidays,
+    weddings, and other occasions, or to say thank you or get well. The sender
+    usually adds a handwritten note and a signature, and the card travels in
+    an envelope. After the day, many people stand their cards on a shelf or
+    mantel for a while.
+  image: corpus/images/greeting-card.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Greeting card
+    url: https://en.wikipedia.org/wiki/Greeting_card
+    accessed: "2026-11-22"

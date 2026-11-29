@@ -1,0 +1,58 @@
+id: lion-dance-head
+name:
+  en: Lion dance head
+  zh_hant: 醒獅頭
+aliases:
+  - southern lion head
+  - festival beast head
+theme: festivals-and-rituals
+profile:
+  conceptual:
+    - a large head worn by the front dancer of a two-person beast
+    - the jaw opens and the eyes blink with the drum
+    - used to greet a shop, a wedding, or a deity's birthday
+  cultural:
+    - southern style is the one common on Hong Kong streets
+    - Lunar New Year and temple festivals
+    - the green is picked from a lettuce hung above a doorway
+  visual:
+    - a huge painted forehead and bulging eyes
+    - a hinged jaw with a movable tongue
+    - bright fur, mirrors, and pom-poms
+  materials:
+    - bamboo strips
+    - tissue paper
+    - cloth
+clue_ladder:
+  - I arrive with drums when a shop or a temple has something to celebrate.
+  - Two people wear me, and only the one in front can see through my eyes.
+  - My jaw snaps and my eyelids blink in time with the drum.
+  - A bamboo frame, paper, and cloth make my forehead, then the paint goes on.
+  - Someone hangs a lettuce in a doorway and I rise to take it.
+calibration:
+  - item: mascot costume head
+    expected: {conceptual: 4, cultural: 2, visual: 3}
+  - item: opera headdress
+    expected: {conceptual: 3, cultural: 5, visual: 4}
+  - item: painted festival beast head with a hinged jaw
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - drum
+  - lettuce
+  - temple doorway
+reveal:
+  summary: >
+    The inventory describes a beast dance in which a head and a cloth body are
+    worked by two performers moving with the drum. The head is paper craft.
+    Bamboo strips and tissue paper form the frame, cloth covers it, and paint,
+    mirrors, and fur finish the forehead, eyes, and jaw. Southern and northern
+    styles differ. The southern head visits Hong Kong shops and temples at
+    Lunar New Year and on deities' birthdays. The jaw is hinged so it snaps,
+    and the eyes blink. A lettuce hung in a doorway is the prize the head
+    rises to take.
+  image: corpus/images/lion-dance-head.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"

@@ -1,0 +1,56 @@
+id: button
+name:
+  en: Button
+  zh_hant: 鈕扣
+aliases:
+  - shirt button
+  - sewing button
+theme: craft-and-trade
+difficulty: easy
+profile:
+  conceptual:
+    - a small disc sewn on clothing to fasten it
+    - pushed through a slit on the other side of the garment
+    - holds the two sides of a shirt together
+  cultural:
+    - sewn onto shirts, coats, and cardigans
+    - a spare one is often sewn inside new clothes
+    - collected in tins by people who sew
+  visual:
+    - a small flat round disc
+    - two or four holes in the middle
+    - thread crossing the holes
+  materials:
+    - plastic resin
+    - shell or metal
+clue_ladder:
+  - I am small and round, and I hold clothes shut.
+  - Thread passes through my holes.
+  - I slip through a slit on the other side.
+  - A spare one of me is often sewn inside a new shirt.
+  - Many of me sit together in a sewing tin.
+calibration:
+  - item: coin
+    expected: {conceptual: 2, cultural: 1, visual: 7}
+  - item: zip
+    expected: {conceptual: 6, cultural: 4, visual: 2}
+  - item: small round sewn clothing fastener
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - holes
+  - thread
+  - shirt
+reveal:
+  summary: >
+    A button is a small fastener, usually a round disc, sewn onto clothing.
+    It closes a garment by passing through a slit, the buttonhole, on the
+    opposite side. Most buttons have two or four holes for the thread, though
+    some have a loop on the back instead. They are made from plastic, metal,
+    wood, or shell. New shirts often come with a spare sewn inside, and many
+    homes keep a tin of loose ones.
+  image: corpus/images/button.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Button
+    url: https://en.wikipedia.org/wiki/Button
+    accessed: "2026-11-22"

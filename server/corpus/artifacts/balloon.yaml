@@ -1,0 +1,56 @@
+id: balloon
+name:
+  en: Balloon
+  zh_hant: 氣球
+aliases:
+  - toy balloon
+  - helium balloon
+theme: festivals-and-rituals
+difficulty: easy
+profile:
+  conceptual:
+    - a thin rubber skin filled with air or helium
+    - floats upward when filled with helium
+    - pops if pricked or overfilled
+  cultural:
+    - tied up in bunches for birthdays and parties
+    - carried at parades and shop openings
+    - children are handed one at fairs
+  visual:
+    - a round shiny bubble with a knot at the bottom
+    - a long ribbon string hanging down
+    - bright solid colours
+  materials:
+    - latex rubber
+    - foil coated nylon
+clue_ladder:
+  - I am mostly air inside a thin skin.
+  - A knot at my bottom keeps me full.
+  - Some of my kind float up and tug on a string.
+  - A pin is my worst enemy.
+  - At birthday parties I am tied to chairs in bunches.
+calibration:
+  - item: beach ball
+    expected: {conceptual: 6, cultural: 5, visual: 6}
+  - item: soap bubble
+    expected: {conceptual: 3, cultural: 2, visual: 6}
+  - item: inflated rubber bubble on a string
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - knot
+  - string
+  - rubber
+reveal:
+  summary: >
+    A balloon is a thin, flexible bag, usually of latex rubber or metallic
+    foil, that is filled with air or helium. A knot or a seal keeps the gas in.
+    Balloons filled with helium are lighter than the air around them, so they
+    float and pull on their strings. They are a common decoration at birthday
+    parties, parades, and celebrations, and children are often given one at a
+    fair. A single pin prick makes one pop.
+  image: corpus/images/balloon.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Balloon
+    url: https://en.wikipedia.org/wiki/Balloon
+    accessed: "2026-11-22"

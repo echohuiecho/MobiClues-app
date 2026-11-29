@@ -1,0 +1,56 @@
+id: party-hat
+name:
+  en: Party hat
+  zh_hant: 派對帽
+aliases:
+  - birthday hat
+  - celebration hat
+theme: festivals-and-rituals
+difficulty: easy
+profile:
+  conceptual:
+    - a pointed paper hat worn for fun at a celebration
+    - held on by a thin elastic under the chin
+    - worn for a few hours and then thrown away
+  cultural:
+    - handed out at children's birthday parties
+    - worn at New Year's Eve countdowns
+    - paper crowns come out of crackers at British Christmas dinners
+  visual:
+    - a tall cone of shiny card
+    - a pompom or fringe on the point
+    - elastic string at the base
+  materials:
+    - printed card
+    - elastic cord
+clue_ladder:
+  - People wear me to look silly on purpose.
+  - I am a tall point of shiny card.
+  - A thin elastic goes under your chin to keep me on.
+  - Sometimes a fluffy pompom sits on my tip.
+  - Everyone at a child's birthday gets one of me.
+calibration:
+  - item: traffic cone
+    expected: {conceptual: 1, cultural: 1, visual: 6}
+  - item: baseball cap
+    expected: {conceptual: 4, cultural: 2, visual: 2}
+  - item: pointed card celebration cap with elastic
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - elastic
+  - pompom
+  - birthday
+reveal:
+  summary: >
+    A party hat is a light hat worn for fun at a celebration. The best known is
+    a cone of shiny card, held on with a thin elastic under the chin and often
+    topped with a pompom or a paper fringe. Party hats are handed out at
+    children's birthday parties and worn at New Year's Eve countdowns. In
+    Britain, paper crowns pulled from Christmas crackers are a close cousin,
+    worn through dinner.
+  image: corpus/images/party-hat.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Party hat
+    url: https://en.wikipedia.org/wiki/Party_hat
+    accessed: "2026-11-22"

@@ -1,0 +1,56 @@
+id: silk-stocking-milk-tea
+name:
+  en: Silk stocking milk tea
+  zh_hant: 絲襪奶茶
+aliases:
+  - stocking milk tea
+  - pantyhose milk tea
+theme: food-culture
+profile:
+  conceptual:
+    - tea is pulled through a cloth sack so it becomes smooth and strong
+    - black tea is mixed with evaporated milk
+    - the brew is poured back and forth to aerate it
+  cultural:
+    - Hong Kong cha chaan teng
+    - a drink invented for local cafes
+    - afternoon break for workers
+  visual:
+    - long cloth sack stained dark brown
+    - metal ring holding the sack open
+    - pale tan drink in a glass
+  materials:
+    - cotton
+    - black tea
+    - evaporated milk
+clue_ladder:
+  - I am part of a short break that belongs to a neighbourhood cafe.
+  - Someone pulls me through cloth again and again.
+  - The cloth is stained because that is how the flavour is caught.
+  - I am black leaves and tinned milk, stretched until I am smooth.
+  - Order me in a glass at the cafe counter, strong and a little sweet.
+calibration:
+  - item: paper coffee cup
+    expected: {conceptual: 4, cultural: 2, visual: 1}
+  - item: tea strainer
+    expected: {conceptual: 6, cultural: 3, visual: 4}
+  - item: glass of pale brown cafe tea
+    expected: {conceptual: 8, cultural: 7, visual: 5}
+probe_hints:
+  - tea towel
+  - glass of milk tea
+  - cafe menu
+reveal:
+  summary: >
+    In a Hong Kong cafe the tea is not left to sit. Staff pour a strong black
+    brew through a long cloth sack, then pull and slap the sack so the liquid
+    runs back and forth. The cloth darkens over years of use, and that stain is
+    part of the taste. Evaporated milk is added, and the drink is served strong,
+    smooth, and a little sweet, usually in a glass. It belongs to the cha chaan
+    teng, the local cafe where workers stop between shifts.
+  image: corpus/images/silk-stocking-milk-tea.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Office
+    url: https://www.icho.hk/en/web/icho/home.html
+    accessed: "2026-11-20"

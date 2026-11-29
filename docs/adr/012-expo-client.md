@@ -9,7 +9,7 @@ The Swift app needs a Mac and Xcode to build. The team works on Windows. The ser
 
 ## Decision
 
-Rebuild the phone app with Expo SDK 58, Expo Router, and TypeScript, in its own repository (`MobiClues-app`). Port the Swift app feature by feature.
+Rebuild the phone app with Expo SDK 58, Expo Router, and TypeScript, and port the Swift app feature by feature. The repository `MobiClues-app` keeps `mobile/` (the Expo app), `server/` (FastAPI, copied unchanged from the original repository), and one shared `contracts/` folder. The server's `export_openapi` writes there, and the app generates its types from it. The Swift app stays in the original repository as a reference.
 
 | Swift | Expo |
 |---|---|

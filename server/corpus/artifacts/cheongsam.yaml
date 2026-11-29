@@ -1,0 +1,62 @@
+id: cheongsam
+name:
+  en: Cheongsam
+  zh_hant: 旗袍
+aliases:
+  - qipao
+  - long fitted dress
+theme: craft-and-trade
+profile:
+  conceptual:
+    - a one-piece dress cut to the wearer's measurements
+    - a high collar closed with cloth buttons
+    - side slits allow a step
+  cultural:
+    - Hong Kong dressmaking kept the cut and the embroidery
+    - worn for weddings, portraits, and formal meals
+    - the fitting is the part a master will not rush
+  visual:
+    - a stiff mandarin collar
+    - cloth frog buttons down one side
+    - a smooth silk or brocade surface
+  materials:
+    - silk
+    - brocade
+    - cotton lining
+clue_ladder:
+  - I am cut for one person, not pulled from a rail of sizes.
+  - A high collar frames the neck, and the front closes without a zip.
+  - Cloth knots, shaped like flowers or small animals, hold me shut.
+  - Side openings let the wearer take a step, and a silk lining sits inside.
+  - Embroidery and the fit are what a Hong Kong workroom is judged on.
+calibration:
+  - item: office blouse
+    expected: {conceptual: 2, cultural: 1, visual: 2}
+  - item: high-collared jacket
+    expected: {conceptual: 5, cultural: 3, visual: 5}
+  - item: fitted silk dress with frog buttons
+    expected: {conceptual: 9, cultural: 8, visual: 8}
+probe_hints:
+  - tailor's tape
+  - silk bolt
+  - frog button
+reveal:
+  summary: >
+    Hong Kong's inventory lists a dressmaking technique whose quality depends
+    on fit and embroidery. The work runs from measuring the wearer, preparing
+    and cutting the cloth, and sewing a silk lining, to stitching, ironing,
+    binding the edges, setting the sleeves, and fastening the buttons. The
+    collar stands close to the neck. The front is held by cloth buttons, the
+    same family of knotted fasteners that masters fold from cloth strips,
+    paste, and copper wire into flowers, animals, or auspicious characters.
+    Side slits leave room to walk. The dress is still made for weddings,
+    portraits, and formal meals.
+  image: corpus/images/cheongsam.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Intangible Cultural Heritage Inventory of Hong Kong, December 2024
+    url: https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf
+    accessed: "2026-11-22"
+  - title: Intangible Cultural Heritage Office, Living Craftsmanship pamphlet
+    url: https://www.icho.hk/documents/Exhibition/Living%20Craftsmanship/Living%20Craftsmanship_exhibition%20pamphlet.pdf
+    accessed: "2026-11-22"

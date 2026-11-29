@@ -1,0 +1,56 @@
+id: whisk
+name:
+  en: Whisk
+  zh_hant: 打蛋器
+aliases:
+  - egg beater
+  - wire whisk
+theme: food-culture
+difficulty: easy
+profile:
+  conceptual:
+    - loops of wire that beat air into eggs and cream
+    - turned quickly with a flick of the wrist
+    - mixes batter smooth without lumps
+  cultural:
+    - a basic tool in home baking kitchens
+    - used to whip cream for cakes and desserts
+    - cooks keep a large one and a small one
+  visual:
+    - a bundle of wire loops shaped like a teardrop
+    - a straight handle where the loops meet
+    - an open cage you can see through
+  materials:
+    - stainless steel wire
+    - a sealed handle
+clue_ladder:
+  - I make a soft clatter against the side of a bowl.
+  - I put air into eggs until they turn pale and fluffy.
+  - My head is a cage of thin loops.
+  - All my loops meet at one straight handle.
+  - Bakers whip cream with me before a cake is iced.
+calibration:
+  - item: fork
+    expected: {conceptual: 4, cultural: 3, visual: 2}
+  - item: spatula
+    expected: {conceptual: 3, cultural: 4, visual: 3}
+  - item: wire loop egg beater
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - wire loops
+  - mixing bowl
+  - whipped cream
+reveal:
+  summary: >
+    A whisk is a cooking tool made of wire loops joined at a handle. It is used
+    to blend ingredients smoothly and to beat air into foods such as egg whites
+    and cream, which makes them light and fluffy. The balloon shape is the most
+    common, but flat and spiral versions exist for sauces. Whisks are usually
+    stainless steel, and nearly every baker keeps one in the drawer for cakes
+    and batters.
+  image: corpus/images/whisk.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Whisk
+    url: https://en.wikipedia.org/wiki/Whisk
+    accessed: "2026-11-22"

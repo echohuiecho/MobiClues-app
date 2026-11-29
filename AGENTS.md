@@ -1,50 +1,25 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# MobiClues
 
-## MobiClues rules
+This repository holds the Expo phone app (`mobile/`), the FastAPI server (`server/`), and the shared HTTP contract (`contracts/`). The phone and the server meet only at `contracts/openapi.yaml`. The Expo app has its own rules in `mobile/AGENTS.md`.
 
-1. The phone and the server meet only at `contracts/openapi.yaml`. Never edit `src/api/schema.d.ts`; run `npm run sync:contracts` after a server contract change. Contract changes are made in the server repo, additive only.
-2. Never log tokens, image bytes, or text read from a photo. The request log holds endpoint, status, request id, and timings only.
-3. Every photo goes through `src/privacy/sanitize.ts` before upload. Do not upload a camera or library URI directly.
-4. Turns, guesses, messages, and trades carry an idempotency key; a resend must reuse the same key.
-5. Keys in i18n are the English source text. New strings get a zh-Hant entry in `src/i18n/locales/zh-Hant.extra.json`.
-6. `npm run check` (typecheck and Jest) must pass before each commit. Record decisions in `docs/adr/`.
-
-## Expo has changed — do not trust your training data
-
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
-
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
-
-## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+```
+contracts/   openapi.yaml, pii_patterns.json, fixtures/: the only thing both sides share
+server/      FastAPI + SQLite, Python 3.12 with uv, runs locally on port 8000
+mobile/      Expo SDK 58 app (React Native, Expo Router, TypeScript)
+docs/        setup, privacy, demo script, ADRs
+scripts/     server.ps1: Windows stand-in for the server Makefile
 ```
 
-Run lint and typecheck before declaring any task done.
+## Build rules for the server
 
-## Navigation & Routing
+1. Change an endpoint or field only by changing the FastAPI models, running `./scripts/server.ps1 openapi` (it rewrites `contracts/openapi.yaml` and regenerates `mobile/src/api/schema.d.ts`), and adding a line to `contracts/CHANGELOG.md`. Do not make a breaking change. Additive fields are fine.
+2. Model ids, API keys, temperatures, tier cut-offs, weights, and timeouts live in `server/config/` and `server/.env`. Nothing model-specific is hardcoded.
+3. Commit `.env.example` only. Never log keys, image bytes, or text extracted from a rejected image.
+4. Every model call goes through `server/app/providers/` and is recorded in `ai_calls`.
+5. Never hold a database transaction open across a network call. All model work happens first. The turn commits last, in one short transaction.
+6. Tests travel with every change. `./scripts/server.ps1 check` (ruff, mypy in strict mode, pytest) and `npm run check` in `mobile/` must pass before each commit.
+7. Use small Conventional Commits. Record decisions in `docs/adr/`.
+8. Face photos used for evaluation stay in `eval/private/` and are never committed. Do not download photos of real people.
+9. Stop when a key is missing, a model id fails verification, the contract would break, a corpus fact cannot be sourced, or spending would pass the budget cap.
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+On Windows, MLX cannot be installed. Run the server with `mock`, `gemini`, or `openai` providers in `server/config/default.toml`. `./scripts/server.ps1 dev` listens on `0.0.0.0:8000`.

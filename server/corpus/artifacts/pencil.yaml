@@ -1,0 +1,56 @@
+id: pencil
+name:
+  en: Pencil
+  zh_hant: 鉛筆
+aliases:
+  - lead pencil
+  - graphite pencil
+theme: craft-and-trade
+difficulty: easy
+profile:
+  conceptual:
+    - a writing stick with a core of graphite inside wood
+    - marks can be rubbed out with an eraser
+    - sharpened to a point when it grows dull
+  cultural:
+    - the first writing tool for many schoolchildren
+    - used by artists for sketching and by carpenters for marking wood
+    - exams often ask for one to fill in answer sheets
+  visual:
+    - a long thin six-sided stick, often yellow
+    - a sharpened cone tip with a dark point
+    - a pink eraser held in a metal band
+  materials:
+    - graphite and clay
+    - cedar wood
+clue_ladder:
+  - I make marks that can be rubbed away.
+  - My dark core hides inside wood.
+  - A sharpener turns my tip into a point again.
+  - I am often yellow with six sides.
+  - Many of me have a pink rubber at the top.
+calibration:
+  - item: ballpoint pen
+    expected: {conceptual: 7, cultural: 6, visual: 6}
+  - item: chopstick
+    expected: {conceptual: 1, cultural: 1, visual: 6}
+  - item: graphite writing stick in wood
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - graphite
+  - eraser
+  - sharpener
+reveal:
+  summary: >
+    A pencil is a writing tool with a thin core of graphite mixed with clay,
+    held inside a wooden case. Pressing it on paper leaves a grey mark that an
+    eraser can rub away. When the tip wears down, a sharpener cuts the wood
+    back to a new point. Pencils are often the first writing tool children
+    use, and artists and carpenters rely on them too. Despite the name, there
+    is no lead inside.
+  image: corpus/images/pencil.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Pencil
+    url: https://en.wikipedia.org/wiki/Pencil
+    accessed: "2026-11-22"

@@ -1,0 +1,61 @@
+id: ding-ding-tram
+name:
+  en: Hong Kong tram
+  zh_hant: 電車
+aliases:
+  - ding ding
+  - double-deck tramcar
+theme: street-life
+profile:
+  conceptual:
+    - a double-deck electric car on street tracks
+    - it shares the road with pedestrians and traffic
+    - a bell warns people off the rails
+  cultural:
+    - running on the north shore of Hong Kong Island since 1904
+    - the local nickname comes from the bell
+    - the world's largest fleet of double-deck cars still in service
+  visual:
+    - two decks and an open rear platform
+    - a cream and green body
+    - rails set into the roadway
+  materials:
+    - aluminium
+    - steel rails
+    - glass
+clue_ladder:
+  - I have run the same shore of the island since the start of the last century.
+  - My path is a pair of rails set into the road, not a tunnel.
+  - People board at the back while I am still moving slowly.
+  - I have two floors, and the upper one was once open to the rain.
+  - A bell is how I ask the street to step aside, and the city named me for it.
+calibration:
+  - item: city bus
+    expected: {conceptual: 4, cultural: 3, visual: 3}
+  - item: light-rail carriage
+    expected: {conceptual: 6, cultural: 3, visual: 4}
+  - item: double-deck streetcar on island tracks
+    expected: {conceptual: 9, cultural: 9, visual: 8}
+probe_hints:
+  - street rails
+  - upper deck
+  - warning bell
+reveal:
+  summary: >
+    Electric cars have run along the northern shore of Hong Kong Island since
+    1904. The first twenty-six were single-deck, built in Britain and assembled
+    in the city. A double-deck car arrived in 1912 with an open top, and
+    enclosed upper decks followed in 1925. The Transport Department records six
+    routes on about thirteen kilometres of track between Kennedy Town and Shau
+    Kei Wan, plus the Happy Valley loop. The operator calls the present fleet
+    of about one hundred and sixty-five cars the world's largest double-deck
+    fleet still working. People name the car for its bell.
+  image: corpus/images/ding-ding-tram.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Tramways, Our Story
+    url: https://www.hktramways.com/en/our-story/
+    accessed: "2026-11-22"
+  - title: Transport Department, Tram
+    url: https://www.td.gov.hk/en/transport_in_hong_kong/public_transport/tram/index.html
+    accessed: "2026-11-22"

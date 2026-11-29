@@ -1,0 +1,56 @@
+id: hammer
+name:
+  en: Hammer
+  zh_hant: 鐵鎚
+aliases:
+  - claw hammer
+  - carpenter's hammer
+theme: craft-and-trade
+difficulty: easy
+profile:
+  conceptual:
+    - a heavy head on a handle for striking
+    - drives nails into wood
+    - the claw on the back pulls nails out
+  cultural:
+    - one of the oldest tools people use
+    - carpenters and builders carry one on a belt loop
+    - a picture of one stands for building and repair
+  visual:
+    - a metal head across the top of a handle
+    - a flat striking face on one side
+    - a split claw on the other side
+  materials:
+    - forged steel head
+    - wooden or fibreglass handle
+clue_ladder:
+  - I hit things for a living.
+  - Nails go in when I swing.
+  - My head is heavy and sits across my handle.
+  - My back is split into a claw.
+  - Carpenters hang me in a loop on their belts.
+calibration:
+  - item: wrench
+    expected: {conceptual: 4, cultural: 3, visual: 3}
+  - item: rock
+    expected: {conceptual: 3, cultural: 1, visual: 2}
+  - item: steel headed nail striking tool
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - nails
+  - claw
+  - handle
+reveal:
+  summary: >
+    A hammer is a tool with a heavy head fixed across a handle, used to strike
+    things. The claw hammer is the most familiar kind. Its flat face drives
+    nails into wood, and the split claw on the back levers them out again.
+    Hammers are among the oldest tools, starting as stones held in the hand.
+    Today the head is usually forged steel, and carpenters carry one in a loop
+    on their belt.
+  image: corpus/images/hammer.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Hammer
+    url: https://en.wikipedia.org/wiki/Hammer
+    accessed: "2026-11-22"

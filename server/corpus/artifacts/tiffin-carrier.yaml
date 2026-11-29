@@ -1,0 +1,57 @@
+id: tiffin-carrier
+name:
+  en: Stacked tiffin carrier
+  zh_hant: 多層飯盒
+aliases:
+  - stacked lunch carrier
+  - multi-tier food tin
+theme: food-culture
+profile:
+  conceptual:
+    - several metal tins stacked and clamped so a meal travels in courses
+    - rice in one tier, dishes in the others
+    - a handle on the frame is how it is carried
+  cultural:
+    - used to bring a home-cooked lunch to work or to school
+    - a Hong Kong household object rather than a restaurant serving piece
+    - the tiers keep sauces off the rice until the meal is opened
+  visual:
+    - round or oval metal boxes in a vertical stack
+    - a wire or metal clamp and a top handle
+    - dents and a dull shine from years of carrying
+  materials:
+    - enamelware
+    - stainless steel
+    - aluminium lunch tins
+clue_ladder:
+  - I leave the kitchen in the morning and come home empty.
+  - I am several boxes in a stack, not one box with a lid.
+  - A clamp holds the stack shut, and a handle sits on top.
+  - Rice rides in one tier so the gravy in another cannot reach it.
+  - Office desks and school bags both know my dented metal.
+calibration:
+  - item: plastic lunch box
+    expected: {conceptual: 5, cultural: 3, visual: 2}
+  - item: bamboo steamer
+    expected: {conceptual: 4, cultural: 3, visual: 4}
+  - item: clamped stack of metal food tins
+    expected: {conceptual: 9, cultural: 7, visual: 8}
+probe_hints:
+  - top handle
+  - metal tiers
+  - packed lunch
+reveal:
+  summary: >
+    A stacked carrier is how a Hong Kong household took a cooked lunch to an
+    office or a school. Three or four metal tins, round or oval, sit one on
+    another in a frame. A clamp locks the stack, and a handle on top is what
+    it is held by. Rice goes in one tier and the dishes in the others, so
+    sauce does not soak the rice on the walk. Enamel, aluminium, and stainless
+    steel were the usual metals, and an old one is dented from years of carrying.
+    Opened at the table, the tiers become the dishes.
+  image: corpus/images/tiffin-carrier.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Hong Kong Museum of History
+    url: https://hk.history.museum/en/web/mh/index.html
+    accessed: "2026-11-22"

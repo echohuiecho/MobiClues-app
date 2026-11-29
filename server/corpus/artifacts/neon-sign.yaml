@@ -1,0 +1,58 @@
+id: neon-sign
+name:
+  en: Neon shop sign
+  zh_hant: 霓虹招牌
+aliases:
+  - bent-glass shop sign
+  - street neon
+theme: street-life
+profile:
+  conceptual:
+    - glass tubes bent into characters and hung over a shop
+    - gas inside the tube glows when current passes
+    - a scaffold of steel holds the tubes off the facade
+  cultural:
+    - a marker of Hong Kong streets from the post-war decades
+    - M+ has collected signs that were due to be taken down
+    - makers drew the lettering full size before bending the glass
+  visual:
+    - coloured glowing strokes against a dark street
+    - a metal box or frame behind the tubes
+    - Chinese characters large enough to read from the road
+  materials:
+    - glass tubing
+    - neon or other gas
+    - steel
+clue_ladder:
+  - I used to hang over a doorway and name the shop after dark.
+  - Glass is bent to the shape of each character, then filled with gas.
+  - Current makes the tube glow, and the street reads me from across the road.
+  - A steel frame holds me off the wall, sometimes longer than the shop is wide.
+  - Museums now collect me, because many of us are being taken down.
+calibration:
+  - item: printed shop banner
+    expected: {conceptual: 3, cultural: 2, visual: 2}
+  - item: LED signboard
+    expected: {conceptual: 6, cultural: 4, visual: 5}
+  - item: glowing glass-tube shop characters
+    expected: {conceptual: 9, cultural: 8, visual: 9}
+probe_hints:
+  - glass tubing
+  - shopfront scaffold
+  - night street
+reveal:
+  summary: >
+    M+ describes Hong Kong's glowing shop signs as craft and graphic design,
+    not only as advertisements. Since 2013 the museum has collected signs that
+    were going to be removed, including the cow that hung outside Sammy's
+    Kitchen on Queen's Road West from about 1978, made of glass tubes, zinc,
+    steel, and paint. Five signs are in the collection, with drawings from the
+    maker Nam Wah. A sign is glass bent into characters, filled with gas, and
+    mounted on steel so the street can read it after dark. Taking a large one
+    down has required a road closure.
+  image: corpus/images/neon-sign.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: M+ Magazine, Collecting Neon Signs from Hong Kong's Streets
+    url: https://www.mplus.org.hk/en/magazine/collecting-neon-signs-from-hong-kongs-streets/
+    accessed: "2026-11-22"

@@ -1,0 +1,56 @@
+id: traffic-cone
+name:
+  en: Traffic cone
+  zh_hant: 交通錐
+aliases:
+  - road cone
+  - safety cone
+theme: street-life
+difficulty: easy
+profile:
+  conceptual:
+    - a light cone placed on the road to guide traffic
+    - marks off roadworks, hazards, and closed lanes
+    - easy to stack and carry
+  cultural:
+    - seen around roadworks and accidents worldwide
+    - lined up by road crews to close a lane
+    - a familiar sign that work is going on
+  visual:
+    - a bright orange cone on a square base
+    - white reflective bands near the top
+    - hollow so many fit inside one another
+  materials:
+    - PVC plastic
+    - reflective sheeting
+clue_ladder:
+  - Drivers slow down when they see me.
+  - I am usually bright orange.
+  - I stand on a flat square foot.
+  - White stripes on me shine at night.
+  - Road crews line me up to close a lane.
+calibration:
+  - item: party hat
+    expected: {conceptual: 1, cultural: 1, visual: 6}
+  - item: bucket
+    expected: {conceptual: 2, cultural: 1, visual: 3}
+  - item: orange plastic road marker
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - orange
+  - reflective stripe
+  - roadworks
+reveal:
+  summary: >
+    A traffic cone is a cone-shaped marker placed on roads and pavements to
+    guide traffic around a hazard. Cones mark roadworks, accidents, and closed
+    lanes, and they move people away from danger without building a barrier.
+    Most are bright orange plastic with white reflective bands, so drivers can
+    see them in daylight and in headlights. They are hollow, so a crew can
+    stack dozens of them in a truck.
+  image: corpus/images/traffic-cone.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Traffic cone
+    url: https://en.wikipedia.org/wiki/Traffic_cone
+    accessed: "2026-11-22"

@@ -1,0 +1,56 @@
+id: paintbrush
+name:
+  en: Paintbrush
+  zh_hant: 畫筆
+aliases:
+  - paint brush
+  - artist brush
+theme: craft-and-trade
+difficulty: easy
+profile:
+  conceptual:
+    - a handle with a tuft of bristles that carries paint
+    - dipped, then stroked across paper, canvas, or walls
+    - washed after use so the bristles stay soft
+  cultural:
+    - used by everyone from house painters to artists
+    - schoolchildren use them for watercolours
+    - sizes are numbered from fine to broad
+  visual:
+    - a long thin handle ending in a metal collar
+    - a tuft of bristles coming to a soft point
+    - dried colour on the tip
+  materials:
+    - natural or synthetic bristles
+    - varnished handle
+clue_ladder:
+  - I leave colour wherever I am pulled.
+  - My tip is a soft tuft.
+  - A metal collar holds my hairs to my handle.
+  - Rinse me in water when you are done.
+  - Artists keep many of me in a jar, from thin to wide.
+calibration:
+  - item: toothbrush
+    expected: {conceptual: 2, cultural: 1, visual: 5}
+  - item: marker pen
+    expected: {conceptual: 6, cultural: 4, visual: 3}
+  - item: bristle tipped painting tool
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - bristles
+  - ferrule
+  - paint
+reveal:
+  summary: >
+    A paintbrush is a tool for applying paint. It has a handle, a metal band
+    called a ferrule, and a tuft of bristles made from animal hair or synthetic
+    fibres. The bristles hold paint and release it in a stroke. Brushes come in
+    many shapes and numbered sizes, from fine points for detail to wide flat
+    ones for walls. Painters clean them after use so the bristles stay soft and
+    keep their shape.
+  image: corpus/images/paintbrush.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Paintbrush
+    url: https://en.wikipedia.org/wiki/Paintbrush
+    accessed: "2026-11-22"

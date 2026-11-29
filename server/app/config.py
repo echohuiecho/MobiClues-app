@@ -1,0 +1,204 @@
+from __future__ import annotations
+
+import os
+import tomllib
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+SERVER_ROOT = Path(__file__).resolve().parents[1]
+_DEV_JWT_SECRET = "dev-only-not-for-production-key-32b"
+
+
+class TierBand(BaseModel):
+    name: str
+    low: float
+    high: float
+
+
+class SimilarityConfig(BaseModel):
+    weight: float = Field(default=0.85, ge=0, le=1)
+    identity_centre: float = 0.6
+    identity_steepness: float = 12.0
+    profile_centre: float = 0.40
+    profile_steepness: float = 10.0
+    win_identity: float = 0.75
+    win_fuzzy: float = 0.80
+
+
+class ScoringConfig(BaseModel):
+    conceptual: float
+    cultural: float
+    visual: float
+    tiers: list[TierBand]
+    similarity: SimilarityConfig = Field(default_factory=SimilarityConfig)
+
+    def weight_sum(self) -> float:
+        return self.conceptual + self.cultural + self.visual
+
+
+class Settings(BaseModel):
+    env: str
+    host: str
+    port: int
+    database_url: str
+    blob_dir: Path
+    bonjour: bool
+    token_days: int
+    jwt_secret: str
+    gemini_api_key: str = ""
+    openai_api_key: str = ""
+    anthropic_api_key: str = ""
+    providers: dict[str, str]
+    models: dict[str, str]
+    prompts: dict[str, str]
+    temperatures: dict[str, float]
+    daily_usd_cap: float
+    input_per_million: float
+    output_per_million: float
+    image_usd: float
+    text_timeout_s: float
+    image_timeout_s: float
+    turn_timeout_s: float
+    max_rounds: int
+    near_miss_aggregate: float
+    certain_aggregate: float
+    max_upload_bytes: int
+    max_long_side: int
+    max_megapixels: int
+    jpeg_quality: int
+    assessor_samples: int
+    assessor_extra_samples: int
+    assessor_spread: float
+    score_cache: bool
+    chat_per_minute: int
+    face_score_threshold: float
+    face_min_px: int
+    quiz_enabled: bool
+    progress_stream: bool
+    admin_friend_codes: set[str] = Field(default_factory=set)
+    bootstrap_admin_name: str = ""
+    bootstrap_admin_password: str = ""
+    scoring: ScoringConfig = Field(
+        default_factory=lambda: ScoringConfig(conceptual=0.4, cultural=0.35, visual=0.25, tiers=[])
+    )
+
+    def provider(self, role: str) -> str:
+        return self.providers[role]
+
+    def active_models(self) -> dict[str, str]:
+        text_provider = self.providers.get("curator", "mock")
+        image_provider = self.providers.get("image", "mock")
+        if text_provider == "mock":
+            text = "mock-text"
+        else:
+            text = self.models[f"{text_provider}_text"]
+        if image_provider == "mock":
+            image = "mock-image"
+        else:
+            image = self.models[f"{image_provider}_image"]
+        return {"text": text, "image": image}
+
+
+_cached: Settings | None = None
+
+
+def reset_settings() -> None:
+    global _cached
+    _cached = None
+
+
+def get_settings() -> Settings:
+    global _cached
+    if _cached is None:
+        _cached = load_settings()
+    return _cached
+
+
+def load_settings(root: Path | None = None) -> Settings:
+    base = root or SERVER_ROOT
+    load_dotenv(base / ".env", override=False)
+    with (base / "config" / "default.toml").open("rb") as handle:
+        raw = tomllib.load(handle)
+    with (base / "config" / "scoring.toml").open("rb") as handle:
+        scoring_raw = tomllib.load(handle)
+    server = raw["server"]
+    env = os.environ.get("MOBICLUES_ENV", server["env"])
+    secret = os.environ.get("MOBICLUES_JWT_SECRET", "")
+    if not secret:
+        if env == "dev":
+            secret = _DEV_JWT_SECRET
+        else:
+            raise RuntimeError("MOBICLUES_JWT_SECRET is required when MOBICLUES_ENV is not dev")
+    database_url = os.environ.get("DATABASE_URL", server["database_url"])
+    if database_url.startswith("sqlite:///./"):
+        relative = database_url.removeprefix("sqlite:///./")
+        database_url = "sqlite:///" + str((base / relative).resolve())
+    blob_dir = Path(os.environ.get("MOBICLUES_BLOB_DIR", server["blob_dir"]))
+    if not blob_dir.is_absolute():
+        blob_dir = (base / blob_dir).resolve()
+    scoring = ScoringConfig(
+        conceptual=float(scoring_raw["weights"]["conceptual"]),
+        cultural=float(scoring_raw["weights"]["cultural"]),
+        visual=float(scoring_raw["weights"]["visual"]),
+        tiers=[TierBand.model_validate(band) for band in scoring_raw["tiers"]],
+        similarity=SimilarityConfig.model_validate(scoring_raw.get("similarity", {})),
+    )
+    bonjour = _env_bool("MOBICLUES_BONJOUR", bool(server["bonjour"]))
+    return Settings(
+        env=env,
+        host=str(server["host"]),
+        port=int(server["port"]),
+        database_url=database_url,
+        blob_dir=blob_dir,
+        bonjour=bonjour,
+        token_days=int(server["token_days"]),
+        jwt_secret=secret,
+        gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
+        openai_api_key=os.environ.get("OPENAI_API_KEY", ""),
+        anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
+        providers={str(key): str(value) for key, value in raw["providers"].items()},
+        models={str(key): str(value) for key, value in raw["models"].items()},
+        prompts={str(key): str(value) for key, value in raw["prompts"].items()},
+        temperatures={str(key): float(value) for key, value in raw["temperatures"].items()},
+        daily_usd_cap=float(raw["budget"]["daily_usd_cap"]),
+        input_per_million=float(raw["prices"]["input_per_million"]),
+        output_per_million=float(raw["prices"]["output_per_million"]),
+        image_usd=float(raw["prices"]["image_usd"]),
+        text_timeout_s=float(raw["timeouts"]["text_s"]),
+        image_timeout_s=float(raw["timeouts"]["image_s"]),
+        turn_timeout_s=float(raw["timeouts"]["turn_s"]),
+        max_rounds=int(raw["session"]["max_rounds"]),
+        near_miss_aggregate=float(raw["session"]["near_miss_aggregate"]),
+        certain_aggregate=float(raw["session"]["certain_aggregate"]),
+        max_upload_bytes=int(raw["upload"]["max_bytes"]),
+        max_long_side=int(raw["upload"]["max_long_side"]),
+        max_megapixels=int(raw["upload"]["max_megapixels"]),
+        jpeg_quality=int(raw["upload"]["jpeg_quality"]),
+        assessor_samples=int(raw["assessor"]["samples"]),
+        assessor_extra_samples=int(raw["assessor"]["extra_samples"]),
+        assessor_spread=float(raw["assessor"]["spread"]),
+        score_cache=bool(raw["assessor"]["cache"]),
+        chat_per_minute=int(raw["rate_limit"]["chat_per_minute"]),
+        face_score_threshold=float(raw["face"]["score_threshold"]),
+        face_min_px=int(raw["face"]["min_px"]),
+        quiz_enabled=bool(raw["features"]["quiz"]),
+        progress_stream=bool(raw["features"]["progress_stream"]),
+        scoring=scoring,
+        admin_friend_codes=_admin_codes(),
+        bootstrap_admin_name=os.environ.get("MOBICLUES_ADMIN_NAME", "").strip(),
+        bootstrap_admin_password=os.environ.get("MOBICLUES_ADMIN_PASSWORD", ""),
+    )
+
+
+def _admin_codes() -> set[str]:
+    raw = os.environ.get("MOBICLUES_ADMIN_FRIEND_CODES", "")
+    return {part.strip().upper() for part in raw.split(",") if part.strip()}
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.lower() in {"1", "true", "yes", "on"}

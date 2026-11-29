@@ -1,0 +1,56 @@
+id: tape-measure
+name:
+  en: Tape measure
+  zh_hant: 捲尺
+aliases:
+  - measuring tape
+  - tape rule
+theme: craft-and-trade
+difficulty: easy
+profile:
+  conceptual:
+    - a long marked strip that measures length
+    - pulled out and snaps back into its case
+    - hooks onto the end of what you measure
+  cultural:
+    - used by builders, carpenters, and tailors
+    - a soft cloth version wraps around a waist at the tailor
+    - measure twice and cut once is the trade saying
+  visual:
+    - a small case with a metal strip sticking out
+    - numbers and lines printed along the strip
+    - a hook bent at the end
+  materials:
+    - spring steel strip
+    - plastic case
+clue_ladder:
+  - I tell you how long something is.
+  - Pull me out and I snap back home.
+  - Numbers and lines run along my strip.
+  - A little hook at my end grips the edge.
+  - Builders clip me to their belts.
+calibration:
+  - item: ruler
+    expected: {conceptual: 8, cultural: 6, visual: 4}
+  - item: yo-yo
+    expected: {conceptual: 1, cultural: 1, visual: 4}
+  - item: retractable metal length strip in a case
+    expected: {conceptual: 9, cultural: 9, visual: 9}
+probe_hints:
+  - retractable
+  - markings
+  - hook
+reveal:
+  summary: >
+    A tape measure is a long, flexible ruler. The common builder's version is
+    a strip of spring steel marked with numbers that rolls up inside a small
+    case and snaps back when released. A hook at the end catches the edge of
+    whatever is being measured. Tailors use a soft cloth tape that wraps around
+    the body. Carpenters say measure twice and cut once, and this is the tool
+    they measure with.
+  image: corpus/images/tape-measure.jpg
+  licence: Project-generated picture of the object, not a photograph.
+sources:
+  - title: Wikipedia, Tape measure
+    url: https://en.wikipedia.org/wiki/Tape_measure
+    accessed: "2026-11-22"
