@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, require_user
 from app.api.errors import PROBLEM_RESPONSES, APIError
 from app.api.schemas import HistoricalScore, Item, ItemDetail, ItemPage, Score, score_parts_from
-from app.config import get_settings
 from app.core.ids import uuid7
 from app.db.models import Event, ItemScore, Trade, User
 from app.db.models import Item as ItemRow
-from app.storage.blobs import read_blob
+from app.storage.blobs import get_blob
+from app.storage.store import get_blob_store
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
 _PAGE = 20
@@ -193,5 +193,7 @@ def item_image(
     headers = {"ETag": etag, "Cache-Control": "public, max-age=31536000, immutable"}
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
-    data = read_blob(get_settings().blob_dir, row.image_sha256)
+    data = get_blob(get_blob_store(), row.image_sha256)
+    if data is None:
+        raise APIError(404, "VALIDATION_ERROR", "That picture was not found")
     return Response(content=data, media_type="image/jpeg", headers=headers)

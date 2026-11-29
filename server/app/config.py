@@ -44,6 +44,10 @@ class Settings(BaseModel):
     port: int
     database_url: str
     blob_dir: Path
+    blob_store: str = "local"
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    storage_bucket: str = "mobiclues-blobs"
     bonjour: bool
     token_days: int
     jwt_secret: str
@@ -104,6 +108,21 @@ class Settings(BaseModel):
 _cached: Settings | None = None
 
 
+def normalize_database_url(url: str) -> str:
+    """Point Supabase and Heroku-style Postgres URLs at the psycopg 3 driver.
+
+    Supabase shows `postgresql://...`, which SQLAlchemy would open with psycopg2.
+    """
+    url = url.strip()
+    if url in {"supabase", "supabase://"}:
+        # The Supabase Data API with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. No password.
+        return "supabase://"
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
 def reset_settings() -> None:
     global _cached
     _cached = None
@@ -131,7 +150,7 @@ def load_settings(root: Path | None = None) -> Settings:
             secret = _DEV_JWT_SECRET
         else:
             raise RuntimeError("MOBICLUES_JWT_SECRET is required when MOBICLUES_ENV is not dev")
-    database_url = os.environ.get("DATABASE_URL", server["database_url"])
+    database_url = normalize_database_url(os.environ.get("DATABASE_URL", server["database_url"]))
     if database_url.startswith("sqlite:///./"):
         relative = database_url.removeprefix("sqlite:///./")
         database_url = "sqlite:///" + str((base / relative).resolve())
@@ -146,19 +165,34 @@ def load_settings(root: Path | None = None) -> Settings:
         similarity=SimilarityConfig.model_validate(scoring_raw.get("similarity", {})),
     )
     bonjour = _env_bool("MOBICLUES_BONJOUR", bool(server["bonjour"]))
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+    service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    blob_store = os.environ.get("MOBICLUES_BLOB_STORE", "").strip().lower()
+    if not blob_store:
+        blob_store = "supabase" if supabase_url and service_key else "local"
+    if blob_store not in {"local", "supabase"}:
+        raise RuntimeError("MOBICLUES_BLOB_STORE must be local or supabase")
+    if blob_store == "supabase" and not (supabase_url and service_key):
+        raise RuntimeError("Supabase storage needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
+    if database_url == "supabase://" and not (supabase_url and service_key):
+        raise RuntimeError("DATABASE_URL=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
     return Settings(
         env=env,
         host=str(server["host"]),
         port=int(server["port"]),
         database_url=database_url,
         blob_dir=blob_dir,
+        blob_store=blob_store,
+        supabase_url=supabase_url,
+        supabase_service_role_key=service_key,
+        storage_bucket=os.environ.get("MOBICLUES_STORAGE_BUCKET", "mobiclues-blobs").strip(),
         bonjour=bonjour,
         token_days=int(server["token_days"]),
         jwt_secret=secret,
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         openai_api_key=os.environ.get("OPENAI_API_KEY", ""),
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
-        providers={str(key): str(value) for key, value in raw["providers"].items()},
+        providers=_providers(raw["providers"]),
         models={str(key): str(value) for key, value in raw["models"].items()},
         prompts={str(key): str(value) for key, value in raw["prompts"].items()},
         temperatures={str(key): float(value) for key, value in raw["temperatures"].items()},
@@ -190,6 +224,23 @@ def load_settings(root: Path | None = None) -> Settings:
         bootstrap_admin_name=os.environ.get("MOBICLUES_ADMIN_NAME", "").strip(),
         bootstrap_admin_password=os.environ.get("MOBICLUES_ADMIN_PASSWORD", ""),
     )
+
+
+def _providers(configured: dict[str, object]) -> dict[str, str]:
+    """Providers from default.toml, overridden by the environment.
+
+    MOBICLUES_PROVIDERS=openai sets every role; MOBICLUES_PROVIDER_IMAGE=mock then changes one.
+    A hosted server sets these instead of editing the committed config.
+    """
+    providers = {str(key): str(value) for key, value in configured.items()}
+    everyone = os.environ.get("MOBICLUES_PROVIDERS", "").strip()
+    if everyone:
+        providers = dict.fromkeys(providers, everyone)
+    for role in list(providers):
+        single = os.environ.get(f"MOBICLUES_PROVIDER_{role.upper()}", "").strip()
+        if single:
+            providers[role] = single
+    return providers
 
 
 def _admin_codes() -> set[str]:

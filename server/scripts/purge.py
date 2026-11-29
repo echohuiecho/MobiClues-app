@@ -14,8 +14,10 @@ def main() -> None:
             candidate = Path(str(path) + suffix)
             if candidate.is_file():
                 candidate.unlink()
-    if settings.blob_dir.exists():
+    if settings.blob_store == "local" and settings.blob_dir.exists():
         shutil.rmtree(settings.blob_dir)
+    if not settings.database_url.startswith("sqlite:///") or settings.blob_store != "local":
+        print("Hosted data (Supabase database or bucket) is not deleted by this script.")
     print("purged")
 
 

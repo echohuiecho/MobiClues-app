@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.28",
     "pillow>=11.0",
     "pillow-heif>=0.21",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.6",
     "pyjwt>=2.10",
@@ -31,6 +32,7 @@ dev = [
     "hypothesis>=6.120",
     "matplotlib>=3.9",
     "mypy>=1.13",
+    "pgserver>=0.1.4",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "pytest-cov>=6.0",
@@ -56,6 +58,9 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "sqlite_only: Alembic-on-SQLite or settings checks that --data-api runs cannot express",
+]
 filterwarnings = [
     "ignore:Using `httpx` with `starlette.testclient`:starlette.exceptions.StarletteDeprecationWarning",
 ]

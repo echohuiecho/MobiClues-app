@@ -28,10 +28,12 @@ from app.safety.faces import FaceFinder, reject_faces
 from app.safety.generated import render_without_faces
 from app.safety.images import open_image, reencode_jpeg
 from app.storage.artifact_images import (
-    artifact_image_file,
-    find_artifact_image,
+    delete_artifact_image,
+    has_artifact_image,
     safe_artifact_id,
+    save_artifact_image,
 )
+from app.storage.store import get_blob_store
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
 
@@ -184,7 +186,6 @@ def _sources(raw: object) -> list[SourceIn]:
 
 
 def _public(db: Session, row: Artifact) -> AdminArtifact:
-    settings = get_settings()
     clues = row.clue_ladder if isinstance(row.clue_ladder, list) else []
     aliases = row.aliases if isinstance(row.aliases, list) else []
     status: Literal["draft", "published"] = "published" if row.status == "published" else "draft"
@@ -202,7 +203,7 @@ def _public(db: Session, row: Artifact) -> AdminArtifact:
         summary=_summary(row.reveal),
         sources=_sources(row.sources),
         status=status,
-        has_image=find_artifact_image(settings.blob_dir, row.id) is not None,
+        has_image=has_artifact_image(get_blob_store(), row.id),
         image_prompt=row.image_prompt,
     )
 
@@ -286,9 +287,7 @@ def _save_image(data: bytes, artifact_id: str, finder: FaceFinder) -> None:
     )
     reject_faces(image, finder, threshold=settings.face_score_threshold)
     jpeg = reencode_jpeg(image, quality=settings.jpeg_quality)
-    path = artifact_image_file(settings.blob_dir, artifact_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(jpeg)
+    save_artifact_image(get_blob_store(), artifact_id, jpeg)
 
 
 _SAFE_CLUES = (
@@ -325,8 +324,7 @@ def _clues_without_names(
 
 
 def _assert_publishable(row: Artifact) -> None:
-    settings = get_settings()
-    if find_artifact_image(settings.blob_dir, row.id) is None:
+    if not has_artifact_image(get_blob_store(), row.id):
         raise APIError(422, "VALIDATION_ERROR", "Add an image before publishing")
     clues = row.clue_ladder if isinstance(row.clue_ladder, list) else []
     if len(clues) != 5:
@@ -619,8 +617,6 @@ def delete_artifact(
             detail="End the expeditions that use it before deleting it.",
         )
     db.execute(delete(ScoreCache).where(ScoreCache.artifact_id == row.id))
-    path = artifact_image_file(get_settings().blob_dir, row.id)
     db.delete(row)
     db.commit()
-    if path.is_file():
-        path.unlink()
+    delete_artifact_image(get_blob_store(), artifact_id)

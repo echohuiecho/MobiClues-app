@@ -26,7 +26,8 @@ from app.db.models import Message as MessageRow
 from app.db.models import Session as SessionRow
 from app.providers.base import ImagePart, LLMResult, TextPart
 from app.providers.registry import llm_for
-from app.storage.blobs import read_blob
+from app.storage.blobs import get_blob
+from app.storage.store import StorageError, get_blob_store
 
 _CHAT_PROMPT = Path(__file__).resolve().parents[1] / "agents" / "prompts" / "chat.v1.md"
 _HISTORY = 20
@@ -289,9 +290,10 @@ def _owned_item(db: Session, user_id: str, item_id: str | None, turn: Turn) -> I
 def _item_photo(settings: Settings, row: ItemRow | None) -> bytes | None:
     if row is None or not row.image_sha256:
         return None
+    del settings
     try:
-        return read_blob(settings.blob_dir, row.image_sha256)
-    except OSError:
+        return get_blob(get_blob_store(), row.image_sha256)
+    except (OSError, StorageError):
         return None
 
 

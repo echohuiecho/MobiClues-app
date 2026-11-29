@@ -5,6 +5,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.api.schemas import Problem
 from app.observability import request_id_var
@@ -61,6 +63,23 @@ def install_error_handlers(app: FastAPI) -> None:
                 session_id=exc.session_id,
             ),
             exc.status,
+        )
+
+    @app.exception_handler(StaleDataError)
+    @app.exception_handler(DBAPIError)
+    async def on_stale(request: Request, exc: Exception) -> JSONResponse:
+        """A version-guarded write lost a race: another request changed the row first."""
+        stale = isinstance(exc, StaleDataError) or (
+            isinstance(exc, DBAPIError) and getattr(exc.orig, "code", None) == "MC409"
+        )
+        if not stale:
+            raise exc
+        trade = "trades" in str(exc)
+        return await on_api_error(
+            request,
+            APIError(409, "TRADE_STALE", "That offer changed")
+            if trade
+            else APIError(409, "VERSION_CONFLICT", "The expedition moved on"),
         )
 
     @app.exception_handler(RequestValidationError)

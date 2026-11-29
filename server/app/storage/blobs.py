@@ -1,27 +1,46 @@
+"""Content-addressed photos and fusion pictures. The key is the SHA-256 of the JPEG."""
+
 import hashlib
 import os
 import time
 from pathlib import Path
 
+from app.storage.store import BlobStore, LocalBlobStore
+
+
+def blob_key(sha256: str) -> str:
+    return f"{sha256[:2]}/{sha256[2:4]}/{sha256}.jpg"
+
 
 def blob_path(root: Path, sha256: str) -> Path:
-    return root / sha256[:2] / sha256[2:4] / f"{sha256}.jpg"
+    return root / blob_key(sha256)
 
 
-def write_blob(root: Path, data: bytes) -> str:
+def put_blob(store: BlobStore, data: bytes) -> str:
+    """Store a JPEG once and return its SHA-256. Writing the same bytes again is a no-op."""
     sha256 = hashlib.sha256(data).hexdigest()
-    path = blob_path(root, sha256)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists():
-        path.write_bytes(data)
+    key = blob_key(sha256)
+    if not store.exists(key):
+        store.put(key, data)
     return sha256
 
 
+def get_blob(store: BlobStore, sha256: str) -> bytes | None:
+    return store.get(blob_key(sha256))
+
+
+def write_blob(root: Path, data: bytes) -> str:
+    """Local-folder shortcut for scripts and tests."""
+    return put_blob(LocalBlobStore(root), data)
+
+
 def read_blob(root: Path, sha256: str) -> bytes:
+    """Local-folder shortcut for scripts and tests."""
     return blob_path(root, sha256).read_bytes()
 
 
 def purge_orphans(root: Path, referenced: set[str], *, older_than_s: int = 3600) -> int:
+    """Delete unreferenced local blobs. Supabase buckets are cleaned from the dashboard."""
     if not root.exists():
         return 0
     removed = 0

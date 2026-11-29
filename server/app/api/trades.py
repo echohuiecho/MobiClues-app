@@ -130,7 +130,11 @@ def player_items(
 
 def _close(db: Session, trade_id: str, user: User, status: str, *, recipient: bool) -> Trade:
     db.commit()
-    db.execute(text("BEGIN IMMEDIATE"))
+    bind = db.get_bind()
+    if bind.dialect.name == "sqlite":
+        # SQLite: take the write lock now. Elsewhere the trade's version guard
+        # (version_id_col) rejects a second close of the same offer at commit.
+        db.execute(text("BEGIN IMMEDIATE"))
     row = db.get(TradeRow, trade_id)
     if row is None:
         db.rollback()

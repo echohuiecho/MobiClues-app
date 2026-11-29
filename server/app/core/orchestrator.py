@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import time
 from dataclasses import dataclass, field
@@ -61,7 +62,8 @@ from app.safety.images import open_image, reencode_jpeg
 from app.safety.leak import choose_clue
 from app.safety.pii import TextReader, reject_pii
 from app.safety.text_gate import guard_description
-from app.storage.blobs import write_blob
+from app.storage.blobs import put_blob
+from app.storage.store import get_blob_store
 
 
 @dataclass
@@ -396,7 +398,7 @@ async def capture_turn(
         raise APIError(502, "AI_UNAVAILABLE", "The tutor could not answer")
     clue_text, passed = choose_clue(reply.text, ladder[session.clue_level - 1], name, aliases)
     draft.timings["clue"] = int((time.perf_counter() - started) * 1000)
-    sha = write_blob(settings.blob_dir, clean)
+    sha = await asyncio.to_thread(put_blob, get_blob_store(), clean)
     _fault(fault, "before_commit")
 
     fresh = db.get(SessionRow, session.id)

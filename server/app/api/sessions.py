@@ -16,7 +16,8 @@ from app.core.ids import uuid7
 from app.core.reveal import build_reveal
 from app.db.models import Artifact, User
 from app.db.models import Session as SessionRow
-from app.storage.artifact_images import find_artifact_image
+from app.storage.artifact_images import load_artifact_image
+from app.storage.store import get_blob_store
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
 
@@ -198,11 +199,11 @@ def read_session(
 @router.get("/v1/artifacts/{id}/image")
 def artifact_image(id: str) -> Response:
     """Return the published picture for an artifact."""
-    path = find_artifact_image(get_settings().blob_dir, id)
-    if path is None:
+    data = load_artifact_image(get_blob_store(), id)
+    if data is None:
         raise APIError(404, "VALIDATION_ERROR", "That picture was not found")
     return Response(
-        content=path.read_bytes(),
+        content=data,
         media_type="image/jpeg",
         headers={"Cache-Control": "no-store"},
     )

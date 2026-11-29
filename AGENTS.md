@@ -4,7 +4,8 @@ This repository holds the Expo phone app (`mobile/`), the FastAPI server (`serve
 
 ```
 contracts/   openapi.yaml, pii_patterns.json, fixtures/: the only thing both sides share
-server/      FastAPI + SQLite, Python 3.12 with uv, runs locally on port 8000
+server/      FastAPI, Python 3.12 with uv. SQLite locally; Supabase Postgres when hosted on App Platform
+supabase/    Supabase CLI project and SQL migrations for the hosted database (see docs/supabase.md)
 mobile/      Expo SDK 58 app (React Native, Expo Router, TypeScript)
 docs/        setup, privacy, demo script, ADRs
 scripts/     server.ps1: Windows stand-in for the server Makefile
@@ -21,5 +22,7 @@ scripts/     server.ps1: Windows stand-in for the server Makefile
 7. Use small Conventional Commits. Record decisions in `docs/adr/`.
 8. Face photos used for evaluation stay in `eval/private/` and are never committed. Do not download photos of real people.
 9. Stop when a key is missing, a model id fails verification, the contract would break, a corpus fact cannot be sourced, or spending would pass the budget cap.
+10. A database schema change needs three parts: the SQLAlchemy model, an Alembic revision (for SQLite), and a new file in `supabase/migrations/` that also bumps `alembic_version`. Never edit a pushed migration. `tests/test_supabase_schema.py` fails when the models and the migrations disagree. Keep row level security on, with no grants to `anon` or `authenticated`, and grant new tables to `service_role`.
+11. Hosted, the server reaches Supabase through the Data API (`DATABASE_URL=supabase`, `server/app/db/supabase_rpc.py`) with the service-role key and no database password. Keep database work in the existing shape: reads, then the writes, then one `commit()`. Writes are buffered until commit. `public.mobiclues_sql` stays executable by `service_role` only.
 
 On Windows, MLX cannot be installed. Run the server with `mock`, `gemini`, or `openai` providers in `server/config/default.toml`. `./scripts/server.ps1 dev` listens on `0.0.0.0:8000`.

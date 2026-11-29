@@ -77,6 +77,10 @@ class Session(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Every UPDATE carries "AND version = <old>"; the code still sets the new version itself.
+    # Two turns racing on one expedition: the second gets a conflict instead of overwriting.
+    __mapper_args__ = {"version_id_col": version, "version_id_generator": False}
+
 
 class Turn(Base):
     __tablename__ = "turns"
@@ -248,6 +252,9 @@ class Trade(Base):
     version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Accepting, declining, or cancelling the same offer twice: only the first one wins.
+    __mapper_args__ = {"version_id_col": version, "version_id_generator": False}
 
 
 class AICall(Base):

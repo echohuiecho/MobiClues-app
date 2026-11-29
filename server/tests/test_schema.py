@@ -1,10 +1,12 @@
 import sqlite3
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from app.config import SERVER_ROOT, reset_settings
 from app.db.session import get_engine, reset_engine
-from app.storage.artifact_images import find_artifact_image
+from app.storage.artifact_images import load_artifact_image, save_artifact_image
+from app.storage.store import LocalBlobStore
 from sqlalchemy import text
 
 EXPECTED = {
@@ -26,6 +28,7 @@ EXPECTED = {
 }
 
 
+@pytest.mark.sqlite_only
 def test_migration_creates_fifteen_tables(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     database = tmp_path / "mobiclues.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database}")
@@ -47,6 +50,7 @@ def test_migration_creates_fifteen_tables(tmp_path, monkeypatch) -> None:  # typ
     reset_settings()
 
 
+@pytest.mark.sqlite_only
 def test_an_existing_database_gains_columns_without_dropping_users(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     database = tmp_path / "legacy.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database}")
@@ -145,11 +149,10 @@ def test_an_old_message_can_leave_the_expedition_blank(tmp_path, monkeypatch) ->
 
 
 def test_a_saved_picture_replaces_the_corpus_file(tmp_path) -> None:
-    blob = tmp_path / "blobs"
-    saved = blob / "artifacts" / "tiffin-carrier.jpg"
-    saved.parent.mkdir(parents=True)
-    saved.write_bytes(b"generated")
-    assert find_artifact_image(blob, "tiffin-carrier") == saved
-    original = find_artifact_image(tmp_path / "empty", "tiffin-carrier")
+    store = LocalBlobStore(tmp_path / "blobs")
+    save_artifact_image(store, "tiffin-carrier", b"generated")
+    assert (tmp_path / "blobs" / "artifacts" / "tiffin-carrier.jpg").is_file()
+    assert load_artifact_image(store, "tiffin-carrier") == b"generated"
+    original = load_artifact_image(LocalBlobStore(tmp_path / "empty"), "tiffin-carrier")
     assert original is not None
-    assert original.parent.name == "images"
+    assert original != b"generated"

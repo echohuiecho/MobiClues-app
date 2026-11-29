@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -37,7 +38,8 @@ from app.providers.registry import image_for, llm_for
 from app.safety.faces import FaceFinder
 from app.safety.generated import render_without_faces
 from app.safety.leak import choose_clue
-from app.storage.blobs import write_blob
+from app.storage.blobs import put_blob
+from app.storage.store import get_blob_store
 
 
 def _as_description(concept: FusionConcept) -> ItemDescription:
@@ -169,7 +171,7 @@ async def fusion_turn(
     if not isinstance(reply, TutorReply):
         raise APIError(502, "AI_UNAVAILABLE", "The tutor could not answer")
     clue_text, passed = choose_clue(reply.text, ladder[level - 1], name, aliases)
-    sha = write_blob(settings.blob_dir, image)
+    sha = await asyncio.to_thread(put_blob, get_blob_store(), image)
     fresh = db.get(SessionRow, session.id)
     if fresh is None or fresh.version != expected:
         db.rollback()

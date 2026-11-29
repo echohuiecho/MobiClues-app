@@ -51,6 +51,8 @@ try {
         Invoke-Uv @('run', 'ruff', 'format', '--check', 'app', 'tests')
         Invoke-Uv @('run', 'mypy', 'app')
         Invoke-Uv @('run', 'pytest')
+        # The same suite again, on Postgres through the Supabase Data API driver.
+        Invoke-Uv @('run', 'pytest', '--data-api', '-p', 'no:warnings')
       }
       finally {
         Move-Item "$config.checkbak" $config -Force
