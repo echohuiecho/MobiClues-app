@@ -22,7 +22,7 @@ From the repository root:
 | `./scripts/server.ps1 smoke` | One live call per configured provider; skips without a key |
 | `./scripts/server.ps1 purge` | Delete the local database and image blobs |
 
-`cd server; uv run python -m scripts.render_corpus_images` draws pictures, with the configured image provider, for artifacts that still show a colour-field placeholder. It spends image credit.
+Artifact pictures live only in the blob store, as `artifacts/{id}.jpg`; no pictures ship with the server. `cd server; uv run python -m scripts.render_corpus_images` draws one with the configured image provider (`gpt-image-2`) for every corpus artifact that has none, and saves it to that store (Supabase Storage when `SUPABASE_URL` is set, otherwise `data/blobs`). Each call is recorded in `ai_calls`, and the run stops at the daily budget cap. `--limit 1` draws a single picture to check first. It spends image credit.
 
 `dev` listens on every interface so a phone can reach it. Set `bonjour = true` in `server/config/default.toml` when you want the machine to advertise `_mobiclues._tcp` with `api_version` in the TXT record.
 

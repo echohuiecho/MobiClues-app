@@ -1,14 +1,7 @@
 from app.core.orchestrator import EmptyFinder
 from app.corpus import load_corpus
 from app.providers.mock import MockImageGen
-from scripts.render_corpus_images import (
-    COLOUR_FIELD_LICENCE,
-    GENERATED_LICENCE,
-    image_prompt,
-    needs_picture,
-    note_generated_picture,
-    write_missing_images,
-)
+from scripts.render_corpus_images import image_prompt
 
 
 def test_prompt_names_the_object_and_excludes_people() -> None:
@@ -19,49 +12,94 @@ def test_prompt_names_the_object_and_excludes_people() -> None:
     assert "No people" in prompt
 
 
-async def test_a_missing_image_is_written(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    artifact = load_corpus()[0]
-    written = await write_missing_images(
-        [artifact],
-        tmp_path,
+def _storage_setup(tmp_path):  # type: ignore[no-untyped-def]
+    from app.config import get_settings
+    from app.db.session import get_engine
+    from app.storage.store import LocalBlobStore
+    from scripts.seed import upgrade_database
+    from sqlalchemy.orm import Session
+
+    upgrade_database()
+    return LocalBlobStore(tmp_path / "blobs"), get_settings(), lambda: Session(get_engine())
+
+
+async def test_storage_mode_saves_missing_pictures_and_logs_each_call(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from app.db.models import AICall
+    from app.storage.artifact_images import artifact_key
+    from scripts.render_corpus_images import upload_missing_images
+    from sqlalchemy import select
+
+    store, settings, sessions = _storage_setup(tmp_path)
+    first, second, third = load_corpus()[:3]
+    store.put(artifact_key(first.id), b"already there")
+    saved = await upload_missing_images(
+        [first, second, third],
+        store,
         generator=MockImageGen(),
         finder=EmptyFinder(),
-        threshold=0.6,
-        timeout_s=5,
+        settings=settings,
+        session_factory=sessions,
+        limit=1,
     )
-    assert written == [tmp_path / f"{artifact.id}.jpg"]
-    assert written[0].read_bytes().startswith(b"\xff\xd8")
+    assert saved == [second.id]
+    assert store.get(artifact_key(first.id)) == b"already there"
+    picture = store.get(artifact_key(second.id))
+    assert picture is not None and picture.startswith(b"\xff\xd8")
+    assert not store.exists(artifact_key(third.id))
+    with sessions() as db:
+        calls = db.scalars(select(AICall)).all()
+    assert [(call.agent, call.turn_id) for call in calls] == [("image", None)]
 
 
-async def test_an_existing_image_is_left_alone(tmp_path) -> None:  # type: ignore[no-untyped-def]
+async def test_storage_mode_stops_at_the_budget_cap(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import pytest
+    from app.api.errors import APIError
+    from scripts.render_corpus_images import upload_missing_images
+
+    store, settings, sessions = _storage_setup(tmp_path)
+    broke = settings.model_copy(update={"daily_usd_cap": 0.0})
+    with pytest.raises(APIError) as error:
+        await upload_missing_images(
+            load_corpus()[:1],
+            store,
+            generator=MockImageGen(),
+            finder=EmptyFinder(),
+            settings=broke,
+            session_factory=sessions,
+        )
+    assert error.value.code == "BUDGET_EXCEEDED"
+    assert not store.exists(f"artifacts/{load_corpus()[0].id}.jpg")
+
+
+class _PngImageGen:
+    """Stands in for OpenAI, which returns PNG rather than JPEG."""
+
+    async def render(self, *, prompt: str, size: str = "1024x1024", timeout_s: float):  # type: ignore[no-untyped-def]
+        import io
+
+        from app.providers.base import ImageResult
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        Image.new("RGBA", (64, 64), (200, 120, 40, 255)).save(buffer, format="PNG")
+        return ImageResult(
+            data=buffer.getvalue(), model_id="gpt-image-test", latency_ms=1, est_cost_usd=0.04
+        )
+
+
+async def test_storage_mode_turns_a_png_reply_into_a_jpeg(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from app.storage.artifact_images import artifact_key
+    from scripts.render_corpus_images import upload_missing_images
+
+    store, settings, sessions = _storage_setup(tmp_path)
     artifact = load_corpus()[0]
-    path = tmp_path / f"{artifact.id}.jpg"
-    path.write_bytes(b"keep")
-    written = await write_missing_images(
+    await upload_missing_images(
         [artifact],
-        tmp_path,
-        generator=MockImageGen(),
+        store,
+        generator=_PngImageGen(),
         finder=EmptyFinder(),
-        threshold=0.6,
-        timeout_s=5,
+        settings=settings,
+        session_factory=sessions,
     )
-    assert written == []
-    assert path.read_bytes() == b"keep"
-
-
-def test_a_colour_field_still_needs_a_picture(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    image = tmp_path / "lantern.jpg"
-    image.write_bytes(b"colour")
-    yaml_path = tmp_path / "lantern.yaml"
-    yaml_path.write_text(f"licence: {COLOUR_FIELD_LICENCE}\n", encoding="utf-8")
-    assert needs_picture(image, yaml_path)
-    yaml_path.write_text(f"licence: {GENERATED_LICENCE}\n", encoding="utf-8")
-    assert not needs_picture(image, yaml_path)
-
-
-def test_a_new_picture_replaces_the_colour_field_licence(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    path = tmp_path / "lantern.yaml"
-    path.write_text(f"licence: {COLOUR_FIELD_LICENCE}\n", encoding="utf-8")
-    note_generated_picture(path)
-    assert GENERATED_LICENCE in path.read_text(encoding="utf-8")
-    assert COLOUR_FIELD_LICENCE not in path.read_text(encoding="utf-8")
+    picture = store.get(artifact_key(artifact.id))
+    assert picture is not None and picture.startswith(b"\xff\xd8")
