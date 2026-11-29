@@ -30,7 +30,6 @@ export default function ArtifactDraft() {
   const [summary, setSummary] = useState('');
   const [clues, setClues] = useState<string[]>(['', '', '', '', '']);
   const [imageLink, setImageLink] = useState('');
-  const [imagePrompt, setImagePrompt] = useState('');
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [stamp, setStamp] = useState(0);
@@ -44,7 +43,6 @@ export default function ArtifactDraft() {
     setDifficulty(loaded.difficulty ?? 'hard');
     setSummary(loaded.summary);
     setClues(Array.from({ length: 5 }, (_, i) => loaded.clue_ladder[i] ?? ''));
-    setImagePrompt(loaded.image_prompt ?? '');
   }, []);
 
   useEffect(() => {
@@ -69,7 +67,6 @@ export default function ArtifactDraft() {
       theme,
       clue_ladder: clues,
       summary,
-      image_prompt: imagePrompt || null,
       difficulty,
     };
   };
@@ -145,18 +142,6 @@ export default function ArtifactDraft() {
           }
         />
         <TextButton title={t('Upload')} disabled={working} onPress={() => void upload()} />
-        <PixelField title={t('FLUX prompt')} value={imagePrompt} onChangeText={setImagePrompt} multiline />
-        <RetroButton
-          title={t('Generate with FLUX')}
-          disabled={working}
-          onPress={() =>
-            void run(async () => {
-              apply(await client.generateArtifactImage(id, imagePrompt || null));
-              setStamp((s) => s + 1);
-              return 'Image saved.';
-            })
-          }
-        />
       </PixelGroup>
       {message ? <ServerNotice message={message} /> : null}
       <RetroButton

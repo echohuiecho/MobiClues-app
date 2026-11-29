@@ -3,7 +3,7 @@ import { type ReactNode, useContext } from 'react';
 import { Platform } from 'react-native';
 
 import { appAudio } from '../audio/audio';
-import { makeTokenStore } from '../auth/tokenStore';
+import { type AuthSession, supabaseConfig } from '../auth/session';
 import { setLanguage, type Language } from '../i18n';
 import { DeviceStateFile } from '../storage/deviceFiles';
 import { KeyValueStateFile, Outbox } from '../storage/outbox';
@@ -46,24 +46,15 @@ export class AppModel {
     this.chat.clear();
   }
 
-  async addAccount() {
-    await this.env.addAccount();
-    await this.refreshSignedInAccount();
-  }
+}
 
-  async useAccount(id: string) {
-    await this.env.useAccount(id);
-    await this.refreshSignedInAccount();
-  }
-
-  private async refreshSignedInAccount() {
-    this.play.leaveAccount();
-    this.inventory.clear();
-    await this.inventory.reload();
-    await this.trades.reload();
-    await this.chat.reload(null, null, new Set());
-    await this.play.restoreActiveSession();
-  }
+/** Supabase Auth from the build's public settings, or null when they're missing (mock-only). */
+function makeSession(): AuthSession | null {
+  const config = supabaseConfig();
+  if (!config) return null;
+  // Loaded lazily so tests and mock-only builds never load supabase-js.
+  const { SupabaseSession } = require('../auth/supabaseSession') as typeof import('../auth/supabaseSession');
+  return new SupabaseSession(config);
 }
 
 export function launchConfiguration(): LaunchConfiguration {
@@ -79,12 +70,10 @@ export async function bootApp(): Promise<AppModel> {
   setLanguage((prefs.language as Language | null) ?? null);
   appAudio.configure(prefs.soundEffects, prefs.music);
   const outbox = await Outbox.open(Platform.OS === 'web' ? new KeyValueStateFile(AsyncStorage) : new DeviceStateFile());
-  const env = new AppEnvironment(launchConfiguration(), makeTokenStore(), outbox, prefs);
+  const env = new AppEnvironment(launchConfiguration(), makeSession(), outbox, prefs);
   const app = new AppModel(env);
   app.play.refreshOutbox();
-  if (env.effectiveMock) {
-    await env.authenticate();
-  } else if (env.prefs.serverURL) {
+  if (!env.effectiveMock && env.prefs.serverURL) {
     // The opening screen waits only a moment. A missing server must not hold it.
     await Promise.race([env.connect(), new Promise((resolve) => setTimeout(resolve, 4000))]);
   }

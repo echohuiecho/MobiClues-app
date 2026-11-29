@@ -14,6 +14,8 @@ from app.storage import store as store_module
 from app.storage.blobs import blob_key, get_blob, put_blob
 from app.storage.store import LocalBlobStore, StorageError, SupabaseBlobStore, reset_blob_stores
 
+from tests.auth_support import sign_in
+
 SERVICE_KEY = "service-role-test-key"
 
 
@@ -173,7 +175,7 @@ def test_a_hosted_capture_keeps_its_photo_in_supabase(
     seed()
 
     client = TestClient(api)
-    signed = client.post("/v1/auth/device", json={"device_id": "device-x", "display_name": "E"})
+    signed = sign_in(client, json={"device_id": "device-x", "display_name": "E"})
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"
     assert client.post("/v1/consent").status_code == 204
     started = client.post(

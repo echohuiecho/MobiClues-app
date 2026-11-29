@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from app import config as app_config
 from app.config import reset_settings
+from app.core import supabase_auth
 from app.db import supabase_rpc
 from app.db.session import reset_engine
 from app.storage.store import reset_blob_stores
@@ -15,8 +16,13 @@ from app.storage.store import reset_blob_stores
 _HOSTED = (
     "SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_JWT_SECRET",
     "MOBICLUES_STORAGE_BUCKET",
     "MOBICLUES_PROVIDERS",
+    "MOBICLUES_ADMIN_EMAIL",
+    "MOBICLUES_ADMIN_EMAILS",
+    "MOBICLUES_ADMIN_NAME",
+    "MOBICLUES_ADMIN_PASSWORD",
     *(
         f"MOBICLUES_PROVIDER_{role}"
         for role in (
@@ -79,8 +85,15 @@ def _reset_cached_state(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> object:
+    from tests.auth_support import FAKE_AUTH, reset_auth_state
+    from tests.pg_support import SERVICE_KEY
+
     for name in _HOSTED:
         monkeypatch.setenv(name, "")
+    # Sign-in goes to a fake Supabase Auth; images stay in a local folder.
+    monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.test")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", SERVICE_KEY)
+    monkeypatch.setattr(supabase_auth, "transport_factory", lambda url: FAKE_AUTH.transport())
     monkeypatch.setenv("MOBICLUES_BLOB_STORE", "local")
     # No test writes images into server/data/blobs or rows into server/data/mobiclues.db;
     # a test may still point these elsewhere.
@@ -95,6 +108,8 @@ def _reset_cached_state(
     reset_engine()
     reset_blob_stores()
     supabase_rpc.reset_transports()
+    supabase_auth.reset_auth_clients()
+    reset_auth_state()
 
 
 def _route_sqlite_to_data_api(

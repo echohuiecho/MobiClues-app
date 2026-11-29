@@ -90,8 +90,7 @@ export class MockApiClient implements ApiClient {
   private fusedRound: number | null = null;
   private clock = 0;
   private drafts: AdminArtifact[] = [];
-  private people = new Map<string, User>();
-  private passwords = new Map<string, string>();
+  private accounts = new Map<string, { user: User; password: string }>();
 
   constructor() {
     const auth = clone(authFixture);
@@ -112,7 +111,6 @@ export class MockApiClient implements ApiClient {
   /** Makes the seed account an admin. The first device to sign in claims that account. */
   grantAdmin() {
     this.user = { ...this.user, role: 'admin' };
-    if (this.people.size > 0) this.people.set(this.user.device_id, this.user);
   }
 
   async health(): Promise<HealthStatus> {
@@ -127,41 +125,20 @@ export class MockApiClient implements ApiClient {
     return clone(metaFixture) as ServerMeta;
   }
 
-  async authenticate(deviceId: string, displayName: string): Promise<AuthResponse> {
+  /**
+   * Practice mode: any email and password sign in as the demo player. A player made by the mock
+   * admin needs the password they were given, like Supabase Auth.
+   */
+  async login(email: string, password: string): Promise<AuthResponse> {
     await this.pause();
     this.throwScripted();
-    const existing = this.people.get(deviceId);
-    if (existing) {
-      this.user = { ...existing, device_id: deviceId, display_name: displayName };
-    } else if (this.people.size === 0) {
-      this.user = { ...this.user, device_id: deviceId, display_name: displayName };
+    const key = email.trim().toLowerCase();
+    const account = this.accounts.get(key);
+    if (account) {
+      if (account.password !== password) throw problem('UNAUTHORIZED', 401);
+      this.user = account.user;
     } else {
-      this.user = {
-        id: uuid(),
-        device_id: deviceId,
-        display_name: displayName,
-        friend_code: MockApiClient.friendCode(deviceId),
-        role: 'user',
-        consented_at: null,
-        created_at: new Date().toISOString(),
-      };
-    }
-    this.people.set(deviceId, this.user);
-    return { token: this.token, user: clone(this.user) };
-  }
-
-  /** Practice mode: any name signs in. A player made by the mock admin needs their password. */
-  async login(name: string, password: string): Promise<AuthResponse> {
-    await this.pause();
-    this.throwScripted();
-    const folded = MockApiClient.fold(name);
-    const match = this.knownPlayers().find((p) => MockApiClient.fold(p.display_name) === folded);
-    if (match && this.passwords.has(match.id)) {
-      if (this.passwords.get(match.id) !== password) throw problem('UNAUTHORIZED', 401);
-      this.user = match;
-    } else {
-      this.user = { ...this.user, display_name: name.trim() };
-      this.people.set(this.user.device_id, this.user);
+      this.user = { ...this.user, display_name: key.split('@')[0] || 'Player' };
     }
     return { token: this.token, user: clone(this.user) };
   }
@@ -170,25 +147,26 @@ export class MockApiClient implements ApiClient {
     return clone(this.user);
   }
 
-  async createPlayer(name: string, password: string): Promise<User> {
+  async createPlayer(name: string, email: string, password: string): Promise<User> {
     await this.pause();
     this.requireAdmin();
     const cleaned = name.trim();
-    if (!cleaned || !password) throw problem('VALIDATION_ERROR', 422);
-    if (this.knownPlayers().some((p) => MockApiClient.fold(p.display_name) === MockApiClient.fold(cleaned))) {
+    const key = email.trim().toLowerCase();
+    if (!cleaned || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(key) || password.length < 6) {
       throw problem('VALIDATION_ERROR', 422);
     }
+    if (this.accounts.has(key)) throw problem('VALIDATION_ERROR', 422);
+    const id = uuid();
     const created: User = {
-      id: uuid(),
-      device_id: uuid(),
+      id,
+      device_id: id,
       display_name: cleaned,
-      friend_code: MockApiClient.friendCode(uuid()),
+      friend_code: MockApiClient.friendCode(id),
       role: 'user',
       consented_at: null,
       created_at: new Date().toISOString(),
     };
-    this.people.set(created.device_id, created);
-    this.passwords.set(created.id, password);
+    this.accounts.set(key, { user: created, password });
     return clone(created);
   }
 
@@ -196,7 +174,9 @@ export class MockApiClient implements ApiClient {
     await this.pause();
     this.throwScripted();
     this.user = { ...this.user, consented_at: new Date().toISOString() };
-    this.people.set(this.user.device_id, this.user);
+    for (const account of this.accounts.values()) {
+      if (account.user.id === this.user.id) account.user = this.user;
+    }
   }
 
   async activeSession(): Promise<Session | null> {
@@ -573,15 +553,6 @@ export class MockApiClient implements ApiClient {
     return this.markImage(id);
   }
 
-  async generateArtifactImage(id: string, prompt: string | null): Promise<AdminArtifact> {
-    await this.pause();
-    this.requireAdmin();
-    const row = this.findDraft(id);
-    row.has_image = true;
-    if (prompt) row.image_prompt = prompt;
-    return clone(row);
-  }
-
   async publishArtifact(id: string): Promise<AdminArtifact> {
     await this.pause();
     this.requireAdmin();
@@ -605,22 +576,11 @@ export class MockApiClient implements ApiClient {
 
   // Helpers
 
-  private static fold(name: string): string {
-    return name.trim().split(/\s+/).join(' ').toLowerCase();
-  }
-
   private static friendCode(seed: string): string {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
     for (let i = 0; i < 6; i += 1) code += alphabet[seed.charCodeAt(i) % alphabet.length];
     return code;
-  }
-
-  private knownPlayers(): User[] {
-    const seen = new Map<string, User>();
-    for (const person of this.people.values()) seen.set(person.id, person);
-    seen.set(this.user.id, this.user);
-    return [...seen.values()];
   }
 
   private requireAdmin() {

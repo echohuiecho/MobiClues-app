@@ -24,6 +24,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
 from tests.pg_support import ANON_KEY, SERVICE_KEY, FakePostgrest, create_database
 
 
@@ -203,7 +204,7 @@ def test_a_full_turn_runs_over_the_data_api(hosted: str, fake_postgrest: FakePos
 
     seed()  # checks alembic_version through the Data API, then loads the corpus
     client = TestClient(api)
-    signed = client.post("/v1/auth/device", json={"device_id": "device-api", "display_name": "E"})
+    signed = sign_in(client, json={"device_id": "device-api", "display_name": "E"})
     assert signed.status_code == 200, signed.text
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"
     assert client.post("/v1/consent").status_code == 204

@@ -14,7 +14,7 @@ export default function Login() {
   const t = useT();
   const { width } = useWindowDimensions();
   const wide = width >= 700;
-  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
@@ -23,7 +23,7 @@ export default function Login() {
 
   const submit = async () => {
     setSigningIn(true);
-    await env.login(name, password);
+    await env.login(email, password);
     setSigningIn(false);
   };
 
@@ -45,7 +45,15 @@ export default function Login() {
       </View>
       <PixelFrame padding={wide ? 22 : 14}>
         <View style={{ gap: 12 }}>
-          <PixelField title={t('Name')} value={name} onChangeText={setName} testID="login.name" autoComplete="username" textContentType="username" />
+          <PixelField
+            title={t('Email')}
+            value={email}
+            onChangeText={setEmail}
+            testID="login.email"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+          />
           <PixelField
             title={t('Password')}
             value={password}
@@ -59,7 +67,7 @@ export default function Login() {
         </View>
       </PixelFrame>
       {env.lastConnectionError ? <ServerNotice message={env.lastConnectionError} /> : null}
-      {env.effectiveMock ? <Body secondary size="footnote">{t('Practice mode: any name and password signs in to the mock server.')}</Body> : null}
+      {env.effectiveMock ? <Body secondary size="footnote">{t('Practice mode: any email and password signs in to the mock server.')}</Body> : null}
       <RetroButton title={signingIn ? t('Signing in…') : t('Sign in')} onPress={() => void submit()} disabled={signingIn} testID="login.submit" />
       <View style={{ alignItems: 'center' }}>
         <TextButton title={t('Server')} onPress={() => router.push('/server')} testID="login.server" />

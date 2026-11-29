@@ -7,6 +7,7 @@ from scripts.play_session import play
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
 from tests.test_capture import _ready
 
 
@@ -22,6 +23,7 @@ def test_a_three_round_session_finishes_with_a_reveal(tmp_path, monkeypatch) -> 
                 database.delete(other)
         database.commit()
     with TestClient(app) as client:
-        reveal = play(client, answer)
+        token = sign_in(client, json={"device_id": "player", "display_name": "E"}).json()["token"]
+        reveal = play(client, answer, token)
     assert reveal["artifact"]["name"] == answer
     assert reveal["rounds_used"] >= 1

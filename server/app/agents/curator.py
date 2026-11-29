@@ -6,7 +6,6 @@ from app.agents.read import reply_detail
 from app.agents.schemas import ItemDescription
 from app.api.errors import APIError
 from app.providers.base import LLM, ImagePart, LLMResult, TextPart
-from app.providers.mlx_local import UnreadableReply
 
 _PROMPT = Path(__file__).parent / "prompts" / "curator.v1.md"
 _REPAIR = (
@@ -43,7 +42,7 @@ async def describe_image(
             seed=1,
             timeout_s=timeout_s,
         )
-    except (ValidationError, UnreadableReply):
+    except ValidationError:
         repair = parts + [TextPart(text=_REPAIR)]
         try:
             return await llm.generate_json(
@@ -54,7 +53,7 @@ async def describe_image(
                 seed=1,
                 timeout_s=timeout_s,
             )
-        except (ValidationError, UnreadableReply) as exc:
+        except ValidationError as exc:
             raise APIError(
                 502,
                 "AI_UNAVAILABLE",

@@ -5,7 +5,7 @@ from app.config import get_settings
 
 def main() -> None:
     settings = get_settings()
-    names = {name for name in settings.providers.values() if name not in {"mock", "mlx"}}
+    names = {name for name in settings.providers.values() if name != "mock"}
     if not names:
         print("skip: providers are mock or local")
         return

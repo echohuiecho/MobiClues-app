@@ -16,7 +16,7 @@ def providers_ok() -> bool:
         "anthropic": settings.anthropic_api_key,
     }
     for name in settings.providers.values():
-        if name in {"mock", "mlx"}:
+        if name == "mock":
             continue
         if not keys.get(name, ""):
             return False

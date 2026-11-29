@@ -12,11 +12,12 @@ from scripts.seed import seed
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
 from tests.test_capture import _jpeg
 
 
 def _auth(client: TestClient, device: str) -> dict[str, str]:
-    signed = client.post("/v1/auth/device", json={"device_id": device, "display_name": device})
+    signed = sign_in(client, json={"device_id": device, "display_name": device})
     token = signed.json()["token"]
     headers = {"Authorization": f"Bearer {token}"}
     assert client.post("/v1/consent", headers=headers).status_code == 204

@@ -6,7 +6,6 @@ from fastapi.openapi.utils import get_openapi
 
 from app import __version__
 from app.api.admin import router as admin_router
-from app.api.auth import ensure_bootstrap_admin
 from app.api.auth import router as auth_router
 from app.api.contract import router as contract_router
 from app.api.errors import install_error_handlers
@@ -18,6 +17,7 @@ from app.api.schemas import ClientChecks
 from app.api.sessions import router as session_router
 from app.api.trades import router as trade_router
 from app.api.turns import router as turn_router
+from app.core.players import ensure_bootstrap_admin
 from app.observability import RequestIdMiddleware, configure_logging
 
 
@@ -42,14 +42,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     zeroconf = advertise(settings)
     try:
-        from app.providers.mlx_local import warm_local_models
-
-        warm_local_models(settings)
         yield
     finally:
-        from app.providers.mlx_local import release_local_models
-
-        release_local_models()
         if zeroconf is not None:
             zeroconf.close()
 

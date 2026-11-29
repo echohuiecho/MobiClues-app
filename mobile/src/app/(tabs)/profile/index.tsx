@@ -58,6 +58,7 @@ function NewPlayerForm() {
   const app = useApp();
   const t = useT();
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -65,19 +66,28 @@ function NewPlayerForm() {
     <PixelFrame>
       <View style={{ gap: 12 }}>
         <Title size="headline">{t('New player')}</Title>
-        <Caption>{t('Only an admin can add a player. They sign in with this name and password on any phone.')}</Caption>
-        <PixelField title={t('Name')} value={name} onChangeText={setName} testID="admin.player.name" />
-        <PixelField title={t('Password')} value={password} onChangeText={setPassword} secure testID="admin.player.password" />
+        <Caption>{t('Only an admin can add a player. They sign in with this email and password on any phone.')}</Caption>
+        <PixelField title={t('Name')} value={name} onChangeText={setName} testID="admin.player.name" autoCapitalize="words" />
+        <PixelField
+          title={t('Email')}
+          value={email}
+          onChangeText={setEmail}
+          testID="admin.player.email"
+          keyboardType="email-address"
+          autoComplete="off"
+        />
+        <PixelField title={t('Password (at least 6 characters)')} value={password} onChangeText={setPassword} secure testID="admin.player.password" />
         <RetroButton
           title={working ? t('Creating…') : t('Create player')}
           testID="admin.player.create"
-          disabled={working || !name.trim() || !password}
+          disabled={working || !name.trim() || !email.trim() || password.length < 6}
           onPress={async () => {
             setWorking(true);
             try {
-              await app.env.createPlayer(name, password);
+              await app.env.createPlayer(name, email, password);
               setNote(t('Created {{0}}.', { 0: name.trim() }));
               setName('');
+              setEmail('');
               setPassword('');
             } catch (error) {
               setNote(t(describeError(error)));

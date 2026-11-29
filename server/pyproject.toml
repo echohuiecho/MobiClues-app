@@ -1,7 +1,7 @@
 [project]
 name = "mobiclues-server"
 version = "1.0.0"
-description = "MobiClues Mac server and multi-agent pipeline"
+description = "MobiClues server and multi-agent pipeline"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14",
@@ -12,19 +12,13 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.6",
-    "pyjwt>=2.10",
+    "pyjwt[crypto]>=2.10",
     "python-multipart>=0.0.17",
     "pyyaml>=6.0",
     "sqlalchemy>=2.0",
     "structlog>=24.4",
     "uvicorn[standard]>=0.32",
     "zeroconf>=0.136",
-]
-
-[project.optional-dependencies]
-local = [
-    "mflux>=0.15",
-    "mlx-vlm>=0.1",
 ]
 
 [dependency-groups]

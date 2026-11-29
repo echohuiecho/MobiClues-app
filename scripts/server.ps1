@@ -30,9 +30,8 @@ try {
     'setup' {
       if (-not (Test-Path '.env')) {
         Copy-Item '.env.example' '.env'
-        Write-Host 'Created server/.env. Set MOBICLUES_JWT_SECRET, MOBICLUES_ADMIN_NAME and MOBICLUES_ADMIN_PASSWORD before seeding.'
+        Write-Host 'Created server/.env. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and the MOBICLUES_ADMIN_EMAIL/PASSWORD admin before starting.'
       }
-      # MLX (the "local" extra) needs Apple Silicon, so Windows skips it.
       Invoke-Uv @('sync')
       Invoke-Uv @('run', 'alembic', 'upgrade', 'head')
       Invoke-Uv @('run', 'python', '-m', 'scripts.seed')

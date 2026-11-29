@@ -4,6 +4,7 @@ from app.main import app
 from fastapi.testclient import TestClient
 from scripts.seed import seed
 
+from tests.auth_support import sign_in
 from tests.test_capture import _jpeg, _post, _ready
 
 
@@ -63,8 +64,8 @@ def test_discarding_an_item_cancels_open_trades(tmp_path, monkeypatch) -> None: 
     client = TestClient(app)
 
     def _player(device: str) -> dict[str, str]:
-        signed = client.post(
-            "/v1/auth/device",
+        signed = sign_in(
+            client,
             json={"device_id": device, "display_name": device},
         )
         headers = {"Authorization": f"Bearer {signed.json()['token']}"}

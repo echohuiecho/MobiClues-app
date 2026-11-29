@@ -1,5 +1,21 @@
 # Contract changelog
 
+## 1.2.0 — 2026-11-29
+
+**Breaking, by decision (ADR 016):** `POST /v1/admin/artifacts/{artifact_id}/image/generate` and its `ImageGenerate` body are removed. Admins set an artifact's picture by upload (`PUT …/image`) or link (`POST …/image/link`). `image_prompt` stays on artifacts, and the author agent still drafts it, but nothing uses it to draw. Fusion turns still return a generated picture, drawn by the configured image provider. The local `mlx` provider (Qwen and Flux) is gone from the server.
+
+## 1.1.0 — 2026-11-29
+
+Sign-in moves to Supabase Auth. The phone signs in with email and password through supabase-js and sends the Supabase access token as `Authorization: Bearer`. Every authorised route accepts only these tokens. The server's own tokens are no longer valid.
+
+- **Breaking, by decision (ADR 015):** `POST /v1/auth/device` and `POST /v1/auth/login` are deprecated and answer `410` with code `GONE`. Device ("Explorer") accounts are gone.
+- `GET /v1/auth/me` returns the player for the token. The player row is created on first use.
+- `POST /v1/admin/users` now requires `email`, and `password` must be at least 6 characters. It creates a confirmed Supabase Auth account. A taken email is `422`.
+- An account is accepted only if an admin made it: `app_metadata.mobiclues` is `player` or `admin`. A self-registered account gets `401`.
+- New problem code `GONE`.
+
+The wire version stays `1.0.0` for compatible clients; the minor version marks the auth change.
+
 ## 1.0.12 — 2026-11-23
 
 The spec now names each route, documents bearer auth, and lists the `401`, `403`, `404`, `409`, and `422` problem bodies the server already returns. No new paths or fields. The wire version stays `1.0.0`.

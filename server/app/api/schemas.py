@@ -70,7 +70,9 @@ class LoginRequest(BaseModel):
 
 class PlayerCreate(BaseModel):
     display_name: str = Field(min_length=1, max_length=80)
-    password: str = Field(min_length=1, max_length=128)
+    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    # Supabase Auth's default minimum is 6 characters.
+    password: str = Field(min_length=6, max_length=128)
 
 
 class AuthResponse(BaseModel):

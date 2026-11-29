@@ -11,6 +11,8 @@ from scripts.seed import seed
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
+
 TABLES = (Item, ItemScore, Message, Clue, Event, InventorySnapshot)
 
 
@@ -36,8 +38,8 @@ def _client(tmp_path, monkeypatch) -> tuple[TestClient, str]:  # type: ignore[no
     reset_engine()
     seed()
     client = TestClient(app)
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "device-fault", "display_name": "Explorer"},
     )
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"

@@ -14,6 +14,7 @@ from scripts.seed import seed
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
 from tests.test_capture import _ready
 
 
@@ -117,8 +118,8 @@ def test_an_inventory_item_can_be_discussed_without_an_expedition(tmp_path, monk
     reset_engine()
     seed()
     client = TestClient(app)
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "device-desk", "display_name": "Explorer"},
     )
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"

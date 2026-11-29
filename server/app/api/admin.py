@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from app.agents.author import draft_artifact
 from app.agents.schemas import ArtifactDraft
-from app.api.auth import _public_user, new_friend_code, users_named
 from app.api.deps import get_db, require_admin
 from app.api.errors import PROBLEM_RESPONSES, APIError
 from app.api.schemas import Difficulty, PlayerCreate
@@ -19,13 +18,13 @@ from app.core.budget import ensure_budget
 from app.core.ids import uuid7
 from app.core.image_link import fetch_public_image
 from app.core.orchestrator import EmptyFinder
-from app.core.passwords import hash_password
+from app.core.players import provision_player, public_user
+from app.core.supabase_auth import AuthClaims, get_auth
 from app.corpus import folded
 from app.db.models import AICall, Artifact, ItemScore, ScoreCache, User
 from app.db.models import Session as SessionRow
-from app.providers.registry import image_for, llm_for
+from app.providers.registry import llm_for
 from app.safety.faces import FaceFinder, reject_faces
-from app.safety.generated import render_without_faces
 from app.safety.images import open_image, reencode_jpeg
 from app.storage.artifact_images import (
     delete_artifact_image,
@@ -44,24 +43,20 @@ def create_player(
     admin: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
 ) -> PublicUser:
-    """Create a player. Admins only. A duplicate name is rejected."""
+    """Create a player in Supabase Auth (email confirmed) and in MobiClues. Admins only.
+
+    A taken email is rejected. The player then signs in on the phone with that email and password.
+    """
     del admin
-    if users_named(db, body.display_name):
-        raise APIError(422, "VALIDATION_ERROR", "That name is already in use")
-    row = User(
-        id=uuid7(),
-        device_id=uuid7(),
-        display_name=body.display_name.strip()[:80],
-        friend_code=new_friend_code(db),
-        role="user",
-        password_hash=hash_password(body.password),
-        consented_at=None,
-        created_at=datetime.now(UTC),
+    email = body.email.strip().lower()
+    name = body.display_name.strip()[:80]
+    user_id = get_auth().create_user(
+        email=email, password=body.password, display_name=name, role="player"
     )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    return _public_user(row)
+    row = provision_player(
+        db, AuthClaims(user_id=user_id, email=email, display_name=name, app_role="player")
+    )
+    return public_user(row)
 
 
 THEMES = {"food-culture", "street-life", "festivals-and-rituals", "craft-and-trade"}
@@ -119,10 +114,6 @@ class ArtifactPatch(BaseModel):
 
 class ImageLink(BaseModel):
     url: str = Field(min_length=8, max_length=400)
-
-
-class ImageGenerate(BaseModel):
-    prompt: str | None = Field(default=None, max_length=400)
 
 
 def _now() -> datetime:
@@ -529,52 +520,6 @@ async def link_image(
         max_bytes=settings.max_upload_bytes,
         timeout_s=settings.text_timeout_s,
     )
-    _save_image(data, target, _finder(request))
-    return _public(db, _require(db, target))
-
-
-@router.post("/v1/admin/artifacts/{artifact_id}/image/generate", response_model=AdminArtifact)
-async def generate_image(
-    artifact_id: str,
-    body: ImageGenerate,
-    request: Request,
-    user: Annotated[User, Depends(require_admin)],
-    db: Annotated[Session, Depends(get_db)],
-) -> AdminArtifact:
-    """Draw a picture for an artifact and store it. Admins only."""
-    del user
-    settings = get_settings()
-    row = _require(db, artifact_id)
-    target = row.id
-    title = row.name_en
-    prompt = body.prompt or row.image_prompt or title
-    ensure_budget(db, settings)
-    db.rollback()
-    started = time.perf_counter()
-    data = await render_without_faces(
-        image_for(settings),
-        _finder(request),
-        prompt=prompt,
-        title=title,
-        threshold=settings.face_score_threshold,
-        timeout_s=settings.image_timeout_s,
-    )
-    fresh = _require(db, target)
-    fresh.image_prompt = prompt
-    db.add(
-        _call(
-            agent="author",
-            provider=settings.provider("image"),
-            model_id=settings.active_models()["image"],
-            prompt=settings.prompts["author"],
-            temperature=0.0,
-            latency_ms=int((time.perf_counter() - started) * 1000),
-            input_tokens=0,
-            output_tokens=0,
-            est_cost_usd=settings.image_usd,
-        )
-    )
-    db.commit()
     _save_image(data, target, _finder(request))
     return _public(db, _require(db, target))
 

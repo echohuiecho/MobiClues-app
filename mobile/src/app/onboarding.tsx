@@ -44,7 +44,6 @@ export default function Onboarding() {
 
   const finish = (consent: boolean) => {
     env.setConsent(consent);
-    if (env.effectiveMock) void env.authenticate();
     env.finishOnboarding();
     router.replace('/login');
   };

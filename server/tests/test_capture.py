@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from scripts.seed import seed
 
+from tests.auth_support import sign_in
+
 
 def _jpeg() -> bytes:
     buffer = io.BytesIO()
@@ -22,8 +24,8 @@ def _ready(tmp_path, monkeypatch) -> tuple[TestClient, str]:  # type: ignore[no-
     reset_engine()
     seed()
     client = TestClient(app)
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "device-capture", "display_name": "Explorer"},
     )
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"

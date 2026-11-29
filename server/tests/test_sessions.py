@@ -4,6 +4,8 @@ from app.main import app
 from fastapi.testclient import TestClient
 from scripts.seed import seed, upgrade_database
 
+from tests.auth_support import sign_in
+
 
 def _client(tmp_path, monkeypatch) -> TestClient:  # type: ignore[no-untyped-def]
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'sessions.db'}")
@@ -12,8 +14,8 @@ def _client(tmp_path, monkeypatch) -> TestClient:  # type: ignore[no-untyped-def
     upgrade_database()
     seed()
     client = TestClient(app)
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "device-session", "display_name": "Explorer"},
     )
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"
@@ -148,8 +150,8 @@ def test_a_pending_key_is_in_progress(tmp_path, monkeypatch) -> None:  # type: i
 
     client = _client(tmp_path, monkeypatch)
     assert client.post("/v1/consent").status_code == 204
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "device-session", "display_name": "Explorer"},
     )
     user_id = signed.json()["user"]["id"]

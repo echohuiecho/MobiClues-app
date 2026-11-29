@@ -12,6 +12,8 @@ from scripts.seed import upgrade_database
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
+
 
 def _jpeg() -> bytes:
     buffer = io.BytesIO()
@@ -29,7 +31,7 @@ def _use_mock_models(monkeypatch, codes: set[str], blob_dir: Path) -> None:  # t
         }
     )
     monkeypatch.setattr("app.api.admin.get_settings", lambda: forced)
-    monkeypatch.setattr("app.api.auth.get_settings", lambda: forced)
+    monkeypatch.setattr("app.core.players.get_settings", lambda: forced)
     monkeypatch.setattr("app.api.sessions.get_settings", lambda: forced)
 
 
@@ -40,15 +42,15 @@ def _client(tmp_path, monkeypatch, *, admin: bool) -> tuple[TestClient, str]:  #
     reset_engine()
     upgrade_database()
     client = TestClient(app)
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "admin-device", "display_name": "Ada"},
     )
     assert signed.status_code == 200
     code = signed.json()["user"]["friend_code"]
     _use_mock_models(monkeypatch, {code} if admin else set(), tmp_path / "blobs")
-    signed = client.post(
-        "/v1/auth/device",
+    signed = sign_in(
+        client,
         json={"device_id": "admin-device", "display_name": "Ada"},
     )
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"
@@ -63,15 +65,15 @@ def test_a_friend_code_in_the_environment_grants_admin(tmp_path, monkeypatch) ->
     upgrade_database()
     client = TestClient(app)
     body = {"device_id": "role-device", "display_name": "Ada"}
-    first = client.post("/v1/auth/device", json=body)
+    first = sign_in(client, json=body)
     assert first.json()["user"]["role"] == "user"
     monkeypatch.setenv("MOBICLUES_ADMIN_FRIEND_CODES", first.json()["user"]["friend_code"])
     reset_settings()
-    second = client.post("/v1/auth/device", json=body)
+    second = sign_in(client, json=body)
     assert second.json()["user"]["role"] == "admin"
     monkeypatch.setenv("MOBICLUES_ADMIN_FRIEND_CODES", "")
     reset_settings()
-    third = client.post("/v1/auth/device", json=body)
+    third = sign_in(client, json=body)
     assert third.json()["user"]["role"] == "user"
 
 
@@ -91,7 +93,6 @@ def test_a_user_is_refused_every_admin_route(tmp_path, monkeypatch) -> None:  # 
             "/v1/admin/artifacts/harbour-tea-caddy/image/link",
             json={"url": "https://example.com/tin.jpg"},
         ),
-        client.post("/v1/admin/artifacts/harbour-tea-caddy/image/generate", json={}),
         client.post("/v1/admin/artifacts/harbour-tea-caddy/publish"),
         client.delete("/v1/admin/artifacts/harbour-tea-caddy"),
         client.post(

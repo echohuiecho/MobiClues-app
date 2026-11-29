@@ -1,4 +1,4 @@
-import type { TokenStore } from '../auth/tokenStore';
+import type { AuthSession } from '../auth/session';
 import type { ApiClient } from './client';
 import { endpointURL } from './client';
 import type { IdempotencyKey } from './idempotency';
@@ -11,7 +11,6 @@ import type {
   AdminArtifact,
   ArtifactDraftRequest,
   ArtifactPatch,
-  AuthResponse,
   Difficulty,
   GuessResult,
   HealthStatus,
@@ -49,7 +48,8 @@ interface SendOptions {
 
 export interface LiveClientOptions {
   baseURL: string;
-  tokens: TokenStore;
+  /** Supabase Auth: supplies the access token for every authorised call. */
+  session: AuthSession;
   log?: RequestLog;
   retryPolicy?: RetryPolicy;
   fetchImpl?: typeof fetch;
@@ -64,7 +64,8 @@ function unauthorized(): Problem {
 export class LiveApiClient implements ApiClient {
   readonly kind = 'live' as const;
   readonly baseURL: string;
-  private readonly tokens: TokenStore;
+  private readonly auth: AuthSession;
+  private readonly unsubscribe: () => void;
   readonly log: RequestLog;
   private readonly policy: RetryPolicy;
   private readonly fetchImpl: typeof fetch;
@@ -73,7 +74,10 @@ export class LiveApiClient implements ApiClient {
 
   constructor(options: LiveClientOptions) {
     this.baseURL = options.baseURL;
-    this.tokens = options.tokens;
+    this.auth = options.session;
+    this.unsubscribe = this.auth.onChange((token) => {
+      this.cachedToken = token;
+    });
     this.log = options.log ?? new RequestLog();
     this.policy = options.retryPolicy ?? standardRetry;
     this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
@@ -88,28 +92,12 @@ export class LiveApiClient implements ApiClient {
     return this.send('/v1/meta', { method: 'GET', timeoutMs: 5000, authorize: false, retry: false });
   }
 
-  async authenticate(deviceId: string, displayName: string): Promise<AuthResponse> {
-    const body: S['AuthRequest'] = { device_id: deviceId, display_name: displayName };
-    const response = await this.send<AuthResponse>('/v1/auth/device', { method: 'POST', json: body, authorize: false });
-    await this.saveToken(response.token);
-    await this.tokens.saveDisplayName(displayName);
-    return response;
-  }
-
-  async login(name: string, password: string): Promise<AuthResponse> {
-    const body: S['LoginRequest'] = { display_name: name, password };
-    const response = await this.send<AuthResponse>('/v1/auth/login', { method: 'POST', json: body, authorize: false });
-    await this.saveToken(response.token);
-    await this.tokens.saveDisplayName(response.user.display_name);
-    return response;
-  }
-
   currentUser(): Promise<User> {
     return this.send('/v1/auth/me', { method: 'GET' });
   }
 
-  createPlayer(name: string, password: string): Promise<User> {
-    const body: S['PlayerCreate'] = { display_name: name, password };
+  createPlayer(name: string, email: string, password: string): Promise<User> {
+    const body: S['PlayerCreate'] = { display_name: name, email, password };
     return this.send('/v1/admin/users', { method: 'POST', json: body });
   }
 
@@ -146,15 +134,6 @@ export class LiveApiClient implements ApiClient {
       method: 'POST',
       json: body,
       timeoutMs: 60_000,
-    });
-  }
-
-  generateArtifactImage(id: string, prompt: string | null): Promise<AdminArtifact> {
-    const body: S['ImageGenerate'] = { prompt };
-    return this.send(`/v1/admin/artifacts/${encodeURIComponent(id)}/image/generate`, {
-      method: 'POST',
-      json: body,
-      timeoutMs: 180_000,
     });
   }
 
@@ -299,14 +278,14 @@ export class LiveApiClient implements ApiClient {
     return this.cachedToken ? { uri, headers: { Authorization: `Bearer ${this.cachedToken}` } } : { uri };
   }
 
-  /** Loads the stored token so image requests made synchronously can carry it. */
+  /** Loads the current token so image requests made synchronously can carry it. */
   async warmToken(): Promise<void> {
-    this.cachedToken = await this.tokens.token();
+    this.cachedToken = await this.auth.token();
   }
 
-  private async saveToken(token: string): Promise<void> {
-    await this.tokens.saveToken(token);
-    this.cachedToken = token;
+  /** Stops listening for token changes. Call when this client is replaced. */
+  dispose(): void {
+    this.unsubscribe();
   }
 
   private async send<T>(path: string, options: SendOptions): Promise<T> {
@@ -330,7 +309,7 @@ export class LiveApiClient implements ApiClient {
     const timeoutMs = options.timeoutMs ?? 15_000;
     let token: string | null = null;
     if (authorize) {
-      token = await this.tokens.token();
+      token = await this.auth.token();
       if (!token) throw unauthorized();
       this.cachedToken = token;
     }
@@ -377,9 +356,16 @@ export class LiveApiClient implements ApiClient {
 
       if (response.status === 401 && authorize) {
         this.cachedToken = null;
-        await this.tokens.clearToken();
         this.onUnauthorized?.();
-        throw unauthorized();
+        // Keep the server's reason, e.g. "This account is not a MobiClues player".
+        let reason: unknown = null;
+        try {
+          reason = text ? JSON.parse(text) : null;
+        } catch {
+          reason = null;
+        }
+        const problem = Problem.fromBody(reason, 401, requestId);
+        throw problem.code === 'UNAUTHORIZED' ? problem : unauthorized();
       }
       if (response.ok) return text;
 

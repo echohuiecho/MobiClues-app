@@ -1,3 +1,4 @@
+import pytest
 from app.config import load_settings
 
 
@@ -11,12 +12,12 @@ def test_weights_sum_to_one_and_tiers_meet() -> None:
         assert earlier.high < later.low or abs(later.low - (earlier.high + 0.1)) < 1e-9
     assert settings.providers["curator"] == "mock"
     assert settings.active_models() == {"text": "mock-text", "image": "mock-image"}
-    assert settings.jwt_secret
 
 
-def test_production_refuses_a_missing_secret(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+@pytest.mark.sqlite_only
+def test_production_refuses_missing_supabase_settings(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setenv("MOBICLUES_ENV", "production")
-    monkeypatch.delenv("MOBICLUES_JWT_SECRET", raising=False)
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "")
     monkeypatch.setattr("app.config.load_dotenv", lambda *_args, **_kwargs: False)
     try:
         load_settings()

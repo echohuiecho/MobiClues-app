@@ -28,7 +28,7 @@ paths:
                 $ref: '#/components/schemas/ServerMeta'
   /v1/auth/device:
     post:
-      summary: Sign in with a device id and return a bearer token.
+      summary: Retired. Device accounts are gone; players sign in with Supabase Auth.
       operationId: authenticate_v1_auth_device_post
       requestBody:
         content:
@@ -73,9 +73,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: 'Retired: sign in with Supabase Auth on the phone'
+      deprecated: true
   /v1/auth/login:
     post:
-      summary: Sign in with a display name and password and return a bearer token.
+      summary: Retired. Players sign in with email and password through Supabase Auth
+        on the phone.
       operationId: login_v1_auth_login_post
       requestBody:
         content:
@@ -120,9 +124,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: 'Retired: sign in with Supabase Auth on the phone'
+      deprecated: true
   /v1/auth/me:
     get:
-      summary: Return the signed-in user.
+      summary: Return the player for the Supabase access token.
       operationId: current_user_v1_auth_me_get
       responses:
         '200':
@@ -204,7 +211,14 @@ paths:
       - HTTPBearer: []
   /v1/admin/users:
     post:
-      summary: Create a player. Admins only. A duplicate name is rejected.
+      summary: Create a player in Supabase Auth (email confirmed) and in MobiClues.
+        Admins only.
+      description: 'Create a player in Supabase Auth (email confirmed) and in MobiClues.
+        Admins only.
+
+
+        A taken email is rejected. The player then signs in on the phone with that
+        email and password.'
       operationId: create_player_v1_admin_users_post
       requestBody:
         content:
@@ -570,62 +584,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ImageLink'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminArtifact'
-        '401':
-          description: Sign in again
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: Not allowed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
-          description: Problem details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-  /v1/admin/artifacts/{artifact_id}/image/generate:
-    post:
-      summary: Draw a picture for an artifact and store it. Admins only.
-      operationId: generate_image_v1_admin_artifacts__artifact_id__image_generate_post
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: artifact_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Artifact Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ImageGenerate'
       responses:
         '200':
           description: Successful Response
@@ -2600,16 +2558,6 @@ components:
       - session_id
       - scored_at
       title: HistoricalScore
-    ImageGenerate:
-      properties:
-        prompt:
-          anyOf:
-          - type: string
-            maxLength: 400
-          - type: 'null'
-          title: Prompt
-      type: object
-      title: ImageGenerate
     ImageLink:
       properties:
         url:
@@ -2858,14 +2806,21 @@ components:
           maxLength: 80
           minLength: 1
           title: Display Name
+        email:
+          type: string
+          maxLength: 254
+          minLength: 3
+          pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+          title: Email
         password:
           type: string
           maxLength: 128
-          minLength: 1
+          minLength: 6
           title: Password
       type: object
       required:
       - display_name
+      - email
       - password
       title: PlayerCreate
     Problem:

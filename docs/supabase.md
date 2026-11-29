@@ -1,6 +1,29 @@
-# Supabase: database and images
+# Supabase: sign-in, database and images
 
-The hosted server (DigitalOcean App Platform) keeps all game data in one Supabase project: rows in Postgres tables, images in a private Storage bucket. It needs only `SUPABASE_URL` and the service-role key. **No database password is used at run time.** Local development can keep using SQLite: the same SQLAlchemy models drive both.
+The hosted server (DigitalOcean App Platform) keeps all game data in one Supabase project: player accounts in Supabase Auth, rows in Postgres tables, images in a private Storage bucket. It needs only `SUPABASE_URL` and the service-role key. **No database password is used at run time.** Local development can keep using SQLite for the tables: the same SQLAlchemy models drive both.
+
+## Sign-in: Supabase Auth, email + password
+
+```
+phone ──signInWithPassword──▶ Supabase Auth      (supabase-js, public anon key)
+phone ──Bearer access token──▶ MobiClues server  (verifies it with the project's public keys)
+```
+
+- **The phone** (`mobile/src/auth/supabaseSession.ts`) signs in with `supabase-js` and the project's **anon** key. The session is kept in the Keychain/Keystore (SecureStore, split into chunks) and refreshes itself while the app is in front. The anon key is public by design; the service-role key never ships in the app.
+- **The server** (`server/app/core/supabase_auth.py`) verifies each access token locally against `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`. Your project signs with ES256 keys, so no JWT secret is needed. It checks the issuer, audience `authenticated`, and expiry, with 60 s of clock leeway, and caches the keys for 10 minutes. On a player's first request it creates their `public.users` row, keyed by the Supabase user id.
+- **Only MobiClues accounts are accepted.** An account needs `app_metadata.mobiclues` = `player` or `admin`, which only the service-role key can set. Your project currently allows public sign-ups (`disable_signup: false`) and auto-confirms emails, so anyone with the anon key could create an account. They would get `401 This account is not a MobiClues player`. Turning sign-ups off as well is still recommended: **Authentication → Sign In / Providers → Email → Allow new users to sign up: off**. Admin-created accounts keep working, because the Admin API ignores that switch.
+- **Players are created by an admin** in the app (**Profile → New player**: name, email, password of at least 6 characters). The server calls the Auth Admin API, so the account is confirmed and tagged `player`.
+- **The first admin** comes from the server's environment. On start-up, `MOBICLUES_ADMIN_EMAIL` + `MOBICLUES_ADMIN_PASSWORD` (+ optional `MOBICLUES_ADMIN_NAME`) are created in Supabase Auth as an admin if the email doesn't exist yet. An existing account keeps its password and is only promoted. More admins: `MOBICLUES_ADMIN_EMAILS` (emails) or `MOBICLUES_ADMIN_FRIEND_CODES`.
+- **Retired:** device ("Explorer") accounts and the server's own name + password login. `POST /v1/auth/device` and `POST /v1/auth/login` answer `410 GONE`.
+
+The app needs two public values in `mobile/.env` (from **Project Settings → API**):
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon public key>
+```
+
+Mock practice mode needs neither: any email and password signs in to the fixture server.
 
 ```
 supabase/
@@ -77,13 +100,12 @@ Photos, fusion pictures, and admin artifact pictures live in the private bucket 
 
 | Variable | Value |
 |---|---|
-| `MOBICLUES_ENV` | `prod` (a missing JWT secret then stops the server instead of using the dev one) |
-| `MOBICLUES_JWT_SECRET` | a long random string, at least 32 characters |
+| `MOBICLUES_ENV` | `prod` (the server then refuses to start without the Supabase settings) |
 | `DATABASE_URL` | `supabase` |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the dedicated MobiClues project |
 | `OPENAI_API_KEY` | the OpenAI key |
 | `MOBICLUES_PROVIDERS` | `openai` (sets every role; `MOBICLUES_PROVIDER_<ROLE>` changes one) |
-| `MOBICLUES_ADMIN_NAME`, `MOBICLUES_ADMIN_PASSWORD` | the first admin, created on start-up |
+| `MOBICLUES_ADMIN_EMAIL`, `MOBICLUES_ADMIN_PASSWORD`, `MOBICLUES_ADMIN_NAME` | the first admin, created in Supabase Auth on start-up |
 
 Keep the daily spending cap in `server/config/default.toml` (`[budget] daily_usd_cap`) at a level you're happy to pay, and check the OpenAI model ids under `[models]` with `./scripts/server.ps1 verify-models`.
 

@@ -6,8 +6,6 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
-from app.config import get_settings
-from app.core.security import read_user_id
 from app.db.models import User
 from app.db.session import get_engine
 
@@ -26,14 +24,15 @@ def require_user(
     db: Annotated[Session, Depends(get_db)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)] = None,
 ) -> User:
+    """The player for the Supabase Auth access token in the Authorization header."""
+    from app.core.players import provision_player
+    from app.core.supabase_auth import get_auth
+
     token = credentials.credentials.strip() if credentials is not None else ""
     if not token:
         raise APIError(401, "UNAUTHORIZED", "Sign in again")
-    user_id = read_user_id(token, get_settings().jwt_secret)
-    user = db.get(User, user_id)
-    if user is None:
-        raise APIError(401, "UNAUTHORIZED", "Sign in again")
-    return user
+    claims = get_auth().verify(token)
+    return provision_player(db, claims)
 
 
 def require_admin(user: Annotated[User, Depends(require_user)]) -> User:

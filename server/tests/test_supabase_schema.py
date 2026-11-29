@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.engine import Engine
 
+from tests.auth_support import sign_in
 from tests.pg_support import create_database
 
 DIALECT = postgresql.dialect()
@@ -146,9 +147,7 @@ def test_the_server_plays_a_turn_on_postgres(
     seed()  # runs `alembic upgrade head`, which must be a no-op on the migrated database
 
     client = TestClient(api)
-    signed = client.post(
-        "/v1/auth/device", json={"device_id": "device-pg", "display_name": "Explorer"}
-    )
+    signed = sign_in(client, json={"device_id": "device-pg", "display_name": "Explorer"})
     assert signed.status_code == 200
     client.headers["Authorization"] = f"Bearer {signed.json()['token']}"
     assert client.post("/v1/consent").status_code == 204

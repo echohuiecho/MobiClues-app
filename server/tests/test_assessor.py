@@ -26,8 +26,7 @@ _ITEM = ItemDescription(
 )
 
 
-def test_a_local_assessor_scores_once() -> None:
-    assert samples_for("mlx", 3) == 1
+def test_every_provider_uses_the_configured_samples() -> None:
     assert samples_for("mock", 3) == 3
     assert samples_for("gemini", 3) == 3
 

@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 SERVER_ROOT = Path(__file__).resolve().parents[1]
-_DEV_JWT_SECRET = "dev-only-not-for-production-key-32b"
 
 
 class TierBand(BaseModel):
@@ -47,10 +46,9 @@ class Settings(BaseModel):
     blob_store: str = "local"
     supabase_url: str = ""
     supabase_service_role_key: str = ""
+    supabase_jwt_secret: str = ""
     storage_bucket: str = "mobiclues-blobs"
     bonjour: bool
-    token_days: int
-    jwt_secret: str
     gemini_api_key: str = ""
     openai_api_key: str = ""
     anthropic_api_key: str = ""
@@ -82,6 +80,8 @@ class Settings(BaseModel):
     quiz_enabled: bool
     progress_stream: bool
     admin_friend_codes: set[str] = Field(default_factory=set)
+    admin_emails: set[str] = Field(default_factory=set)
+    bootstrap_admin_email: str = ""
     bootstrap_admin_name: str = ""
     bootstrap_admin_password: str = ""
     scoring: ScoringConfig = Field(
@@ -144,12 +144,6 @@ def load_settings(root: Path | None = None) -> Settings:
         scoring_raw = tomllib.load(handle)
     server = raw["server"]
     env = os.environ.get("MOBICLUES_ENV", server["env"])
-    secret = os.environ.get("MOBICLUES_JWT_SECRET", "")
-    if not secret:
-        if env == "dev":
-            secret = _DEV_JWT_SECRET
-        else:
-            raise RuntimeError("MOBICLUES_JWT_SECRET is required when MOBICLUES_ENV is not dev")
     database_url = normalize_database_url(os.environ.get("DATABASE_URL", server["database_url"]))
     if database_url.startswith("sqlite:///./"):
         relative = database_url.removeprefix("sqlite:///./")
@@ -174,6 +168,9 @@ def load_settings(root: Path | None = None) -> Settings:
         raise RuntimeError("MOBICLUES_BLOB_STORE must be local or supabase")
     if blob_store == "supabase" and not (supabase_url and service_key):
         raise RuntimeError("Supabase storage needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
+    if env != "dev" and not (supabase_url and service_key):
+        # Players sign in with Supabase Auth; without it nobody can use a hosted server.
+        raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required outside dev")
     if database_url == "supabase://" and not (supabase_url and service_key):
         raise RuntimeError("DATABASE_URL=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
     return Settings(
@@ -185,10 +182,9 @@ def load_settings(root: Path | None = None) -> Settings:
         blob_store=blob_store,
         supabase_url=supabase_url,
         supabase_service_role_key=service_key,
+        supabase_jwt_secret=os.environ.get("SUPABASE_JWT_SECRET", "").strip(),
         storage_bucket=os.environ.get("MOBICLUES_STORAGE_BUCKET", "mobiclues-blobs").strip(),
         bonjour=bonjour,
-        token_days=int(server["token_days"]),
-        jwt_secret=secret,
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         openai_api_key=os.environ.get("OPENAI_API_KEY", ""),
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
@@ -221,6 +217,8 @@ def load_settings(root: Path | None = None) -> Settings:
         progress_stream=bool(raw["features"]["progress_stream"]),
         scoring=scoring,
         admin_friend_codes=_admin_codes(),
+        admin_emails=_admin_emails(),
+        bootstrap_admin_email=os.environ.get("MOBICLUES_ADMIN_EMAIL", "").strip().lower(),
         bootstrap_admin_name=os.environ.get("MOBICLUES_ADMIN_NAME", "").strip(),
         bootstrap_admin_password=os.environ.get("MOBICLUES_ADMIN_PASSWORD", ""),
     )
@@ -241,6 +239,11 @@ def _providers(configured: dict[str, object]) -> dict[str, str]:
         if single:
             providers[role] = single
     return providers
+
+
+def _admin_emails() -> set[str]:
+    raw = os.environ.get("MOBICLUES_ADMIN_EMAILS", "")
+    return {part.strip().lower() for part in raw.split(",") if part.strip()}
 
 
 def _admin_codes() -> set[str]:

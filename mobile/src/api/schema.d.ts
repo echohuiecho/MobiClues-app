@@ -47,7 +47,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with a device id and return a bearer token. */
+        /**
+         * Retired. Device accounts are gone; players sign in with Supabase Auth.
+         * @deprecated
+         */
         post: operations["authenticate_v1_auth_device_post"];
         delete?: never;
         options?: never;
@@ -64,7 +67,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with a display name and password and return a bearer token. */
+        /**
+         * Retired. Players sign in with email and password through Supabase Auth on the phone.
+         * @deprecated
+         */
         post: operations["login_v1_auth_login_post"];
         delete?: never;
         options?: never;
@@ -79,7 +85,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Return the signed-in user. */
+        /** Return the player for the Supabase access token. */
         get: operations["current_user_v1_auth_me_get"];
         put?: never;
         post?: never;
@@ -115,7 +121,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a player. Admins only. A duplicate name is rejected. */
+        /**
+         * Create a player in Supabase Auth (email confirmed) and in MobiClues. Admins only.
+         * @description Create a player in Supabase Auth (email confirmed) and in MobiClues. Admins only.
+         *
+         *     A taken email is rejected. The player then signs in on the phone with that email and password.
+         */
         post: operations["create_player_v1_admin_users_post"];
         delete?: never;
         options?: never;
@@ -188,23 +199,6 @@ export interface paths {
         put?: never;
         /** Attach a picture from a public HTTPS link. Admins only. */
         post: operations["link_image_v1_admin_artifacts__artifact_id__image_link_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/artifacts/{artifact_id}/image/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Draw a picture for an artifact and store it. Admins only. */
-        post: operations["generate_image_v1_admin_artifacts__artifact_id__image_generate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -856,11 +850,6 @@ export interface components {
             /** Scored At */
             scored_at: string;
         };
-        /** ImageGenerate */
-        ImageGenerate: {
-            /** Prompt */
-            prompt?: string | null;
-        };
         /** ImageLink */
         ImageLink: {
             /** Url */
@@ -967,6 +956,8 @@ export interface components {
         PlayerCreate: {
             /** Display Name */
             display_name: string;
+            /** Email */
+            email: string;
             /** Password */
             password: string;
         };
@@ -1318,6 +1309,13 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Retired: sign in with Supabase Auth on the phone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Problem details */
             422: {
                 headers: {
@@ -1386,6 +1384,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Problem"];
                 };
+            };
+            /** @description Retired: sign in with Supabase Auth on the phone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Problem details */
             422: {
@@ -2015,77 +2020,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ImageLink"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminArtifact"];
-                };
-            };
-            /** @description Sign in again */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not allowed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem details */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    generate_image_v1_admin_artifacts__artifact_id__image_generate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                artifact_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImageGenerate"];
             };
         };
         responses: {

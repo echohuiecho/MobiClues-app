@@ -6,7 +6,7 @@ import { sortedChecks } from '../api/multipart';
 import { Problem } from '../api/problem';
 import { immediateRetry, TransportError } from '../api/retry';
 import type { SanitizedPhoto } from '../api/types';
-import { MemoryTokenStore } from '../auth/tokenStore';
+import { MemorySession } from '../auth/session';
 import { MemoryStateFile, Outbox } from '../storage/outbox';
 
 // Ports NetworkingTests.swift.
@@ -48,9 +48,11 @@ describe('mock server', () => {
   it('lets an admin create a player who can sign in elsewhere', async () => {
     const mock = new MockApiClient();
     mock.grantAdmin();
-    await mock.createPlayer('Ada Lovelace', 'pw-1');
-    await expect(mock.login('ada  lovelace', 'wrong')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
-    const auth = await mock.login('Ada Lovelace', 'pw-1');
+    await mock.createPlayer('Ada Lovelace', 'Ada@Example.com', 'harbour-key');
+    await expect(mock.createPlayer('Ada again', 'ada@example.com', 'harbour-key')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    await expect(mock.createPlayer('Short', 'short@example.com', 'pw')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    await expect(mock.login('ada@example.com', 'wrong')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    const auth = await mock.login(' ADA@example.com ', 'harbour-key');
     expect(auth.user.display_name).toBe('Ada Lovelace');
     expect(auth.user.role).toBe('user');
   });
@@ -166,7 +168,7 @@ describe('live client', () => {
     });
     const client = new LiveApiClient({
       baseURL: 'http://mac:8000',
-      tokens: new MemoryTokenStore('device', 'tok'),
+      session: new MemorySession('tok'),
       retryPolicy: immediateRetry,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
@@ -189,7 +191,7 @@ describe('live client', () => {
     });
     const client = new LiveApiClient({
       baseURL: 'http://nowhere:8000',
-      tokens: new MemoryTokenStore(),
+      session: new MemorySession(),
       retryPolicy: immediateRetry,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
@@ -197,25 +199,25 @@ describe('live client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('clears the token and signals sign-in on 401', async () => {
-    const tokens = new MemoryTokenStore('device', 'old');
+  it('signals sign-in on 401 and keeps the server reason', async () => {
+    const session = new MemorySession('old');
     const onUnauthorized = jest.fn();
     const client = new LiveApiClient({
       baseURL: 'http://mac:8000',
-      tokens,
+      session,
       retryPolicy: immediateRetry,
       onUnauthorized,
-      fetchImpl: (async () => response(401, { type: 't', title: 'no', status: 401, code: 'UNAUTHORIZED', retryable: false })) as unknown as typeof fetch,
+      fetchImpl: (async () =>
+        response(401, { type: 't', title: 'This account is not a MobiClues player', status: 401, code: 'UNAUTHORIZED', retryable: false })) as unknown as typeof fetch,
     });
-    await expect(client.currentUser()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
-    expect(await tokens.token()).toBeNull();
+    await expect(client.currentUser()).rejects.toMatchObject({ code: 'UNAUTHORIZED', title: 'This account is not a MobiClues player' });
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
   it('treats a missing active session as none', async () => {
     const client = new LiveApiClient({
       baseURL: 'http://mac:8000',
-      tokens: new MemoryTokenStore('d', 't'),
+      session: new MemorySession('t'),
       retryPolicy: immediateRetry,
       fetchImpl: (async () => response(404, { type: 't', title: 'none', status: 404, code: 'VALIDATION_ERROR', retryable: false })) as unknown as typeof fetch,
     });

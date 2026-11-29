@@ -13,7 +13,7 @@ def missing_ids(wanted: list[str], listed: set[str]) -> list[str]:
 
 def verify(settings: Settings | None = None) -> str:
     current = settings or get_settings()
-    names = {name for name in current.providers.values() if name not in {"mock", "mlx"}}
+    names = {name for name in current.providers.values() if name != "mock"}
     if not names:
         return "skip: the configured providers do not publish a model list"
     notes: list[str] = []

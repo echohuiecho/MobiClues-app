@@ -3,7 +3,6 @@ import type {
   AdminArtifact,
   ArtifactDraftRequest,
   ArtifactPatch,
-  AuthResponse,
   Difficulty,
   GuessResult,
   HealthStatus,
@@ -29,10 +28,8 @@ export interface ApiClient {
   readonly kind: 'live' | 'mock';
   health(): Promise<HealthStatus>;
   meta(): Promise<ServerMeta>;
-  authenticate(deviceId: string, displayName: string): Promise<AuthResponse>;
-  login(name: string, password: string): Promise<AuthResponse>;
   currentUser(): Promise<User>;
-  createPlayer(name: string, password: string): Promise<User>;
+  createPlayer(name: string, email: string, password: string): Promise<User>;
   recordConsent(): Promise<void>;
   startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey): Promise<Session>;
   activeSession(): Promise<Session | null>;
@@ -59,7 +56,6 @@ export interface ApiClient {
   updateArtifact(id: string, patch: ArtifactPatch): Promise<AdminArtifact>;
   uploadArtifactImage(id: string, jpegUri: string): Promise<AdminArtifact>;
   linkArtifactImage(id: string, url: string): Promise<AdminArtifact>;
-  generateArtifactImage(id: string, prompt: string | null): Promise<AdminArtifact>;
   publishArtifact(id: string): Promise<AdminArtifact>;
   deleteArtifact(id: string): Promise<void>;
   /** A source `expo-image` can render, with auth headers when the server needs them. */

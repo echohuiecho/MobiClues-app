@@ -30,9 +30,8 @@ def prompt_text() -> str:
 
 
 def samples_for(provider: str, configured: int) -> int:
-    """One local sample. The configured count stays for cloud and mock scoring."""
-    if provider == "mlx":
-        return 1
+    """The configured sample count, for every provider."""
+    del provider
     return configured
 
 

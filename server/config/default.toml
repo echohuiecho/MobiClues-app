@@ -5,7 +5,6 @@ port = 8000
 database_url = "sqlite:///./data/mobiclues.db"
 blob_dir = "./data/blobs"
 bonjour = false
-token_days = 30
 
 [session]
 max_rounds = 5
@@ -19,22 +18,20 @@ max_megapixels = 12
 jpeg_quality = 85
 
 [providers]
-curator = "mlx"
-alchemist = "mlx"
-image = "mlx"
-assessor = "mlx"
-tutor = "mlx"
-referee = "mlx"
-merchant = "mlx"
-author = "mlx"
+curator = "mock"
+alchemist = "mock"
+image = "mock"
+assessor = "mock"
+tutor = "mock"
+referee = "mock"
+merchant = "mock"
+author = "mock"
 
 [models]
 gemini_text = "gemini-3.5-flash"
 gemini_image = "gemini-3.1-flash-image"
 openai_text = "gpt-4.1"
-openai_image = "gpt-image-1"
-mlx_text = "mlx-community/Qwen3-VL-4B-Instruct-4bit"
-mlx_image = "flux2-klein-4b"
+openai_image = "gpt-image-2"
 
 [prompts]
 curator = "v1"
