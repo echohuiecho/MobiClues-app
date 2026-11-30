@@ -4,8 +4,8 @@ The release has two steps. First deploy the FastAPI server from GitHub to Digita
 
 ## 1. Prepare the backing services
 
-- **Supabase.** Apply any pending files in [supabase/migrations](../../supabase/migrations/) to the intended project using its existing migration workflow. The current server expects revision `011`, the `mobiclues_sql` RPC and the private `mobiclues-blobs` bucket. At startup it compares the database revision with the Alembic head shipped in the release. [Supabase setup and migrations](../../docs/supabase.md#apply-the-migrations)
-- **Qdrant Cloud.** Use the cluster that holds the published History corpus. The API needs the cluster’s HTTPS endpoint and a database API key with collection read/write access for search and publication. When moving to a fresh environment, publish the corpus after the first deployment as described below. [History corpus setup](../../docs/supabase.md#publish-the-history-corpus)
+- **Supabase.** Apply any pending files in [supabase/migrations](../supabase/migrations/) to the intended project using its existing migration workflow. The current server expects revision `011`, the `mobiclues_sql` RPC and the private `mobiclues-blobs` bucket. At startup it compares the database revision with the Alembic head shipped in the release. [Supabase setup and migrations](supabase.md#apply-the-migrations)
+- **Qdrant Cloud.** Use the cluster that holds the published History corpus. The API needs the cluster’s HTTPS endpoint and a database API key with collection read/write access for search and publication. When moving to a fresh environment, publish the corpus after the first deployment as described below. [History corpus setup](supabase.md#publish-the-history-corpus)
 
 ## 2. Configure the web service
 
@@ -20,7 +20,7 @@ In DigitalOcean, choose **Create → App Platform**, connect the repository and 
 | HTTP port | `8080` |
 | Readiness check | HTTP `GET /healthz` on the service port. A 10-second timeout allows for the Supabase round trip. |
 
-**Build command** — leave the custom Build Command field blank. With `server` as the source directory, the Python buildpack installs the dependencies from `uv.lock`. The [shared contracts](../contracts/) ship with the service, including the privacy patterns used during capture. [DigitalOcean Python buildpack](https://docs.digitalocean.com/products/app-platform/reference/buildpacks/python/) · [Build and run commands](https://docs.digitalocean.com/products/app-platform/how-to/build-run-commands/)
+**Build command** — leave the custom Build Command field blank. With `server` as the source directory, the Python buildpack installs the dependencies from `uv.lock`. The [shared contracts](../server/contracts/) ship with the service, including the privacy patterns used during capture. [DigitalOcean Python buildpack](https://docs.digitalocean.com/products/app-platform/reference/buildpacks/python/) · [Build and run commands](https://docs.digitalocean.com/products/app-platform/how-to/build-run-commands/)
 
 **Run command** — start Uvicorn from the component root.
 
@@ -32,7 +32,7 @@ App Platform sets `PORT` from the configured HTTP port. Uvicorn listens internal
 
 ## 3. Set runtime environment variables
 
-In the web service’s **Environment Variables**, select **Run Time** and enable **Encrypt** for the rows marked secret. The values below configure the repository’s OpenAI deployment. [Server environment template](../.env.example) · [DigitalOcean environment settings](https://docs.digitalocean.com/products/app-platform/how-to/manage-services/)
+In the web service’s **Environment Variables**, select **Run Time** and enable **Encrypt** for the rows marked secret. The values below configure the repository’s OpenAI deployment. [Server environment template](../server/.env.example) · [DigitalOcean environment settings](https://docs.digitalocean.com/products/app-platform/how-to/manage-services/)
 
 | Variable | Value | Secret |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ In the web service’s **Environment Variables**, select **Run Time** and enable
 | `MOBICLUES_BLOB_STORE` | `supabase` | |
 | `MOBICLUES_STORAGE_BUCKET` | `mobiclues-blobs` | |
 | `MOBICLUES_PROVIDERS` | `openai` | |
-| `OPENAI_API_KEY` | Key with access to the text and image models in [default.toml](../config/default.toml) | Yes |
+| `OPENAI_API_KEY` | Key with access to the text and image models in [default.toml](../server/config/default.toml) | Yes |
 | `QDRANT_URL` | HTTPS cluster endpoint from Qdrant Cloud | |
 | `QDRANT_API_KEY` | Qdrant database API key | Yes |
 
@@ -60,15 +60,15 @@ For a new project that needs its first admin, also set `MOBICLUES_ADMIN_EMAIL` a
    curl --fail-with-body "$API_URL/v1/meta"
    ```
 
-   Expect HTTP 200 with `{"status":"ok","database":"ok","providers":"ok"}` from the first request. The second returns the API version and active model configuration. The health handler checks database connectivity and provider key presence. Verify Qdrant separately through a History retrieval turn. [Health and metadata handlers](../app/api/meta.py)
+   Expect HTTP 200 with `{"status":"ok","database":"ok","providers":"ok"}` from the first request. The second returns the API version and active model configuration. The health handler checks database connectivity and provider key presence. Verify Qdrant separately through a History retrieval turn. [Health and metadata handlers](../server/app/api/meta.py)
 
-3. **For a new backing environment**, open the web service’s **Console** at the component root and run `python -m scripts.publish_history`. The importer publishes the three History targets to Supabase and Qdrant. An existing Supabase/Qdrant pair with these revisions already published can proceed directly to the app check. The first embedding operation on a fresh instance needs outbound access for the configured FastEmbed weights and sufficient memory to load them. [Corpus publication workflow](../../docs/supabase.md#publish-the-history-corpus)
+3. **For a new backing environment**, open the web service’s **Console** at the component root and run `python -m scripts.publish_history`. The importer publishes the three History targets to Supabase and Qdrant. An existing Supabase/Qdrant pair with these revisions already published can proceed directly to the app check. The first embedding operation on a fresh instance needs outbound access for the configured FastEmbed weights and sufficient memory to load them. [Corpus publication workflow](supabase.md#publish-the-history-corpus)
 
 If deployment reports a schema mismatch, compare the revisions printed in the runtime log and apply the pending Supabase migration before redeploying. If readiness returns 503, inspect the `database` and `providers` fields to identify which dependency to check. If History is missing after a successful health check, confirm that the corpus was published against the Supabase project and Qdrant cluster configured on this service.
 
 ## 5. Build iOS and Android with the deployed URL
 
-1. In `mobile/.env`, set the public values below. Use the exact HTTPS origin from DigitalOcean Overview, with no `/v1` suffix or internal port. Use the same Supabase project as the API. Keep forced mock mode disabled. The Supabase service-role key, OpenAI key and Qdrant key belong exclusively on the server. [Mobile environment template](../../mobile/.env.example)
+1. In `mobile/.env`, set the public values below. Use the exact HTTPS origin from DigitalOcean Overview, with no `/v1` suffix or internal port. Use the same Supabase project as the API. Keep forced mock mode disabled. The Supabase service-role key, OpenAI key and Qdrant key belong exclusively on the server. [Mobile environment template](../mobile/.env.example)
 
    ```dotenv
    EXPO_PUBLIC_API_URL=https://<your-app>.ondigitalocean.app
@@ -93,4 +93,4 @@ If deployment reports a schema mismatch, compare the revisions printed in the ru
    npx eas-cli@latest build --platform all --profile production
    ```
 
-5. **Release acceptance.** On a fresh install of each signed build, complete onboarding and consent, sign in with a provisioned player account, and start a History session. The app reads the bundled URL and connects automatically. Entering a server address, switching to live mode or tapping **Test connection** during this flow is a release issue for the operator to investigate. For upgrade testing, also check a device that previously used a development server. The current app retains saved connection preferences across upgrades, and its sign-in screen still exposes an optional **Server** link. [Connection defaults](../../mobile/src/storage/prefs.ts) · [App startup](../../mobile/src/state/app.tsx) · [Sign-in screen](../../mobile/src/app/login.tsx)
+5. **Release acceptance.** On a fresh install of each signed build, complete onboarding and consent, sign in with a provisioned player account, and start a History session. The app reads the bundled URL and connects automatically. Entering a server address, switching to live mode or tapping **Test connection** during this flow is a release issue for the operator to investigate. For upgrade testing, also check a device that previously used a development server. The current app retains saved connection preferences across upgrades, and its sign-in screen still exposes an optional **Server** link. [Connection defaults](../mobile/src/storage/prefs.ts) · [App startup](../mobile/src/state/app.tsx) · [Sign-in screen](../mobile/src/app/login.tsx)
