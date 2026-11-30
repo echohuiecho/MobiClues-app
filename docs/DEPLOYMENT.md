@@ -77,7 +77,7 @@ If deployment reports a schema mismatch, compare the revisions printed in the ru
    EXPO_PUBLIC_FORCE_MOCK=0
    ```
 
-2. **One-time EAS setup.** From `mobile/`, sign in to the release team's Expo account and configure both platforms. This checkout does not ship an `eas.json`. The setup creates it. Since this app uses a dynamic Expo config, follow any CLI instruction to add the linked Expo project ID to the app config. Keep that project configuration in GitHub. Use the team's Apple and Android signing credentials for the production profile. [Expo build setup](https://docs.expo.dev/build/setup/) · [Expo monorepo instructions](https://docs.expo.dev/build-reference/build-with-monorepos/)
+2. **One-time EAS setup.** From `mobile/`, sign in to the release team's Expo account and configure both platforms. The setup creates or updates `mobile/eas.json`. Once the CLI reports that the project is ready to build, continue to step 3. Since this app uses a dynamic Expo config, follow any CLI instruction to add the linked Expo project ID to the app config. Keep that project configuration in GitHub. Use the team's Apple and Android signing credentials for the production profile. [Expo build setup](https://docs.expo.dev/build/setup/) · [Expo monorepo instructions](https://docs.expo.dev/build-reference/build-with-monorepos/)
 
    ```sh
    cd mobile
@@ -85,12 +85,20 @@ If deployment reports a schema mismatch, compare the revisions printed in the ru
    npx eas-cli@latest build:configure --platform all
    ```
 
+   **Windows login recovery.** If `login` stops with `Cannot find module './internal/re'` under npm’s `_npx` directory, use the following PowerShell commands from `mobile/`. They select a separate cache for this terminal and use the EAS CLI version verified to load the login command. Complete the Expo sign-in prompt, then continue with platform configuration in the same terminal.
+
+   ```powershell
+   $env:npm_config_cache = Join-Path $env:LOCALAPPDATA 'npm-cache-mobiclueseas'
+   npx.cmd --yes eas-cli@27.11.0 login
+   npx.cmd --yes eas-cli@27.11.0 build:configure --platform all
+   ```
+
 3. **Configure the cloud builder.** In the Expo project dashboard, open **Project settings → Environment variables** and set the same public values in the **production** environment. The local `.env` is Git-ignored. Set `build.production.environment` to `production` and `build.production.distribution` to `store` in `mobile/eas.json`. Expo embeds the values in the app bundle during the build. Changing the local file later has no effect on an installed binary. [Expo build environments](https://docs.expo.dev/eas/environment-variables/usage/) · [Expo public variables](https://docs.expo.dev/guides/environment-variables/)
 
 4. **Build both releases** from `mobile/`. Distribute the signed iOS build through TestFlight or the App Store and the Android App Bundle through a Google Play testing or production track. [Expo store builds](https://docs.expo.dev/deploy/build-project/)
 
    ```sh
-   npx eas-cli@latest build --platform all --profile production
+   npx --yes eas-cli@27.11.0 build --platform all --profile production
    ```
 
 5. **Release acceptance.** On a fresh install of each signed build, complete onboarding and consent, sign in with a provisioned player account, and start a History session. The app reads the bundled URL and connects automatically. Entering a server address, switching to live mode or tapping **Test connection** during this flow is a release issue for the operator to investigate. For upgrade testing, also check a device that previously used a development server. The current app retains saved connection preferences across upgrades, and its sign-in screen still exposes an optional **Server** link. [Connection defaults](../mobile/src/storage/prefs.ts) · [App startup](../mobile/src/state/app.tsx) · [Sign-in screen](../mobile/src/app/login.tsx)

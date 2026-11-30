@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.mobiclues.client"
+      "bundleIdentifier": "app.mobiclues.client",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.mobiclues.client",
@@ -31,7 +34,9 @@
           "backgroundColor": "#F6EBD9",
           "image": "./assets/images/AppMark.png",
           "imageWidth": 160,
-          "dark": { "backgroundColor": "#2A2320" }
+          "dark": {
+            "backgroundColor": "#2A2320"
+          }
         }
       ],
       [
@@ -51,11 +56,28 @@
       "expo-audio",
       "expo-localization",
       "expo-sharing",
-      ["expo-font", { "fonts": ["./assets/fonts/PixelifySans.ttf"] }]
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/PixelifySans.ttf"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,
       "reactCompiler": false
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "cc3d0f34-a28f-478b-8e3c-f33a4c411708"
+      }
     }
   }
 }
