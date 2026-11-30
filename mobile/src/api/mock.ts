@@ -11,6 +11,7 @@ import { Problem } from './problem';
 import type {
   TutoringOptions,
   AdminArtifact,
+  ImageMatch,
   AgentName,
   ArtifactDraftRequest,
   ArtifactPatch,
@@ -532,6 +533,18 @@ export class MockApiClient implements ApiClient {
     return this.store(key, fingerprint, updated);
   }
 
+  async learningTracks(): Promise<string[]> {
+    return [learningFixture.theme];
+  }
+
+  async searchCorpusImages(track: string, query: string): Promise<ImageMatch[]> {
+    this.requireAdmin();
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return this.drafts.filter(row => row.theme === track && row.status === 'published' && row.has_image &&
+      words.some(word => (row.summary + ' ' + row.name_en).toLowerCase().includes(word)))
+      .map(row => ({ artifact_id: row.id, name: row.name_en, image_url: '/v1/artifacts/' + row.id + '/image' }));
+  }
+
   async adminArtifacts(): Promise<AdminArtifact[]> {
     await this.pause();
     this.requireAdmin();
@@ -548,6 +561,7 @@ export class MockApiClient implements ApiClient {
     await this.pause();
     this.requireAdmin();
     const created: AdminArtifact = {
+      reading_text: '',
       id: `draft-${this.drafts.length + 1}`,
       name_en: 'Draft artifact',
       name_zh_hant: '草稿',

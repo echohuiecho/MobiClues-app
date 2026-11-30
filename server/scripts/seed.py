@@ -25,7 +25,7 @@ def upgrade_database() -> None:
         )
 
 
-def write_artifact(session: Session, artifact: CorpusArtifact) -> None:
+def write_artifact(session: Session, artifact: CorpusArtifact) -> Artifact:
     profile = artifact.profile | {
         "calibration": [item.model_dump() for item in artifact.calibration],
         "probe_hints": artifact.probe_hints,
@@ -48,6 +48,7 @@ def write_artifact(session: Session, artifact: CorpusArtifact) -> None:
     row.sources = [source.model_dump() for source in artifact.sources]
     row.corpus_version = "2"
     row.status = "published"
+    return row
 
 
 def seed() -> int:

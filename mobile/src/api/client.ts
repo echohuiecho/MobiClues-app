@@ -2,6 +2,7 @@ import type { IdempotencyKey } from './idempotency';
 import type {
   TutoringOptions,
   AdminArtifact,
+  ImageMatch,
   ArtifactDraftRequest,
   ArtifactPatch,
   Difficulty,
@@ -52,6 +53,8 @@ export interface ApiClient {
   tradableItems(friendCode: string): Promise<TradableItem[]>;
   offerTrade(offer: TradeOffer, key: IdempotencyKey): Promise<Trade>;
   respond(tradeId: string, action: TradeAction, key: IdempotencyKey): Promise<Trade>;
+  learningTracks(): Promise<string[]>;
+  searchCorpusImages(track: string, query: string): Promise<ImageMatch[]>;
   adminArtifacts(): Promise<AdminArtifact[]>;
   adminArtifact(id: string): Promise<AdminArtifact>;
   createArtifact(request: ArtifactDraftRequest): Promise<AdminArtifact>;

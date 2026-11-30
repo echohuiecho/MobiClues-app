@@ -81,3 +81,13 @@ min_px = 20
 [features]
 quiz = false
 progress_stream = false
+
+[vectors]
+collection = "mobiclues_history_v1"
+text_model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+text_dimensions = 384
+vision_model = "Qdrant/clip-ViT-B-32-vision"
+visual_query_model = "Qdrant/clip-ViT-B-32-text"
+visual_dimensions = 512
+timeout_s = 30
+limit = 3

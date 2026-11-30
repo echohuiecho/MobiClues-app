@@ -265,6 +265,58 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - HTTPBearer: []
+  /v1/admin/corpus/images/search:
+    post:
+      summary: Preview matching published reveal images for an educator's description.
+      operationId: search_images_v1_admin_corpus_images_search_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageSearch'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ImageMatch'
+                type: array
+                title: Response Search Images V1 Admin Corpus Images Search Post
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
   /v1/admin/artifacts:
     get:
       summary: List every artifact draft and published card. Admins only.
@@ -671,6 +723,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/learning/tracks:
+    get:
+      summary: Return the tracks with a searchable corpus, without exposing their
+        targets.
+      operationId: learning_tracks_v1_learning_tracks_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
+                title: Response Learning Tracks V1 Learning Tracks Get
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
   /v1/sessions:
     post:
       summary: Start an expedition and return the first clue, without the artifact
@@ -825,6 +924,8 @@ paths:
     get:
       summary: Return the published picture for an artifact.
       operationId: artifact_image_v1_artifacts__id__image_get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: id
         in: path
@@ -2141,6 +2242,15 @@ components:
   schemas:
     AdminArtifact:
       properties:
+        reading_text:
+          type: string
+          title: Reading Text
+          default: ''
+        indexed_revision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Indexed Revision
         id:
           type: string
           title: Id
@@ -2292,6 +2402,12 @@ components:
       title: ArtifactCreate
     ArtifactPatch:
       properties:
+        reading_text:
+          anyOf:
+          - type: string
+            maxLength: 40000
+          - type: 'null'
+          title: Reading Text
         name_en:
           anyOf:
           - type: string
@@ -2714,6 +2830,40 @@ components:
       required:
       - url
       title: ImageLink
+    ImageMatch:
+      properties:
+        artifact_id:
+          type: string
+          title: Artifact Id
+        name:
+          type: string
+          title: Name
+        image_url:
+          type: string
+          title: Image Url
+      type: object
+      required:
+      - artifact_id
+      - name
+      - image_url
+      title: ImageMatch
+    ImageSearch:
+      properties:
+        track:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Track
+        query:
+          type: string
+          maxLength: 400
+          minLength: 1
+          title: Query
+      type: object
+      required:
+      - track
+      - query
+      title: ImageSearch
     Item:
       properties:
         id:

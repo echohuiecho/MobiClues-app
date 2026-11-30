@@ -61,6 +61,32 @@ class Artifact(Base):
     image_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class CorpusRevision(Base):
+    """Immutable citable passages, scoring profile and image reference."""
+
+    __tablename__ = "corpus_revisions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    artifact_id: Mapped[str] = mapped_column(ForeignKey("artifacts.id"))
+    track: Mapped[str] = mapped_column(String(40))
+    document: Mapped[dict[str, Any]] = mapped_column(JSON)
+    embeddings: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class CorpusPublication(Base):
+    __tablename__ = "corpus_publications"
+    artifact_id: Mapped[str] = mapped_column(ForeignKey("artifacts.id"), primary_key=True)
+    revision_id: Mapped[str] = mapped_column(ForeignKey("corpus_revisions.id"))
+
+    __mapper_args__ = {"version_id_col": revision_id, "version_id_generator": False}
+
+
+class SessionCorpus(Base):
+    __tablename__ = "session_corpora"
+    session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"), primary_key=True)
+    target_revision: Mapped[str] = mapped_column(ForeignKey("corpus_revisions.id"))
+    track_revisions: Mapped[list[str]] = mapped_column(JSON)
+
+
 class Participant(Base):
     """Private mapping created when a verified account enters the learning workflow."""
 

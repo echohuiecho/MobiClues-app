@@ -14,6 +14,8 @@ from app.storage.store import reset_blob_stores
 # Hosted settings that must never reach a test run, even when server/.env sets them.
 # An empty value wins over .env, because the server loads .env without overriding the environment.
 _HOSTED = (
+    "QDRANT_URL",
+    "QDRANT_API_KEY",
     "SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
     "SUPABASE_JWT_SECRET",

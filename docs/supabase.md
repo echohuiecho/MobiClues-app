@@ -34,7 +34,8 @@ supabase/
     ├── 20261129000200_data_api_sql.sql        service-role Data API function
     ├── 20261130000100_learning_sessions.sql   workflow version, participants, and round snapshots
     ├── 20261130000200_session_discovery.sql   discovery evidence and final selection
-    └── 20261130000300_tutoring_memory.sql     tutoring actions, assessments, decisions and event order
+    ├── 20261130000300_tutoring_memory.sql     tutoring actions, assessments, decisions and event order
+    └── 20261130000400_curated_retrieval.sql  immutable publications and session corpus references
 ```
 
 Use a project of its own for MobiClues. The migration creates `public.users`, `public.sessions`, `public.items`, `public.messages`, `public.events` and 11 more tables, which would collide with another app's tables.
@@ -59,9 +60,22 @@ Values never enter the SQL text. SQLAlchemy renders `$3::INTEGER`. The driver tu
 
 **Database access.** Only `service_role` can execute `public.mobiclues_sql`. Keep the key in the server environment. All application tables use row level security, with access restricted to the service role. The database tests verify these grants.
 
+## Publish the History corpus
+
+Apply revision 011 to Supabase. Configure `QDRANT_URL` with the HTTPS cluster endpoint and `QDRANT_API_KEY` with collection read/write access on the server. The mobile app uses its existing FastAPI connection. On the server, run:
+
+```sh
+uv sync
+uv run python -m scripts.publish_history
+```
+
+The importer reads the three supplied Markdown files and PNGs, generates JPEGs for the private Storage bucket, and publishes the passages and reveal images. Repeating the command reuses existing revisions. The first run downloads the configured FastEmbed ONNX weights. Give the application process access to the model cache across restarts. The server computes multilingual passage embeddings and CLIP visual embeddings on CPU. Only vectors and opaque track/revision identifiers go to Qdrant. Supabase stores the source text, book credit, scoring profile, and session pins. The book chapter accompanies each retrieved excerpt. The example scoring anchors supplied with the seed are qualitative.
+
+In Profile → educator artifacts, create a draft, select History, enter the source citation, add the reading and reveal image, then publish. Edited readings become available to new sessions after a successful publication. The educator image search accepts a description and previews matching published images. In Play, the track picker lists the published tracks. The tutor searches pinned passages only when its gate requests fresh evidence. The learner sees the target image after final submission.
+
 ## Apply the migrations
 
-For projects managed through the dashboard SQL Editor, apply pending files from `supabase/migrations/` in filename order, each in one transaction. From revision 007 with the bucket and Data API migrations applied, run the learning sessions, session discovery and tutoring memory migrations in order. From revision 008, apply discovery and then tutoring memory. From revision 009, apply `20261130000300_tutoring_memory.sql` before updating the server and live phone client. Continue using the project's existing migration mechanism so its history stays consistent.
+For projects managed through the dashboard SQL Editor, apply pending files from `supabase/migrations/` in filename order, each in one transaction. From revision 007 with the bucket and Data API migrations applied, run the learning sessions, session discovery and tutoring memory migrations in order. From revision 008, apply discovery and then tutoring memory. From revision 009, apply `20261130000300_tutoring_memory.sql` before updating the server and live phone client. From revision 010, apply `20261130000400_curated_retrieval.sql` before publishing the History corpus. Continue using the project's existing migration mechanism so its history stays consistent.
 
 Revision 008 stops if an owner already has multiple active games. Inspect those records before choosing how to resolve them. Existing games receive the legacy workflow. Participant mappings are created on learning enrollment. The current learning snapshot is the session round matching `sessions.round_no`. It stores the committed turn sequence, assessment turn, latest clue, counters, and phase.
 
@@ -77,7 +91,7 @@ SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<service_role key from Project Settings → API>
 ```
 
-Then load the corpus once:
+Load the legacy game corpus with the seed command below. The [History publication workflow](#publish-the-history-corpus) indexes the three study targets separately.
 
 ```powershell
 ./scripts/server.ps1 seed

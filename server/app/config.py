@@ -45,7 +45,21 @@ class LearningScoring(BaseModel):
     cutoffs: tuple[float, float, float, float]
 
 
+class VectorConfig(BaseModel):
+    collection: str
+    text_model: str
+    text_dimensions: int
+    vision_model: str
+    visual_query_model: str
+    visual_dimensions: int
+    timeout_s: int
+    limit: int
+
+
 class Settings(BaseModel):
+    vectors: VectorConfig
+    qdrant_url: str = ""
+    qdrant_api_key: str = ""
     env: str
     host: str
     port: int
@@ -183,6 +197,9 @@ def load_settings(root: Path | None = None) -> Settings:
     if database_url == "supabase://" and not (supabase_url and service_key):
         raise RuntimeError("DATABASE_URL=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
     return Settings(
+        vectors=VectorConfig.model_validate(raw["vectors"]),
+        qdrant_url=os.getenv("QDRANT_URL", "").strip(),
+        qdrant_api_key=os.getenv("QDRANT_API_KEY", "").strip(),
         env=env,
         host=str(server["host"]),
         port=int(server["port"]),

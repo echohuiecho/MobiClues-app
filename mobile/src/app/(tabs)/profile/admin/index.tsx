@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { describeError } from '../../../../api/problem';
-import { isAdmin } from '../../../../api/types';
-import { Body, Caption, PixelDestination, PixelFrame, ServerNotice, TextButton, Unavailable, useT } from '../../../../components/retro';
+import { isAdmin, type ImageMatch } from '../../../../api/types';
+import { Body, Caption, PixelField, PixelDestination, PixelFrame, ServerNotice, TextButton, Unavailable, useT } from '../../../../components/retro';
 import { ArtifactThumb } from '../../../../features/admin/shared';
 import { useApp } from '../../../../state/app';
 import { useObserved } from '../../../../state/observable';
@@ -19,6 +19,21 @@ export default function AdminArtifacts() {
   const p = usePalette();
   const t = useT();
   const queryClient = useQueryClient();
+  const [description, setDescription] = useState('');
+  const [matches, setMatches] = useState<ImageMatch[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const search = async () => {
+    setSearching(true);
+    setMatches(null);
+    setMessage(null);
+    try {
+      setMatches(await env.client.searchCorpusImages('history', description.trim()));
+    } catch (error) {
+      setMessage(t(describeError(error)));
+    } finally {
+      setSearching(false);
+    }
+  };
   const [message, setMessage] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ['admin', 'artifacts', env.client.kind],
@@ -54,6 +69,15 @@ export default function AdminArtifacts() {
       contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} />}>
       <PixelDestination title={t('New artifact')} icon="newItem" href="/profile/admin/new" />
+      <PixelField title={t('Describe a History reveal image')} value={description} onChangeText={setDescription} />
+      <TextButton title={t('Find matching images')} disabled={searching || !description.trim()} onPress={() => void search()} />
+      {matches?.length === 0 ? <Caption>{t('No indexed images found')}</Caption> : null}
+      {matches?.map(match => <Link key={match.artifact_id} href={{ pathname: '/profile/admin/[id]', params: { id: match.artifact_id } }} asChild>
+        <Pressable accessibilityRole="link" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <ArtifactThumb id={match.artifact_id} path={match.image_url} size={56} hasImage />
+          <Body>{match.name}</Body>
+        </Pressable>
+      </Link>)}
       {error ? <ServerNotice message={error} /> : null}
       {!query.isLoading && artifacts.length === 0 ? <Body secondary size="subheadline">{t('No artifacts yet')}</Body> : null}
       {artifacts.map((artifact) => (

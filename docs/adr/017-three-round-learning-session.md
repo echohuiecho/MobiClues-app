@@ -23,3 +23,8 @@ Supabase Postgres is the application database in development and production. Bot
 Select the learning workflow explicitly when creating a session and persist that selection. Existing sessions and existing clients, including requests omitting difficulty, retain the legacy rules. Easy/Hard selection, identity-based score lifts, and early wins apply only to that workflow. The learning UI chooses a track and adapts support from the assessment. This decision supersedes [ADR 004](004-deterministic-orchestrator.md), [006](006-assessor-similarity-lift.md), [008](008-artifact-difficulty.md), and [010](010-uncertain-tier-and-win-floor.md) for learning sessions.
 
 Deliver persistence through paired Alembic and Supabase migrations and expose the workflow through an additive contract. The [implementation plan](../mobiclues-implementation-plan.md) covers the rollout. The [mock walkthrough](../../server/tests/fixtures/learning_session.json) records the expected order of actions and checkpoints ahead of API integration.
+
+
+## Curated retrieval
+
+Supabase owns the published source text, scoring profile, attribution, private reveal media and session pins. Qdrant Cloud indexes passage and image vectors under immutable revision IDs. The server computes multilingual text embeddings for the tutor and paired CLIP embeddings for educator image search. A publication becomes visible to new sessions after its vector writes and private image upload succeed. Each session keeps the target revision and the set of published revisions in its track. The [publication workflow](../supabase.md#publish-the-history-corpus) covers the History seed and the educator UI.

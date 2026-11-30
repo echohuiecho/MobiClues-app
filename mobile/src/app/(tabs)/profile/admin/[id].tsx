@@ -26,6 +26,9 @@ export default function ArtifactDraft() {
   const [nameZh, setNameZh] = useState('');
   const [aliases, setAliases] = useState('');
   const [theme, setTheme] = useState(ARTIFACT_THEMES[0]);
+  const [sourceTitle, setSourceTitle] = useState('');
+  const [sourceURL, setSourceURL] = useState('');
+  const [reading, setReading] = useState('');
   const [summary, setSummary] = useState('');
   const [clues, setClues] = useState<string[]>(['', '', '', '', '']);
   const [imageLink, setImageLink] = useState('');
@@ -40,6 +43,9 @@ export default function ArtifactDraft() {
     setAliases(loaded.aliases.join(', '));
     setTheme(ARTIFACT_THEMES.includes(loaded.theme) ? loaded.theme : ARTIFACT_THEMES[0]);
     setSummary(loaded.summary);
+    setReading(loaded.reading_text ?? '');
+    setSourceTitle(loaded.sources[0]?.title ?? '');
+    setSourceURL(loaded.sources[0]?.url ?? '');
     setClues(Array.from({ length: 5 }, (_, i) => loaded.clue_ladder[i] ?? ''));
   }, []);
 
@@ -65,6 +71,8 @@ export default function ArtifactDraft() {
       theme,
       clue_ladder: clues,
       summary,
+      reading_text: reading,
+      sources: [...(sourceTitle.trim() || sourceURL.trim() ? [{ title: sourceTitle.trim(), url: sourceURL.trim() }] : []), ...(artifact?.sources.slice(1) ?? [])],
     };
   };
 
@@ -100,6 +108,11 @@ export default function ArtifactDraft() {
         <PixelField title="中文" value={nameZh} onChangeText={setNameZh} />
         <PixelField title={t('Aliases, separated by commas')} value={aliases} onChangeText={setAliases} />
         <ChoiceList options={ARTIFACT_THEMES.map((name) => ({ key: name, value: name, label: name }))} selected={theme} onSelect={setTheme} />
+      </PixelGroup>
+      <PixelGroup title={t('Corpus reading')}>
+        <PixelField title={t('Title')} value={sourceTitle} onChangeText={setSourceTitle} />
+        <PixelField title="https://" value={sourceURL} onChangeText={setSourceURL} keyboardType="url" />
+        <PixelField title={t('Passages from the first cited source')} value={reading} multiline onChangeText={setReading} />
       </PixelGroup>
       <PixelGroup title={t('Clues')}>
         {clues.map((clue, index) => (

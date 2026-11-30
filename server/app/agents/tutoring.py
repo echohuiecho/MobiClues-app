@@ -1,8 +1,10 @@
 """Round-aware LangGraph tutoring nodes. Durable memory is committed by the caller."""
 
+import asyncio
 import json
 import re
 import tomllib
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict, cast
@@ -75,7 +77,9 @@ class TutorRun:
         previous: list[str],
         attachment: str | None = None,
         picture: bytes | None = None,
+        retrieval: Callable[[str, list[AICall], str], list[str]] | None = None,
     ):
+        self.retrieval = retrieval
         self.remaining_budget = settings.daily_usd_cap
         self.settings = settings
         self.turn_id = turn_id
@@ -176,8 +180,15 @@ class TutorRun:
         async def refine(state: TutorState) -> TutorState:
             return {"query": (await self.ask("refine", Utterance, state)).text}
 
-        def retrieve(state: TutorState) -> TutorState:
-            # 011 replaces this lookup over published, cited track summaries with vector search.
+        async def retrieve(state: TutorState) -> TutorState:
+            if self.retrieval:
+                found = await asyncio.to_thread(
+                    self.retrieval, state["query"], self.calls, self.turn_id
+                )
+                ids = [key for key in found if key in self.readings]
+                self.record("retrieve", {"query": state["query"], "store": "qdrant"}, ids, None)
+                return {"evidence": ids}
+            # Existing, unversioned sessions retain their original summary readings.
             terms = set(re.findall(r"\w+", state["query"].casefold()))
             matches = [
                 (len(terms.intersection(re.findall(r"\w+", reading.casefold()))), key)

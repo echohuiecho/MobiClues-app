@@ -9,6 +9,12 @@ export interface ExpeditionTheme {
 
 export const THEMES: ExpeditionTheme[] = [
   {
+    id: 'history',
+    title: 'History',
+    detail: 'Explore how people made, used, and shared objects across time.',
+    art: require('../../../assets/images/ArtThemeCraft.png'),
+  },
+  {
     id: 'food-culture',
     title: 'Food culture',
     detail: 'Markets, kitchens, and the objects that carry a meal.',
@@ -34,6 +40,6 @@ export const THEMES: ExpeditionTheme[] = [
   },
 ];
 
-export const ARTIFACT_THEMES = ['food-culture', 'street-life', 'festivals-and-rituals', 'craft-and-trade'];
+export const ARTIFACT_THEMES = ['food-culture', 'street-life', 'festivals-and-rituals', 'craft-and-trade', 'history'];
 
 export const DIFFICULTY_TITLE: Record<Difficulty, string> = { easy: 'Easy', hard: 'Hard' };

@@ -14,6 +14,7 @@ from app.api.errors import PROBLEM_RESPONSES, APIError
 from app.api.schemas import Difficulty, PlayerCreate
 from app.api.schemas import User as PublicUser
 from app.config import get_settings
+from app.core import curated
 from app.core.budget import ensure_budget
 from app.core.ids import uuid7
 from app.core.image_link import fetch_public_image
@@ -21,8 +22,17 @@ from app.core.orchestrator import EmptyFinder
 from app.core.players import provision_player, public_user
 from app.core.supabase_auth import AuthClaims, get_auth
 from app.corpus import folded
-from app.db.models import AICall, Artifact, ItemScore, ScoreCache, User
+from app.db.models import (
+    AICall,
+    Artifact,
+    CorpusPublication,
+    CorpusRevision,
+    ItemScore,
+    ScoreCache,
+    User,
+)
 from app.db.models import Session as SessionRow
+from app.providers.corpus_vectors import point_id
 from app.providers.registry import llm_for
 from app.safety.faces import FaceFinder, reject_faces
 from app.safety.images import open_image, reencode_jpeg
@@ -59,7 +69,7 @@ def create_player(
     return public_user(row)
 
 
-THEMES = {"food-culture", "street-life", "festivals-and-rituals", "craft-and-trade"}
+THEMES = {"history", "food-culture", "street-life", "festivals-and-rituals", "craft-and-trade"}
 
 
 class SourceIn(BaseModel):
@@ -80,6 +90,8 @@ class ArtifactCreate(BaseModel):
 
 
 class AdminArtifact(BaseModel):
+    reading_text: str = ""
+    indexed_revision: str | None = None
     id: str
     name_en: str
     name_zh_hant: str
@@ -98,6 +110,7 @@ class AdminArtifact(BaseModel):
 
 
 class ArtifactPatch(BaseModel):
+    reading_text: str | None = Field(default=None, max_length=40000)
     name_en: str | None = Field(default=None, max_length=120)
     name_zh_hant: str | None = Field(default=None, max_length=120)
     aliases: list[str] | None = None
@@ -180,7 +193,10 @@ def _public(db: Session, row: Artifact) -> AdminArtifact:
     clues = row.clue_ladder if isinstance(row.clue_ladder, list) else []
     aliases = row.aliases if isinstance(row.aliases, list) else []
     status: Literal["draft", "published"] = "published" if row.status == "published" else "draft"
+    publication = db.get(CorpusPublication, row.id)
     return AdminArtifact(
+        reading_text=row.reveal.get("reading_text", ""),
+        indexed_revision=publication.revision_id if publication else None,
         id=row.id,
         name_en=row.name_en,
         name_zh_hant=row.name_zh_hant,
@@ -314,8 +330,8 @@ def _clues_without_names(
     return cleaned
 
 
-def _assert_publishable(row: Artifact) -> None:
-    if not has_artifact_image(get_blob_store(), row.id):
+def _assert_publishable(row: Artifact, *, check_image: bool) -> None:
+    if check_image and not has_artifact_image(get_blob_store(), row.id):
         raise APIError(422, "VALIDATION_ERROR", "Add an image before publishing")
     clues = row.clue_ladder if isinstance(row.clue_ladder, list) else []
     if len(clues) != 5:
@@ -336,6 +352,52 @@ def _finder(request: Request) -> FaceFinder:
     if not isinstance(finder, FaceFinder):
         return EmptyFinder()
     return finder
+
+
+class ImageSearch(BaseModel):
+    track: str = Field(min_length=1, max_length=40)
+    query: str = Field(min_length=1, max_length=400)
+
+
+class ImageMatch(BaseModel):
+    artifact_id: str
+    name: str
+    image_url: str
+
+
+@router.post("/v1/admin/corpus/images/search", response_model=list[ImageMatch])
+def search_images(
+    body: ImageSearch,
+    user: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ImageMatch]:
+    """Preview matching published reveal images for an educator's description."""
+    rows = curated.published(db, body.track)
+    if not rows:
+        return []
+    settings = get_settings()
+    ensure_budget(db, settings)
+    find = curated.retriever(settings, rows, images=True)
+    choices = {
+        point_id(r.id, "image"): ImageMatch(
+            artifact_id=r.artifact_id,
+            name=r.document["name_en"],
+            image_url=f"/v1/artifacts/{r.id}/image",
+        )
+        for r in rows
+    }
+    db.rollback()
+    calls: list[AICall] = []
+    try:
+        ids = find(body.query, calls, None)
+    except Exception as exc:
+        raise APIError(
+            503, "AI_UNAVAILABLE", "Image search is unavailable", retryable=True
+        ) from exc
+    finally:
+        db.add_all(calls)
+        db.commit()
+    return [choices[key] for key in ids if key in choices]
 
 
 @router.get("/v1/admin/artifacts", response_model=list[AdminArtifact])
@@ -458,6 +520,8 @@ def patch_artifact(
         row.aliases = body.aliases
     if body.clue_ladder is not None:
         row.clue_ladder = body.clue_ladder
+    if body.reading_text is not None:
+        row.reveal = dict(row.reveal) | {"reading_text": body.reading_text.strip()}
     if body.summary is not None:
         reveal = dict(row.reveal) if isinstance(row.reveal, dict) else {}
         reveal["summary"] = body.summary
@@ -536,7 +600,17 @@ def publish_artifact(
     aliases = [str(alias) for alias in row.aliases] if isinstance(row.aliases, list) else []
     clues = [str(clue) for clue in row.clue_ladder] if isinstance(row.clue_ladder, list) else []
     row.clue_ladder = _clues_without_names(clues, row.name_en, row.name_zh_hant, aliases)
-    _assert_publishable(row)
+    curated_target = (
+        row.theme == "history"
+        or bool(row.reveal.get("reading_text"))
+        or db.get(CorpusPublication, row.id) is not None
+    )
+    _assert_publishable(row, check_image=not curated_target)
+    if curated_target:
+        # Save any repaired clues before external indexing.
+        db.commit()
+        curated.publish(db, row, get_settings())
+        return _public(db, row)
     row.status = "published"
     db.commit()
     db.refresh(row)
@@ -554,7 +628,10 @@ def delete_artifact(
     row = _require(db, artifact_id)
     in_play = db.scalar(select(SessionRow.id).where(SessionRow.artifact_id == row.id))
     scored = db.scalar(select(ItemScore.id).where(ItemScore.artifact_id == row.id))
-    if in_play is not None or scored is not None:
+    indexed = db.scalar(
+        select(CorpusRevision.id).where(CorpusRevision.artifact_id == artifact_id).limit(1)
+    )
+    if in_play is not None or scored is not None or indexed is not None:
         raise APIError(
             409,
             "VALIDATION_ERROR",

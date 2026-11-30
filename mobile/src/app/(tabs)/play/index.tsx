@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -81,6 +82,12 @@ function ThemePicker() {
   const p = usePalette();
   const t = useT();
   const { width } = useWindowDimensions();
+  const tracks = useQuery({
+    queryKey: ['learning-tracks', env.client.kind, env.prefs.serverURL],
+    queryFn: () => env.client.learningTracks(),
+    enabled: !env.accessBlock,
+  });
+  const available = THEMES.filter(theme => tracks.data?.includes(theme.id));
   const wide = width >= 700;
   const side = wide ? 96 : 64;
   return (
@@ -90,17 +97,20 @@ function ThemePicker() {
         <RetroButton
           title={t('Start expedition')}
           testID="play.start"
-          disabled={play.selectedTheme === null || play.isStarting}
+          disabled={!available.some(theme => theme.id === play.selectedTheme) || play.isStarting}
           onPress={() => play.selectedTheme && void play.start(play.selectedTheme)}
         />
       }>
       {env.accessBlock ? <ServerNotice message={env.accessBlock} /> : null}
       <Title>{t('Pick a quest')}</Title>
       <Body secondary size="subheadline">
-        {t('Each theme hides one artifact. Photograph objects, earn clues, and learn what it is.')}
+        {t('Each expedition hides one artifact. Photograph objects, earn clues, and learn what it is.')}
       </Body>
       <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap', gap: 14 }}>
-        {THEMES.map((theme) => {
+        {tracks.isLoading ? <ActivityIndicator /> : null}
+        {tracks.isError ? <ServerNotice message={t('Could not load learning tracks')} /> : null}
+        {tracks.isSuccess && !available.length ? <Caption>{t('No published learning tracks yet')}</Caption> : null}
+        {available.map((theme) => {
           const selected = play.selectedTheme === theme.id;
           return (
             <Pressable

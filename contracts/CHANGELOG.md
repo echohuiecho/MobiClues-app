@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Unreleased · curated retrieval
+
+Educator artifact drafts accept a cited `reading_text` and return their current `indexed_revision`. Publishing a History target indexes its passages and reveal image. Educators can preview published images by track and description with `POST /v1/admin/corpus/images/search`. The track picker reads `GET /v1/learning/tracks`. Learning sessions pin the published track and target versions privately.
+
 ## Unreleased · tutoring memory
 
 Starting a session with `workflow: "learning_v1"` opens two diagnostic questions. Learning sessions return phase, counters, debrief status and round-close eligibility in `learning`. Session chat accepts `action`, optional `peers` and `reflection`, and an optional expected `session_version`. Responses and history include learner-visible `entry_type` and `peer_number` when applicable. An omitted workflow uses the legacy session contract.

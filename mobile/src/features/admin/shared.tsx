@@ -19,11 +19,11 @@ export function PixelGroup({ title, children }: { title: string; children: React
 }
 
 /** The artifact's picture. `stamp` busts the image cache after an upload. */
-export function ArtifactThumb({ id, hasImage, size, stamp = 0 }: { id: string; hasImage: boolean; size: number | 'wide'; stamp?: number }) {
+export function ArtifactThumb({ id, hasImage, size, stamp = 0, path }: { id: string; path?: string; hasImage: boolean; size: number | 'wide'; stamp?: number }) {
   const app = useApp();
   const p = usePalette();
   const style = size === 'wide' ? { height: 180, alignSelf: 'stretch' as const } : { width: size, height: size };
-  const source = hasImage ? app.env.client.imageSource(`/v1/artifacts/${encodeURIComponent(id)}/image?v=${stamp}`) : null;
+  const source = hasImage ? app.env.client.imageSource(path ?? `/v1/artifacts/${encodeURIComponent(id)}/image?v=${stamp}`) : null;
   return (
     <View style={[style, { borderWidth: 2, borderColor: p.ink, backgroundColor: alpha(p.ink, 0.08), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]}>
       {source ? (

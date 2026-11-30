@@ -243,4 +243,18 @@ describe('live client', () => {
     });
     await expect(client.activeSession()).resolves.toBeNull();
   });
+
+  it('loads published tracks and searches educator images through FastAPI', async () => {
+    const hit = { artifact_id: 'target', name: 'Published object', image_url: '/v1/artifacts/revision/image' };
+    const fetchImpl = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).endsWith('/v1/learning/tracks')) return response(200, ['history']);
+      expect(String(url)).toBe('https://server.example/v1/admin/corpus/images/search');
+      expect(JSON.parse(String(init?.body))).toEqual({ track: 'history', query: 'ivory figures' });
+      expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+      return response(200, [hit]);
+    });
+    const client = new LiveApiClient({ baseURL: 'https://server.example', session: new MemorySession('tok'), fetchImpl });
+    expect(await client.learningTracks()).toEqual(['history']);
+    expect(await client.searchCorpusImages('history', 'ivory figures')).toEqual([hit]);
+  });
 });

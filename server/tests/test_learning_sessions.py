@@ -83,6 +83,13 @@ def test_populated_supabase_upgrade(postgres_root: str) -> None:
         assert connection.execute(
             "SELECT has_table_privilege('service_role','events','UPDATE')"
         ).fetchone() == (False,)
+        corpus_sql = MIGRATIONS / "20261130000400_curated_retrieval.sql"
+        connection.execute(corpus_sql.read_bytes())  # type: ignore[arg-type]
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("011",)
+        assert connection.execute("SELECT count(*) FROM session_corpora").fetchone() == (0,)
+        assert connection.execute("SELECT text FROM messages WHERE id='message'").fetchone() == (
+            "My earlier clue",
+        )
 
 
 def test_round_snapshot_survives_reopen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

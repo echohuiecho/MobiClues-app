@@ -23,6 +23,7 @@ from app.api.schemas import Attachment, Clue, DiscoveryContext, Message, Score, 
 from app.api.sessions import public_session
 from app.config import Settings
 from app.core.budget import ensure_budget
+from app.core.curated import assigned
 from app.core.idempotency import fail_turn, request_hash
 from app.core.ids import uuid7
 from app.core.orchestrator import CaptureDraft, _insert_calls, _reject
@@ -94,7 +95,7 @@ async def discover(
         progress = snapshot.progress().capture() if parents is None else snapshot.progress().fuse()
     except ValueError as exc:
         raise APIError(409, "VALIDATION_ERROR", str(exc)) from exc
-    artifact = db.get_one(Artifact, game.artifact_id)
+    artifact = assigned(db, game.id, db.get_one(Artifact, game.artifact_id))
     profile = {
         "title": artifact.name_en,
         "reference": artifact.reveal.get("summary", ""),

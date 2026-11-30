@@ -10,6 +10,7 @@ import type { components } from './schema';
 import type {
   TutoringOptions,
   AdminArtifact,
+  ImageMatch,
   ArtifactDraftRequest,
   ArtifactPatch,
   Difficulty,
@@ -106,6 +107,14 @@ export class LiveApiClient implements ApiClient {
     await this.sendEmpty('/v1/consent', { method: 'POST' });
   }
 
+  learningTracks(): Promise<string[]> {
+    return this.send('/v1/learning/tracks', { method: 'GET' });
+  }
+
+  searchCorpusImages(track: string, query: string): Promise<ImageMatch[]> {
+    return this.send('/v1/admin/corpus/images/search', { method: 'POST', json: { track, query }, timeoutMs: 120_000 });
+  }
+
   adminArtifacts(): Promise<AdminArtifact[]> {
     return this.send('/v1/admin/artifacts', { method: 'GET' });
   }
@@ -139,7 +148,7 @@ export class LiveApiClient implements ApiClient {
   }
 
   publishArtifact(id: string): Promise<AdminArtifact> {
-    return this.send(`/v1/admin/artifacts/${encodeURIComponent(id)}/publish`, { method: 'POST', json: {} });
+    return this.send(`/v1/admin/artifacts/${encodeURIComponent(id)}/publish`, { method: 'POST', json: {}, timeoutMs: 180_000 });
   }
 
   async deleteArtifact(id: string): Promise<void> {

@@ -4,6 +4,7 @@ type S = components['schemas'];
 
 // Wire types come straight from contracts/openapi.yaml. Never edit schema.d.ts by hand.
 export type AdminArtifact = S['AdminArtifact'];
+export type ImageMatch = S['ImageMatch'];
 export type ArtifactCard = S['ArtifactCard'];
 // The server supplies the legacy difficulty default when authoring a learning artifact.
 export type ArtifactDraftRequest = Omit<S['ArtifactCreate'], 'difficulty'> & Partial<Pick<S['ArtifactCreate'], 'difficulty'>>;

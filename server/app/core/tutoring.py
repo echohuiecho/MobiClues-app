@@ -11,6 +11,7 @@ from app.api.errors import APIError
 from app.api.inventory import discovery_item
 from app.api.schemas import Attachment, ChatRequest, LearningState, Message, MessageList
 from app.config import Settings
+from app.core import curated
 from app.core.budget import spent_today
 from app.core.idempotency import fail_turn
 from app.core.ids import uuid7
@@ -20,11 +21,13 @@ from app.db.models import (
     Artifact,
     Assessment,
     Clue,
+    CorpusRevision,
     Discovery,
     Event,
     Item,
     ItemScore,
     LearningAction,
+    SessionCorpus,
     SessionRound,
     Turn,
 )
@@ -264,7 +267,18 @@ async def learning_chat(
     action, item_id, progress = learning_action(db, snapshot, body)
     cards, attachment, sha = inventory_evidence(db, game, item_id)
     artifact = db.get_one(Artifact, game.artifact_id)
-    readings = track_readings(db, artifact.theme)
+    pin = db.get(SessionCorpus, game_id)
+    rows = []
+    if pin:
+        artifact = curated.target(db.get_one(CorpusRevision, pin.target_revision))
+        rows = list(
+            db.scalars(
+                select(CorpusRevision)
+                .where(CorpusRevision.id.in_(pin.track_revisions))
+                .order_by(CorpusRevision.artifact_id)
+            )
+        )
+    readings = curated.readings(rows) if pin else track_readings(db, artifact.theme)
     owner = game.user_id
     recent = list(
         reversed(
@@ -303,7 +317,14 @@ async def learning_chat(
     previous = next(
         (decision.evidence_ids for decision in recent_answers if decision.evidence_ids), []
     )
-    run = TutorRun(settings, turn_id, readings, previous, attachment)
+    run = TutorRun(
+        settings,
+        turn_id,
+        readings,
+        previous,
+        attachment,
+        retrieval=curated.retriever(settings, rows) if rows else None,
+    )
     graph_action: str = action
     followup: str | None = None
     if action == "probe_answer":
@@ -344,7 +365,7 @@ async def learning_chat(
         if game.version != version or game.status != "active":
             raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
         snapshot = db.get_one(SessionRound, (game_id, round_no))
-        artifact = db.get_one(Artifact, game.artifact_id)
+        artifact = curated.assigned(db, game_id, db.get_one(Artifact, game.artifact_id))
         turn = db.get_one(Turn, turn_id)
         game.version += 1
         db.add(

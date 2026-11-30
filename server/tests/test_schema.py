@@ -10,6 +10,9 @@ from app.storage.store import LocalBlobStore
 from sqlalchemy import text
 
 EXPECTED = {
+    "corpus_revisions",
+    "corpus_publications",
+    "session_corpora",
     "learner_assessments",
     "learning_actions",
     "agent_decisions",

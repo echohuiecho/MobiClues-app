@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -14,13 +15,15 @@ from app.api.errors import PROBLEM_RESPONSES, APIError
 from app.api.schemas import Clue, Difficulty, FinalSelection, Reveal, SessionStart
 from app.api.schemas import Session as SessionBody
 from app.config import get_settings
-from app.core import tutoring
+from app.core import curated, tutoring
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.ids import uuid7
 from app.core.reveal import CLOSING_REFLECTION, build_reveal
 from app.core.versions import require_version
 from app.db.models import (
     Artifact,
+    CorpusPublication,
+    CorpusRevision,
     Discovery,
     Event,
     FinalSubmission,
@@ -28,6 +31,7 @@ from app.db.models import (
     LearningAction,
     Message,
     Participant,
+    SessionCorpus,
     SessionRound,
     Turn,
     User,
@@ -49,6 +53,8 @@ def current_clue(db: Session, row: SessionRow) -> Clue | None:
             clue = db.get_one(ClueRow, snapshot.latest_clue_id)
             return Clue(level=clue.level, dimension=clue.dimension, text=clue.text)
     artifact = db.get(Artifact, row.artifact_id)
+    if artifact is not None and row.workflow_version == "learning_v1" and row.id:
+        artifact = curated.assigned(db, row.id, artifact)
     ladder = artifact.clue_ladder if artifact is not None else None
     if not isinstance(ladder, list) or not ladder:
         return None
@@ -96,7 +102,11 @@ def pick_artifact(
     inside the chosen difficulty when that theme has no published artifact.
     """
     level = difficulty or "hard"
-    pool = [artifact for artifact in artifacts if artifact.difficulty == level]
+    pool = [
+        artifact
+        for artifact in artifacts
+        if artifact.difficulty == level and artifact.theme != "history"
+    ]
     if not pool:
         return None
     if theme:
@@ -127,6 +137,22 @@ def _reject_active(db: Session, turn: Turn, active_id: str) -> JSONResponse:
         problem["request_id"] = request_id
     finish_turn(db, turn, status="rejected", body=problem, http_status=409)
     return JSONResponse(problem, status_code=409, media_type="application/problem+json")
+
+
+@router.get("/v1/learning/tracks", response_model=list[str])
+def learning_tracks(
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[str]:
+    """Return the tracks with a searchable corpus, without exposing their targets."""
+    return list(
+        db.scalars(
+            select(CorpusRevision.track)
+            .join(CorpusPublication, CorpusPublication.revision_id == CorpusRevision.id)
+            .distinct()
+            .order_by(CorpusRevision.track)
+        )
+    )
 
 
 @router.post("/v1/sessions", response_model=SessionBody, status_code=201)
@@ -177,8 +203,15 @@ async def start_session(
     active = db.scalar(active_owner)
     if active is not None:
         return _reject_active(db, turn, active)
-    artifacts = list(db.scalars(select(Artifact).where(Artifact.status == "published")))
     study = body.workflow == "learning_v1"
+    publications = curated.published(db, body.theme) if study else []
+    artifacts = (
+        []
+        if publications
+        else list(db.scalars(select(Artifact).where(Artifact.status == "published")))
+    )
+    pin = None
+    track_rows = []
     if study:
         counts = {
             artifact_id: count
@@ -197,6 +230,12 @@ async def start_session(
             and a.clue_ladder
         ]
         artifact = min(eligible, key=lambda a: (counts.get(a.id, 0), a.id), default=None)
+        if publications:
+            pin = min(publications, key=lambda r: (counts.get(r.artifact_id, 0), r.artifact_id))
+            artifact = curated.target(pin)
+            track_rows = [r for r in publications if r.track == pin.track]
+        elif body.theme == "history":
+            artifact = None
         if artifact is None:
             fail_turn(db, turn, "VALIDATION_ERROR")
             raise APIError(422, "VALIDATION_ERROR", "This track has no published reading")
@@ -215,7 +254,12 @@ async def start_session(
     run = None
     probe = None
     if study:
-        run = TutorRun(settings, turn.id, tutoring.track_readings(db, artifact.theme), [])
+        opening_readings = (
+            curated.readings(track_rows) if pin else tutoring.track_readings(db, artifact.theme)
+        )
+        pinned_ids = [r.id for r in track_rows]
+        pinned_target = pin.id if pin else None
+        run = TutorRun(settings, turn.id, opening_readings, [])
         result = await tutoring.execute(
             db,
             run,
@@ -248,6 +292,8 @@ async def start_session(
         ended_at=None,
     )
     payload = public_session(row, db)
+    if pin:
+        payload.current_clue = Clue(level=1, dimension="conceptual", text=artifact.clue_ladder[0])
     try:
         if study and db.get(Participant, user.id) is None:
             db.add(Participant(user_id=user.id))
@@ -256,6 +302,12 @@ async def start_session(
         db.flush()
         turn.session_id = row.id
         if run and probe:
+            if pinned_target:
+                db.add(
+                    SessionCorpus(
+                        session_id=row.id, target_revision=pinned_target, track_revisions=pinned_ids
+                    )
+                )
             snapshot = SessionRound(
                 session_id=row.id,
                 user_id=user.id,
@@ -324,8 +376,37 @@ def read_session(
 
 
 @router.get("/v1/artifacts/{id}/image")
-def artifact_image(id: str) -> Response:
+def artifact_image(
+    id: str,
+    db: Annotated[Session, Depends(get_db)],
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+    ],
+) -> Response:
     """Return the published picture for an artifact."""
+    revision = db.get(CorpusRevision, id)
+    draft = db.get(Artifact, id) if revision is None else None
+    if revision or (
+        draft
+        and (
+            draft.theme == "history"
+            or draft.reveal.get("reading_text")
+            or db.get(CorpusPublication, id)
+        )
+    ):
+        db.rollback()
+        user = require_user(db, credentials)
+        if user.role != "admin":
+            revealed = db.scalar(
+                select(FinalSubmission.session_id)
+                .join(SessionCorpus, SessionCorpus.session_id == FinalSubmission.session_id)
+                .join(SessionRow, SessionRow.id == SessionCorpus.session_id)
+                .where(SessionCorpus.target_revision == id, SessionRow.user_id == user.id)
+                .limit(1)
+            )
+            if not revealed:
+                raise APIError(404, "VALIDATION_ERROR", "That picture was not found")
+    db.rollback()
     data = load_artifact_image(get_blob_store(), id)
     if data is None:
         raise APIError(404, "VALIDATION_ERROR", "That picture was not found")
