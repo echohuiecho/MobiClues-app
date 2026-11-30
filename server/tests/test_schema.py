@@ -10,6 +10,8 @@ from app.storage.store import LocalBlobStore
 from sqlalchemy import text
 
 EXPECTED = {
+    "session_discoveries",
+    "final_submissions",
     "participants",
     "session_rounds",
     "users",

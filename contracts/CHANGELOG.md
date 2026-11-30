@@ -1,5 +1,11 @@
 # Contract changelog
 
+## Unreleased · learning discovery
+
+Learning capture accepts an optional `learner_note` inside multipart `meta`. Fusion accepts the same field in its JSON body. Learning items include their session, round, attributes, note, fusion contributions and original clue in `discovery`. Active learning inventory is scoped to its session.
+
+`POST /v1/sessions/{id}/final-submission` takes `item_id`, `If-Match` and `Idempotency-Key` and returns a reveal with `submitted_item_id` and `reflection_prompt`. A learning session unlocks its reveal after final selection in round three.
+
 ## 1.2.0 — 2026-11-29
 
 **Breaking, by decision (ADR 016):** `POST /v1/admin/artifacts/{artifact_id}/image/generate` and its `ImageGenerate` body are removed. Admins set an artifact's picture by upload (`PUT …/image`) or link (`POST …/image/link`). `image_prompt` stays on artifacts, and the author agent still drafts it, but nothing uses it to draw. Fusion turns still return a generated picture, drawn by the configured image provider. The local `mlx` provider (Qwen and Flux) is gone from the server.

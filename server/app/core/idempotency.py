@@ -5,7 +5,8 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
@@ -26,11 +27,16 @@ def claim_turn(
     key: str,
     kind: str,
     digest: str,
+    assigns_session: bool = False,
 ) -> tuple[Turn, dict[str, Any] | None]:
     """Reserve a turn. A stored envelope means the caller should replay it."""
     existing = db.scalar(select(Turn).where(Turn.user_id == user_id, Turn.idempotency_key == key))
     if existing is not None:
-        if existing.request_hash != digest:
+        if (
+            existing.request_hash != digest
+            or existing.kind != kind
+            or (not assigns_session and existing.session_id != session_id)
+        ):
             raise APIError(
                 422,
                 "IDEMPOTENCY_KEY_REUSED",
@@ -47,11 +53,37 @@ def claim_turn(
         stored = existing.status in {"completed", "rejected"}
         if stored and isinstance(existing.response_json, dict):
             return existing, existing.response_json
-        existing.status = "pending"
-        existing.error_code = None
-        existing.response_json = None
-        existing.completed_at = None
-        db.commit()
+        # A retry may race another retry of the same failed turn. Only one owns the work.
+        retry = (
+            update(Turn)
+            .where(Turn.id == existing.id, Turn.status == existing.status)
+            .values(
+                status="pending",
+                error_code=None,
+                response_json=None,
+                completed_at=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        try:
+            claimed = db.connection().execute(retry).rowcount == 1
+            db.commit()
+        except DBAPIError as exc:
+            db.rollback()
+            if getattr(exc.orig, "code", None) != "MC409":
+                raise
+            claimed = False
+        if not claimed:
+            return claim_turn(
+                db,
+                user_id=user_id,
+                session_id=session_id,
+                key=key,
+                kind=kind,
+                digest=digest,
+                assigns_session=assigns_session,
+            )
+        db.refresh(existing)
         return existing, None
     turn = Turn(
         id=uuid7(),
@@ -68,7 +100,24 @@ def claim_turn(
         completed_at=None,
     )
     db.add(turn)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        winner = db.scalar(
+            select(Turn.id).where(Turn.user_id == user_id, Turn.idempotency_key == key)
+        )
+        if winner is None:
+            raise
+        return claim_turn(
+            db,
+            user_id=user_id,
+            session_id=session_id,
+            key=key,
+            kind=kind,
+            digest=digest,
+            assigns_session=assigns_session,
+        )
     db.refresh(turn)
     return turn, None
 

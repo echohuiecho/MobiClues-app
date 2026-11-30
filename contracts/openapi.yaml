@@ -924,9 +924,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /v1/sessions/{id}/final-submission:
+    post:
+      summary: Select a discovery after round three and reveal the assigned artifact.
+      operationId: submit_final_v1_sessions__id__final_submission_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          title: If-Match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalSelection'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reveal'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/sessions/{id}/turns/capture:
     post:
-      summary: Photograph an object, score it, and store the card in one turn.
+      summary: Photograph an object. Learning sessions accept an optional learner_note
+        in the meta JSON.
       operationId: capture_v1_sessions__id__turns_capture_post
       security:
       - HTTPBearer: []
@@ -2429,6 +2498,43 @@ components:
       - dimension
       - text
       title: Clue
+    DiscoveryContext:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        round_no:
+          type: integer
+          title: Round No
+        learner_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Learner Note
+        attributes:
+          additionalProperties:
+            type: string
+          type: object
+          title: Attributes
+        lineage:
+          anyOf:
+          - additionalProperties:
+              type: string
+            type: object
+          - type: 'null'
+          title: Lineage
+        clue:
+          type: string
+          title: Clue
+      type: object
+      required:
+      - session_id
+      - round_no
+      - learner_note
+      - attributes
+      - lineage
+      - clue
+      title: DiscoveryContext
     EvaluateRequest:
       properties:
         item_id:
@@ -2443,6 +2549,15 @@ components:
       required:
       - item_id
       title: EvaluateRequest
+    FinalSelection:
+      properties:
+        item_id:
+          type: string
+          title: Item Id
+      type: object
+      required:
+      - item_id
+      title: FinalSelection
     FusionRequest:
       properties:
         item_a_id:
@@ -2451,6 +2566,12 @@ components:
         item_b_id:
           type: string
           title: Item B Id
+        learner_note:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Learner Note
       type: object
       required:
       - item_a_id
@@ -2617,6 +2738,10 @@ components:
             $ref: '#/components/schemas/ScorePart'
           type: array
           title: Score Parts
+        discovery:
+          anyOf:
+          - $ref: '#/components/schemas/DiscoveryContext'
+          - type: 'null'
       type: object
       required:
       - id
@@ -2675,6 +2800,10 @@ components:
             $ref: '#/components/schemas/ScorePart'
           type: array
           title: Score Parts
+        discovery:
+          anyOf:
+          - $ref: '#/components/schemas/DiscoveryContext'
+          - type: 'null'
         scores:
           items:
             $ref: '#/components/schemas/HistoricalScore'
@@ -2885,6 +3014,16 @@ components:
       title: QuizBody
     Reveal:
       properties:
+        submitted_item_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Submitted Item Id
+        reflection_prompt:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reflection Prompt
         artifact:
           $ref: '#/components/schemas/ArtifactCard'
         rounds_used:

@@ -28,6 +28,7 @@ merchant = "mock"
 author = "mock"
 
 [models]
+# Optional per-role overrides (e.g. openai_assessor) allow a stronger scoring model.
 gemini_text = "gemini-3.5-flash"
 gemini_image = "gemini-3.1-flash-image"
 openai_text = "gpt-4.1"

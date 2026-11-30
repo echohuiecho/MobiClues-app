@@ -144,6 +144,16 @@ class Item(BaseModel):
     parents: list[str] | None = None
     score: Score | None = None
     score_parts: list[ScorePart] = Field(default_factory=list)
+    discovery: DiscoveryContext | None = None
+
+
+class DiscoveryContext(BaseModel):
+    session_id: str
+    round_no: int
+    learner_note: str | None
+    attributes: dict[str, str]
+    lineage: dict[str, str] | None
+    clue: str
 
 
 class ItemPage(BaseModel):
@@ -227,6 +237,8 @@ class ArtifactCard(BaseModel):
 
 
 class Reveal(BaseModel):
+    submitted_item_id: str | None = None
+    reflection_prompt: str | None = None
     artifact: ArtifactCard
     rounds_used: int
     best_item: Item | None = None
@@ -300,6 +312,11 @@ class ChatRequest(BaseModel):
 class FusionRequest(BaseModel):
     item_a_id: str
     item_b_id: str
+    learner_note: str | None = Field(default=None, max_length=300)
+
+
+class FinalSelection(BaseModel):
+    item_id: str
 
 
 class EvaluateRequest(BaseModel):

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import httpx
-
 from app.config import Settings, get_settings
 
 
@@ -22,7 +21,14 @@ def verify(settings: Settings | None = None) -> str:
             notes.append("skip: GEMINI_API_KEY is not set")
         else:
             listed = _gemini_models(current.gemini_api_key)
-            wanted = [current.models["gemini_text"], current.models["gemini_image"]]
+            wanted = sorted(
+                {
+                    current.model_for(role)
+                    for role in current.providers
+                    if current.provider(role) == "gemini"
+                }
+                | {current.models["gemini_text"], current.models["gemini_image"]}
+            )
             absent = missing_ids(wanted, listed)
             if absent:
                 raise SystemExit("missing gemini models: " + ", ".join(absent))
@@ -32,7 +38,14 @@ def verify(settings: Settings | None = None) -> str:
             notes.append("skip: OPENAI_API_KEY is not set")
         else:
             listed = _openai_models(current.openai_api_key)
-            wanted = [current.models["openai_text"], current.models["openai_image"]]
+            wanted = sorted(
+                {
+                    current.model_for(role)
+                    for role in current.providers
+                    if current.provider(role) == "openai"
+                }
+                | {current.models["openai_text"], current.models["openai_image"]}
+            )
             absent = missing_ids(wanted, listed)
             if absent:
                 raise SystemExit("missing openai models: " + ", ".join(absent))

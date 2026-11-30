@@ -7,6 +7,10 @@ from app.db.models import Artifact, ItemScore
 from app.db.models import Item as ItemRow
 from app.db.models import Session as SessionRow
 
+CLOSING_REFLECTION = (
+    "Which clue changed your thinking, and how does your final item express that idea?"
+)
+
 
 def build_reveal(db: Session, session: SessionRow, artifact: Artifact) -> Reveal:
     scores = list(db.scalars(select(ItemScore).where(ItemScore.session_id == session.id)))
@@ -33,8 +37,14 @@ def build_reveal(db: Session, session: SessionRow, artifact: Artifact) -> Reveal
             summary=summary,
             image_url=f"/v1/artifacts/{artifact.id}/image",
             sources=sources,
-            difficulty="easy" if artifact.difficulty == "easy" else "hard",
+            difficulty=None
+            if session.workflow_version == "learning_v1"
+            else "easy"
+            if artifact.difficulty == "easy"
+            else "hard",
         ),
         best_item=best_item,
-        rounds_used=max(session.round_no - 1, 1),
+        rounds_used=session.round_no
+        if session.workflow_version == "learning_v1"
+        else max(session.round_no - 1, 1),
     )

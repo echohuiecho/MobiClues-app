@@ -11,11 +11,11 @@ def llm_for(settings: Settings, role: str) -> LLM:
     if name == "mock":
         return MockLLM()
     if name == "openai":
-        return OpenAILLM(settings.openai_api_key, settings.models["openai_text"])
+        return OpenAILLM(settings.openai_api_key, settings.model_for(role))
     if name == "gemini":
         return GeminiLLM(
             settings.gemini_api_key,
-            settings.models["gemini_text"],
+            settings.model_for(role),
             input_per_million=settings.input_per_million,
             output_per_million=settings.output_per_million,
         )

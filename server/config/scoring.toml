@@ -1,3 +1,10 @@
+[learning]
+version = "paper-v1"
+conceptual = 0.50
+cultural = 0.25
+visual = 0.25
+cutoffs = [3, 5, 7, 9]
+
 [weights]
 conceptual = 0.40
 cultural = 0.35

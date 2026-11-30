@@ -92,7 +92,7 @@ class StaleWriteError(OperationalError):
 _PLACEHOLDER = re.compile(r"\$(\d+)")
 _QUERY_START = re.compile(r"^\s*(select|with|values|table|show)\b", re.IGNORECASE)
 _DATA_CHANGE = re.compile(r"\b(insert|update|delete|merge)\b", re.IGNORECASE)
-_VERSION_GUARD = re.compile(r"\bversion\s*=\s*\(\$1->>\d+\)", re.IGNORECASE)
+_WRITE_GUARD = re.compile(r"\b(?:version|turns\.status)\s*=\s*\(\$1->>\d+\)", re.IGNORECASE)
 
 
 def _to_json(value: Any) -> Any:
@@ -216,9 +216,9 @@ class Cursor:
         }
         if kind == "exec" and sql.lstrip()[:6].lower() == "update":
             # SQLAlchemy's version_id_col adds "AND <table>.version = $n" to the WHERE clause.
-            # That UPDATE must change exactly one row, or someone else got there first.
+            # Failed-turn retries also compare turns.status. Both guards require one affected row.
             where = re.split(r"\bWHERE\b", rewritten, maxsplit=1, flags=re.IGNORECASE)
-            if len(where) == 2 and _VERSION_GUARD.search(where[1]):
+            if len(where) == 2 and _WRITE_GUARD.search(where[1]):
                 statement["expect"] = 1
         return statement
 

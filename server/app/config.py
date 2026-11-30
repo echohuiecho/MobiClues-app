@@ -37,6 +37,14 @@ class ScoringConfig(BaseModel):
         return self.conceptual + self.cultural + self.visual
 
 
+class LearningScoring(BaseModel):
+    version: str
+    conceptual: float
+    cultural: float
+    visual: float
+    cutoffs: tuple[float, float, float, float]
+
+
 class Settings(BaseModel):
     env: str
     host: str
@@ -87,22 +95,20 @@ class Settings(BaseModel):
     scoring: ScoringConfig = Field(
         default_factory=lambda: ScoringConfig(conceptual=0.4, cultural=0.35, visual=0.25, tiers=[])
     )
+    learning_scoring: LearningScoring
 
     def provider(self, role: str) -> str:
         return self.providers[role]
 
+    def model_for(self, role: str) -> str:
+        provider = self.provider(role)
+        category = "image" if role == "image" else "text"
+        if provider == "mock":
+            return f"mock-{category}"
+        return self.models.get(f"{provider}_{role}", self.models[f"{provider}_{category}"])
+
     def active_models(self) -> dict[str, str]:
-        text_provider = self.providers.get("curator", "mock")
-        image_provider = self.providers.get("image", "mock")
-        if text_provider == "mock":
-            text = "mock-text"
-        else:
-            text = self.models[f"{text_provider}_text"]
-        if image_provider == "mock":
-            image = "mock-image"
-        else:
-            image = self.models[f"{image_provider}_image"]
-        return {"text": text, "image": image}
+        return {"text": self.model_for("curator"), "image": self.model_for("image")}
 
 
 _cached: Settings | None = None
@@ -181,6 +187,7 @@ def load_settings(root: Path | None = None) -> Settings:
         host=str(server["host"]),
         port=int(server["port"]),
         database_url=database_url,
+        learning_scoring=LearningScoring.model_validate(scoring_raw["learning"]),
         blob_dir=blob_dir,
         blob_store=blob_store,
         supabase_url=supabase_url,

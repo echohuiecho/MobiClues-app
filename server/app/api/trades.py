@@ -11,9 +11,9 @@ from app.api.inventory import owned_active
 from app.api.schemas import TradableItem, TradableItemList, Trade, TradeList, TradeOffer
 from app.core.idempotency import claim_turn, fail_turn, request_hash
 from app.core.ids import uuid7
+from app.db.models import Discovery, User
 from app.db.models import Item as ItemRow
 from app.db.models import Trade as TradeRow
-from app.db.models import User
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
 
@@ -61,6 +61,10 @@ def offer_trade(
     if other is None:
         fail_turn(db, turn, "USER_NOT_FOUND")
         raise APIError(404, "USER_NOT_FOUND", "No player has that friend code")
+    ids = [i for i in (body.offered_item_id, body.requested_item_id) if i]
+    if db.scalar(select(Discovery.item_id).where(Discovery.item_id.in_(ids))):
+        fail_turn(db, turn, "ITEM_NOT_OWNED")
+        raise APIError(403, "ITEM_NOT_OWNED", "Learning items belong to their expedition")
     _owned(db, user, body.offered_item_id)
     if body.requested_item_id:
         requested = db.get(ItemRow, body.requested_item_id)
@@ -122,7 +126,11 @@ def player_items(
         raise APIError(404, "USER_NOT_FOUND", "No player has that friend code")
     rows = db.scalars(
         select(ItemRow)
-        .where(ItemRow.owner_id == other.id, ItemRow.discarded_at.is_(None))
+        .where(
+            ItemRow.owner_id == other.id,
+            ItemRow.discarded_at.is_(None),
+            ItemRow.id.not_in(select(Discovery.item_id)),
+        )
         .order_by(ItemRow.created_at.desc(), ItemRow.id)
     )
     return TradableItemList(items=[TradableItem(id=row.id, title=row.title) for row in rows])

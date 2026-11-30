@@ -14,13 +14,13 @@ from app.agents.schemas import TutorReply
 from app.agents.tutor import _shorten
 from app.api.deps import get_db, require_user
 from app.api.errors import PROBLEM_RESPONSES, APIError
-from app.api.inventory import owned_active
+from app.api.inventory import owned_active, scored_item
 from app.api.schemas import Attachment, ChatRequest, Message, MessageList, MessagePage
 from app.api.sessions import current_clue
 from app.config import Settings, get_settings
 from app.core.idempotency import claim_turn, fail_turn, request_hash
 from app.core.ids import uuid7
-from app.db.models import AICall, Turn, User
+from app.db.models import AICall, Discovery, Turn, User
 from app.db.models import Item as ItemRow
 from app.db.models import Message as MessageRow
 from app.db.models import Session as SessionRow
@@ -179,7 +179,18 @@ async def _converse(
 ) -> MessageList:
     row = _owned_item(db, user_id, body.item_id, turn)
     note = item_note(row) if row is not None else None
-    picture = _item_photo(settings, row)
+    if row is not None:
+        discovery = db.get(Discovery, row.id)
+        game = db.get(SessionRow, session_id) if session_id else None
+        learning = game is not None and game.workflow_version == "learning_v1"
+        if (discovery is not None and discovery.session_id != session_id) or (
+            learning and not discovery
+        ):
+            fail_turn(db, turn, "ITEM_NOT_OWNED")
+            raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
+        if discovery is not None:
+            note = scored_item(db, row, None).model_dump_json(exclude_none=True)
+    image_sha = row.image_sha256 if row else None
     turn_id = turn.id
     query = select(MessageRow)
     if session_id is None:
@@ -196,6 +207,7 @@ async def _converse(
         (row.role, row.agent, row.text, notes.get(row.attachment_item_id or "")) for row in earlier
     ]
     db.rollback()
+    picture = _item_photo(image_sha)
     llm = llm_for(settings, "tutor")
     temperature = settings.temperatures["tutor"]
 
@@ -235,6 +247,11 @@ async def _converse(
     if stored is None:
         raise APIError(500, "INTERNAL", "The turn was lost")
     turn = stored
+    if session_id is not None and expected_version is not None:
+        fresh = db.get_one(SessionRow, session_id)
+        if fresh.version != expected_version:
+            fail_turn(db, turn, "VERSION_CONFLICT")
+            raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
     for message in messages:
         db.add(
             MessageRow(
@@ -270,10 +287,6 @@ async def _converse(
     turn.response_json = {"http_status": 200, "body": payload.model_dump(mode="json")}
     turn.completed_at = now
     db.commit()
-    if session_id is not None and expected_version is not None:
-        fresh = db.get(SessionRow, session_id)
-        assert fresh is not None
-        assert fresh.version == expected_version
     return payload
 
 
@@ -287,12 +300,11 @@ def _owned_item(db: Session, user_id: str, item_id: str | None, turn: Turn) -> I
     return row
 
 
-def _item_photo(settings: Settings, row: ItemRow | None) -> bytes | None:
-    if row is None or not row.image_sha256:
+def _item_photo(image_sha: str | None) -> bytes | None:
+    if not image_sha:
         return None
-    del settings
     try:
-        return get_blob(get_blob_store(), row.image_sha256)
+        return get_blob(get_blob_store(), image_sha)
     except (OSError, StorageError):
         return None
 

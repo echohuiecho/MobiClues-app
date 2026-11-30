@@ -307,6 +307,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{id}/final-submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Select a discovery after round three and reveal the assigned artifact. */
+        post: operations["submit_final_v1_sessions__id__final_submission_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions/{id}/turns/capture": {
         parameters: {
             query?: never;
@@ -316,7 +333,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Photograph an object, score it, and store the card in one turn. */
+        /** Photograph an object. Learning sessions accept an optional learner_note in the meta JSON. */
         post: operations["capture_v1_sessions__id__turns_capture_post"];
         delete?: never;
         options?: never;
@@ -786,6 +803,25 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** DiscoveryContext */
+        DiscoveryContext: {
+            /** Session Id */
+            session_id: string;
+            /** Round No */
+            round_no: number;
+            /** Learner Note */
+            learner_note: string | null;
+            /** Attributes */
+            attributes: {
+                [key: string]: string;
+            };
+            /** Lineage */
+            lineage: {
+                [key: string]: string;
+            } | null;
+            /** Clue */
+            clue: string;
+        };
         /** EvaluateRequest */
         EvaluateRequest: {
             /** Item Id */
@@ -793,12 +829,19 @@ export interface components {
             /** Text */
             text?: string | null;
         };
+        /** FinalSelection */
+        FinalSelection: {
+            /** Item Id */
+            item_id: string;
+        };
         /** FusionRequest */
         FusionRequest: {
             /** Item A Id */
             item_a_id: string;
             /** Item B Id */
             item_b_id: string;
+            /** Learner Note */
+            learner_note?: string | null;
         };
         /** GuessRequest */
         GuessRequest: {
@@ -879,6 +922,7 @@ export interface components {
             score?: components["schemas"]["Score"] | null;
             /** Score Parts */
             score_parts?: components["schemas"]["ScorePart"][];
+            discovery?: components["schemas"]["DiscoveryContext"] | null;
         };
         /** ItemDetail */
         ItemDetail: {
@@ -904,6 +948,7 @@ export interface components {
             score?: components["schemas"]["Score"] | null;
             /** Score Parts */
             score_parts?: components["schemas"]["ScorePart"][];
+            discovery?: components["schemas"]["DiscoveryContext"] | null;
             /** Scores */
             scores: components["schemas"]["HistoricalScore"][];
             /** Parent Items */
@@ -992,6 +1037,10 @@ export interface components {
         };
         /** Reveal */
         Reveal: {
+            /** Submitted Item Id */
+            submitted_item_id?: string | null;
+            /** Reflection Prompt */
+            reflection_prompt?: string | null;
             artifact: components["schemas"]["ArtifactCard"];
             /** Rounds Used */
             rounds_used: number;
@@ -2428,6 +2477,80 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reveal"];
+                };
+            };
+            /** @description Sign in again */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    submit_final_v1_sessions__id__final_submission_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalSelection"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

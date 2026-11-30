@@ -56,6 +56,14 @@ def test_populated_supabase_upgrade(postgres_root: str) -> None:
         )
         assert connection.execute("SELECT count(*) FROM session_rounds").fetchone() == (0,)
         assert connection.execute("SELECT count(*) FROM participants").fetchone() == (0,)
+        discovery_sql = MIGRATIONS / "20261130000200_session_discovery.sql"
+        connection.execute(discovery_sql.read_bytes())  # type: ignore[arg-type]
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("009",)
+        assert connection.execute("SELECT count(*) FROM session_discoveries").fetchone() == (0,)
+        assert connection.execute("SELECT count(*) FROM final_submissions").fetchone() == (0,)
+        assert connection.execute("SELECT text FROM messages WHERE id='message'").fetchone() == (
+            "My earlier clue",
+        )
 
 
 def test_round_snapshot_survives_reopen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -128,5 +136,5 @@ def test_legacy_sqlite_upgrade_preserves_session(
     command.downgrade(config, "007")
     with get_engine().connect() as db:
         assert db.scalar(text("SELECT version_num FROM alembic_version")) == "007"
-    command.upgrade(config, "008")
+    command.upgrade(config, "head")
     assert client.get("/v1/sessions/active").json()["id"] == session_id

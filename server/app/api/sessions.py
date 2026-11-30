@@ -10,13 +10,25 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_user
 from app.api.errors import PROBLEM_RESPONSES, APIError
-from app.api.schemas import Clue, Difficulty, Reveal, SessionStart
+from app.api.schemas import Clue, Difficulty, FinalSelection, Reveal, SessionStart
 from app.api.schemas import Session as SessionBody
 from app.config import get_settings
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.ids import uuid7
-from app.core.reveal import build_reveal
-from app.db.models import Artifact, Turn, User
+from app.core.reveal import CLOSING_REFLECTION, build_reveal
+from app.core.versions import require_version
+from app.db.models import (
+    Artifact,
+    Discovery,
+    Event,
+    FinalSubmission,
+    Item,
+    Message,
+    SessionRound,
+    Turn,
+    User,
+)
+from app.db.models import Clue as ClueRow
 from app.db.models import Session as SessionRow
 from app.observability import request_id_var
 from app.storage.artifact_images import load_artifact_image
@@ -27,6 +39,11 @@ router = APIRouter(responses=PROBLEM_RESPONSES)
 
 def current_clue(db: Session, row: SessionRow) -> Clue | None:
     """The clue for the round that is about to be played."""
+    if row.workflow_version == "learning_v1":
+        snapshot = db.get(SessionRound, (row.id, row.round_no))
+        if snapshot and snapshot.latest_clue_id:
+            clue = db.get_one(ClueRow, snapshot.latest_clue_id)
+            return Clue(level=clue.level, dimension=clue.dimension, text=clue.text)
     artifact = db.get(Artifact, row.artifact_id)
     ladder = artifact.clue_ladder if artifact is not None else None
     if not isinstance(ladder, list) or not ladder:
@@ -37,7 +54,7 @@ def current_clue(db: Session, row: SessionRow) -> Clue | None:
 
 
 def _difficulty(db: Session | None, row: SessionRow) -> Difficulty | None:
-    if db is None:
+    if db is None or row.workflow_version == "learning_v1":
         return None
     artifact = db.get(Artifact, row.artifact_id)
     if artifact is None:
@@ -118,6 +135,7 @@ def start_session(
         db,
         user_id=user.id,
         session_id=None,
+        assigns_session=True,
         key=idempotency_key,
         kind="chat",
         digest=digest,
@@ -245,6 +263,18 @@ def end_session(
         response.headers["Idempotent-Replay"] = "true"
         return Reveal.model_validate(replay["body"])
     game = _require_owned(db, user, id)
+    if game.workflow_version == "learning_v1":
+        selected = db.get(FinalSubmission, id)
+        if selected is None:
+            fail_turn(db, turn, "VALIDATION_ERROR")
+            raise APIError(409, "VALIDATION_ERROR", "Submit a final item after round three")
+        submitted = db.get_one(Turn, selected.turn_id)
+        assert submitted.response_json is not None
+        reveal = Reveal.model_validate(submitted.response_json["body"])
+        finish_turn(
+            db, turn, status="completed", http_status=200, body=reveal.model_dump(mode="json")
+        )
+        return reveal
     artifact = db.get(Artifact, game.artifact_id)
     if artifact is None:
         fail_turn(db, turn, "INTERNAL")
@@ -257,3 +287,88 @@ def end_session(
     turn.session_id = game.id
     finish_turn(db, turn, status="completed", body=reveal.model_dump(mode="json"), http_status=200)
     return reveal
+
+
+@router.post("/v1/sessions/{id}/final-submission", response_model=Reveal)
+def submit_final(
+    id: str,
+    body: FinalSelection,
+    response: Response,
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
+    if_match: Annotated[str, Header(alias="If-Match")],
+) -> Reveal:
+    """Select a discovery after round three and reveal the assigned artifact."""
+    game = _require_owned(db, user, id)
+    digest = request_hash({"action": "final_submission", "session": id, "item": body.item_id})
+    turn, replay = claim_turn(
+        db, user_id=user.id, session_id=id, key=idempotency_key, kind="chat", digest=digest
+    )
+    if replay is not None:
+        response.headers["Idempotent-Replay"] = "true"
+        return Reveal.model_validate(replay["body"])
+    try:
+        require_version(game, if_match)
+        snapshot = db.get(SessionRound, (id, game.round_no))
+        if (
+            game.workflow_version != "learning_v1"
+            or not snapshot
+            or snapshot.phase != "final_submission"
+        ):
+            raise APIError(
+                409, "VALIDATION_ERROR", "Finish the third round before selecting an item"
+            )
+        record = db.get(Discovery, body.item_id)
+        item = db.get(Item, body.item_id)
+        if (
+            record is None
+            or record.session_id != id
+            or item is None
+            or item.owner_id != user.id
+            or item.discarded_at
+        ):
+            raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
+        reveal = build_reveal(db, game, db.get_one(Artifact, game.artifact_id))
+        reveal.submitted_item_id, reveal.reflection_prompt = item.id, CLOSING_REFLECTION
+        now = datetime.now(UTC)
+        turn_id, owner, item_id = turn.id, user.id, item.id
+        game.status, game.ended_at, game.version = "ended", now, game.version + 1
+        db.flush()
+        snapshot.phase = "revealed"
+        snapshot.turn_sequence += 1
+        db.add_all(
+            [
+                FinalSubmission(session_id=id, item_id=item_id, turn_id=turn_id),
+                Event(
+                    id=uuid7(),
+                    user_id=owner,
+                    session_id=id,
+                    turn_id=turn_id,
+                    type="final.submitted",
+                    payload={"item_id": item_id, "sequence": snapshot.turn_sequence},
+                    created_at=now,
+                ),
+                Message(
+                    id=uuid7(),
+                    session_id=id,
+                    turn_id=turn_id,
+                    role="agent",
+                    agent="tutor",
+                    text=CLOSING_REFLECTION,
+                    attachment_item_id=item_id,
+                    created_at=now,
+                ),
+            ]
+        )
+        finish_turn(
+            db, turn, status="completed", http_status=200, body=reveal.model_dump(mode="json")
+        )
+        return reveal
+    except APIError as exc:
+        fail_turn(db, turn, exc.code)
+        raise
+    except Exception:
+        db.rollback()
+        fail_turn(db, turn, "VERSION_CONFLICT")
+        raise

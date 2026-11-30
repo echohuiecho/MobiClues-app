@@ -8,10 +8,19 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_user
 from app.api.errors import PROBLEM_RESPONSES, APIError
-from app.api.schemas import HistoricalScore, Item, ItemDetail, ItemPage, Score, score_parts_from
+from app.api.schemas import (
+    DiscoveryContext,
+    HistoricalScore,
+    Item,
+    ItemDetail,
+    ItemPage,
+    Score,
+    score_parts_from,
+)
 from app.core.ids import uuid7
-from app.db.models import Event, ItemScore, Trade, User
+from app.db.models import Clue, Discovery, Event, ItemScore, Trade, User
 from app.db.models import Item as ItemRow
+from app.db.models import Session as Game
 from app.storage.blobs import get_blob
 from app.storage.store import get_blob_store
 
@@ -55,8 +64,19 @@ def public_item(row: ItemRow, score: ItemScore | None) -> Item:
 
 
 def scored_item(db: Session, row: ItemRow, score: ItemScore | None) -> Item:
-    del db
-    return public_item(row, score)
+    record = db.get(Discovery, row.id)
+    if record is None:
+        return public_item(row, score)
+    result = public_item(row, db.get_one(ItemScore, record.score_id))
+    result.discovery = DiscoveryContext(
+        session_id=record.session_id,
+        round_no=record.round_no,
+        attributes=record.attributes,
+        lineage=record.lineage,
+        learner_note=record.learner_note,
+        clue=db.get_one(Clue, record.clue_id).text,
+    )
+    return result
 
 
 def latest_score(db: Session, item_id: str) -> ItemScore | None:
@@ -80,9 +100,18 @@ def inventory(
     cursor: str | None = None,
 ) -> ItemPage:
     """List the signed-in player's active inventory cards."""
+    game = db.scalar(select(Game).where(Game.user_id == user.id, Game.status == "active"))
+    discoveries = select(Discovery.item_id)
+    scope = (
+        ItemRow.id.in_(discoveries.where(Discovery.session_id == game.id))
+        if game and game.workflow_version == "learning_v1"
+        else ItemRow.id.not_in(discoveries)
+    )
     rows = list(
         db.scalars(
-            select(ItemRow).where(ItemRow.owner_id == user.id, ItemRow.discarded_at.is_(None))
+            select(ItemRow).where(
+                ItemRow.owner_id == user.id, ItemRow.discarded_at.is_(None), scope
+            )
         )
     )
     rows.sort(key=lambda row: (row.created_at, row.id), reverse=True)
@@ -147,6 +176,8 @@ def discard_item(
         raise APIError(404, "VALIDATION_ERROR", "That item was not found")
     if row.owner_id != user.id:
         raise APIError(403, "ITEM_NOT_OWNED", "That item isn't in your inventory")
+    if db.get(Discovery, row.id) is not None:
+        raise APIError(409, "VALIDATION_ERROR", "Keep this item for the expedition debrief")
     if row.discarded_at is not None:
         return
     now = datetime.now(UTC)

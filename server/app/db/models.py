@@ -172,6 +172,7 @@ class Item(Base):
 class ItemScore(Base):
     __tablename__ = "item_scores"
     __table_args__ = (
+        Index("uq_item_score_discovery", "session_id", "item_id", "turn_id", "id", unique=True),
         CheckConstraint("conceptual >= 0 AND conceptual <= 10", name="ck_score_conceptual"),
         CheckConstraint("cultural >= 0 AND cultural <= 10", name="ck_score_cultural"),
         CheckConstraint("visual >= 0 AND visual <= 10", name="ck_score_visual"),
@@ -220,7 +221,10 @@ class Message(Base):
 
 class Clue(Base):
     __tablename__ = "clues"
-    __table_args__ = (Index("uq_clues_session_id_id", "session_id", "id", unique=True),)
+    __table_args__ = (
+        Index("uq_clues_session_id_id", "session_id", "id", unique=True),
+        Index("uq_clue_discovery", "session_id", "turn_id", "id", unique=True),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"))
@@ -288,6 +292,71 @@ class SessionRound(Base):
             questions=self.questions,
             debriefed=self.debriefed,
         )
+
+
+class Discovery(Base):
+    __tablename__ = "session_discoveries"
+    __table_args__ = (
+        UniqueConstraint("session_id", "item_id", name="uq_discovery_session_item"),
+        CheckConstraint(
+            "(parent_a_id IS NULL AND parent_b_id IS NULL) OR "
+            "(parent_a_id IS NOT NULL AND parent_b_id IS NOT NULL AND parent_a_id <> parent_b_id "
+            "AND item_id <> parent_a_id AND item_id <> parent_b_id)",
+            name="ck_discovery_parents",
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "round_no"], ["session_rounds.session_id", "session_rounds.round_no"]
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "item_id", "turn_id", "score_id"],
+            [
+                "item_scores.session_id",
+                "item_scores.item_id",
+                "item_scores.turn_id",
+                "item_scores.id",
+            ],
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "turn_id", "clue_id"], ["clues.session_id", "clues.turn_id", "clues.id"]
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "parent_a_id"],
+            ["session_discoveries.session_id", "session_discoveries.item_id"],
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "parent_b_id"],
+            ["session_discoveries.session_id", "session_discoveries.item_id"],
+        ),
+    )
+
+    item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(36))
+    round_no: Mapped[int]
+    turn_id: Mapped[str] = mapped_column(String(36), unique=True)
+    score_id: Mapped[str] = mapped_column(String(36))
+    clue_id: Mapped[str] = mapped_column(String(36))
+    parent_a_id: Mapped[str | None] = mapped_column(String(36))
+    parent_b_id: Mapped[str | None] = mapped_column(String(36))
+    attributes: Mapped[dict[str, str]] = mapped_column(JSON)
+    lineage: Mapped[dict[str, str] | None] = mapped_column(JSON(none_as_null=True))
+    learner_note: Mapped[str | None] = mapped_column(Text)
+    policy_version: Mapped[str] = mapped_column(String(32))
+    profile_version: Mapped[str] = mapped_column(String(64))
+
+
+class FinalSubmission(Base):
+    __tablename__ = "final_submissions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["session_id", "item_id"],
+            ["session_discoveries.session_id", "session_discoveries.item_id"],
+        ),
+        ForeignKeyConstraint(["session_id", "turn_id"], ["turns.session_id", "turns.id"]),
+    )
+
+    session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"), primary_key=True)
+    item_id: Mapped[str] = mapped_column(String(36))
+    turn_id: Mapped[str] = mapped_column(String(36), unique=True)
 
 
 class Guess(Base):

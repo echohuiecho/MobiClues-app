@@ -4,6 +4,16 @@ import io
 from PIL import Image, ImageDraw
 from pydantic import BaseModel
 
+from app.agents.discovery_schemas import (
+    Attributes,
+    Evidence,
+    FacetEvidence,
+    Facets,
+    FusedCreation,
+    Lineage,
+    PhotoCreation,
+    Relevance,
+)
 from app.agents.schemas import (
     ArtifactDraft,
     DimensionScore,
@@ -81,6 +91,38 @@ class MockLLM:
         digest: str,
     ) -> BaseModel:
         text = _text(parts)
+        if schema in (PhotoCreation, FusedCreation):
+            attrs = Attributes(
+                function="counting", material="paper", appearance="marked", context="desk"
+            )
+            if schema is PhotoCreation:
+                return PhotoCreation(
+                    valid=True,
+                    reason=None,
+                    title="Marked Object",
+                    description=_DESCRIPTION,
+                    attributes=attrs,
+                )
+            return FusedCreation(
+                title="Counting Board",
+                description=_DESCRIPTION,
+                attributes=attrs,
+                lineage=Lineage(
+                    from_a="ruled rows",
+                    from_b="movable counters",
+                    integrating_idea="place counters in rows",
+                ),
+                image_prompt="Counting board with rows and counters on a plain background.",
+            )
+        if schema is Relevance:
+            evidence = FacetEvidence(matched=["visible marks"], partial=[], missing=[])
+            return Relevance(
+                evidence=Evidence(conceptual=evidence, cultural=evidence, visual=evidence),
+                reasoning="Mock calibration",
+                scores=Facets(conceptual=7, cultural=4, visual=5),
+                confidence="medium",
+                flags=[],
+            )
         if schema is ItemDescription:
             titles = ("Ceramic Tea Mug", "Woven Basket", "Paper Lantern", "Metal Pot Lid")
             title = titles[int(digest[:2], 16) % len(titles)]

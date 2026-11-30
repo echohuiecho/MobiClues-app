@@ -1,4 +1,5 @@
 import hashlib
+import json
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -17,13 +18,14 @@ from app.api.schemas import (
     TurnResult,
 )
 from app.config import get_settings
+from app.core.discovery import discover
 from app.core.evaluate import evaluate_turn
 from app.core.fusion import fusion_turn
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.orchestrator import EmptyFinder, EmptyReader, capture_turn
 from app.core.referee import judge_guess
 from app.core.reveal import build_reveal
-from app.db.models import Artifact, User
+from app.db.models import Artifact, Discovery, User
 from app.db.models import Guess as GuessRow
 from app.db.models import Item as ItemRow
 from app.db.models import Message as MessageRow
@@ -44,7 +46,7 @@ async def capture(
     image: Annotated[UploadFile, File()],
     meta: Annotated[str, Form()],
 ) -> TurnResult:
-    """Photograph an object, score it, and store the card in one turn."""
+    """Photograph an object. Learning sessions accept an optional learner_note in the meta JSON."""
     raw = await image.read()
     digest = request_hash({"meta": meta, "sha256": hashlib.sha256(raw).hexdigest()})
     turn, replay = claim_turn(
@@ -73,6 +75,27 @@ async def capture(
     finder = getattr(request.app.state, "face_finder", EmptyFinder())
     reader = getattr(request.app.state, "text_reader", EmptyReader())
     try:
+        if game.workflow_version == "learning_v1":
+            try:
+                metadata = json.loads(meta)
+            except ValueError as exc:
+                raise APIError(422, "VALIDATION_ERROR", "Invalid photo metadata") from exc
+            if not isinstance(metadata, dict):
+                raise APIError(422, "VALIDATION_ERROR", "Expected photo metadata")
+            note = metadata.get("learner_note")
+            if note is not None and (not isinstance(note, str) or len(note) > 300):
+                raise APIError(422, "VALIDATION_ERROR", "Use a note of up to 300 characters")
+            return await discover(
+                db,
+                get_settings(),
+                game,
+                turn,
+                if_match,
+                photo=raw,
+                note=note,
+                finder=finder,
+                reader=reader,
+            )
         return await capture_turn(
             db,
             settings=get_settings(),
@@ -94,6 +117,7 @@ async def capture(
 async def fuse(
     id: str,
     body: FusionRequest,
+    request: Request,
     response: Response,
     user: Annotated[User, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
@@ -101,7 +125,7 @@ async def fuse(
     if_match: Annotated[str, Header(alias="If-Match")],
 ) -> TurnResult:
     """Fuse two owned items into one new card and score it."""
-    digest = request_hash(body.model_dump())
+    digest = request_hash(body.model_dump(exclude_none=True))
     turn, replay = claim_turn(
         db,
         user_id=user.id,
@@ -136,6 +160,26 @@ async def fuse(
     if left.id == right.id:
         fail_turn(db, turn, "SAME_ITEM")
         raise APIError(422, "SAME_ITEM", "Choose two different items")
+    if game.workflow_version == "learning_v1":
+        try:
+            return await discover(
+                db,
+                get_settings(),
+                game,
+                turn,
+                if_match,
+                parents=(left, right),
+                note=body.learner_note,
+                finder=getattr(request.app.state, "face_finder", EmptyFinder()),
+                reader=getattr(request.app.state, "text_reader", EmptyReader()),
+            )
+        except APIError as exc:
+            if turn.status == "pending":
+                fail_turn(db, turn, exc.code)
+            raise
+    if any(db.get(Discovery, item.id) is not None for item in (left, right)):
+        fail_turn(db, turn, "ITEM_NOT_OWNED")
+        raise APIError(403, "ITEM_NOT_OWNED", "Choose items from this expedition")
     if game.fusion_round == game.round_no:
         finish_turn(
             db,
@@ -193,6 +237,11 @@ async def evaluate(
     if game is None or game.user_id != user.id or item is None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That item was not found")
+    if game.workflow_version == "learning_v1" or db.get(Discovery, item.id) is not None:
+        fail_turn(db, turn, "VALIDATION_ERROR")
+        raise APIError(
+            409, "VALIDATION_ERROR", "Discovery already records each learning item’s score"
+        )
     try:
         return await evaluate_turn(
             db,
@@ -234,6 +283,9 @@ def guess(
     if game is None or game.user_id != user.id:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+    if game.workflow_version == "learning_v1":
+        fail_turn(db, turn, "VALIDATION_ERROR")
+        raise APIError(409, "VALIDATION_ERROR", "Discuss your guess with the tutor")
     require_version(game, if_match)
     artifact = db.get(Artifact, game.artifact_id)
     if artifact is None:

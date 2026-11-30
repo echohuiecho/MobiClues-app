@@ -144,18 +144,19 @@ def _reject(  # noqa: PLR0913
     title: str,
     detail: str,
     detector: str,
+    status: int = 422,
 ) -> NoReturn:
     problem = {
         "type": f"https://mobiclues.app/errors/{code}",
         "title": title,
-        "status": 422,
+        "status": status,
         "code": code,
         "detail": detail,
         "retryable": False,
     }
     turn.status = "rejected"
     turn.error_code = code
-    turn.response_json = {"http_status": 422, "body": problem}
+    turn.response_json = {"http_status": status, "body": problem}
     turn.completed_at = _now()
     turn.timings_ms = draft.timings
     db.add(
@@ -182,7 +183,7 @@ def _reject(  # noqa: PLR0913
     )
     _insert_calls(db, turn.id, draft)
     db.commit()
-    raise APIError(422, code, title, detail)
+    raise APIError(status, code, title, detail)
 
 
 def _insert_calls(db: Session, turn_id: str, draft: CaptureDraft) -> None:

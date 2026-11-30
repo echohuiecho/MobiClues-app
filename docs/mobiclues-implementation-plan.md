@@ -24,7 +24,7 @@ Example walkthrough. Start in Play, answer the opening probes in Chat, then retu
 
 ## Database migrations
 
-[Revision 008](../supabase/migrations/20261130000100_learning_sessions.sql) is implemented. Each later revision adds a timestamped Supabase migration, advances the schema stamp, and updates the models and offline compatibility tests. The app uses the Supabase Data API in all environments.
+[Revision 008](../supabase/migrations/20261130000100_learning_sessions.sql) and [revision 009](../supabase/migrations/20261130000200_session_discovery.sql) are implemented. Each later revision adds a timestamped Supabase migration, advances the schema stamp, and updates the models and offline compatibility tests. The app uses the Supabase Data API in all environments.
 
 | Alembic revision and Supabase file | Changes |
 | --- | --- |
@@ -46,6 +46,8 @@ Implement a typed LangGraph state for the current round, learner label and ratio
 5. The **Discovery Engine** uses the supplied v3 Creator and Fusion specifications with target-blind inputs. Render the fused item from its description. The Scorer receives image, text, note, and the private artifact profile. Configure weights of 50% conceptual, 25% cultural, and 25% visual. Round the aggregate to one decimal and map cutoffs 3, 5, 7, and 9 to N/R/SR/SSR/UR. Issue a templated clue and direction of change. Exclude legacy similarity lifts and early-win rules from this scoring policy. Key the cache by all scoring inputs and versions, including the note.
 
 Route model work through the existing providers and record every attempt in `ai_calls`. Verify model IDs and budgets through the project's configuration. Claim the action's idempotency key, read the state, and release the read transaction before model and storage work. Commit the accepted action's outputs, ordered events, counters, snapshot, and replay response together under an in-transaction version check. Failed attempts retain operational accounting without consuming allowances. Replays return the committed response. Apply the same rule to chat, discovery, round closure, and final submission.
+
+The discovery API operates on persisted learning rounds. [The discovery acceptance test](../server/tests/test_discovery.py) starts with an assessed round and supplies the round-three handoff to verify final selection. Enrollment from the phone and the Knowledge Checker transitions remain later milestones.
 
 ## Compatibility and delivery
 
