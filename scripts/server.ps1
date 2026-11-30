@@ -5,7 +5,7 @@
 .EXAMPLE
   ./scripts/server.ps1 setup     # uv sync, migrate, seed
   ./scripts/server.ps1 dev       # FastAPI on 0.0.0.0:8000 with reload
-  ./scripts/server.ps1 openapi   # export contracts/openapi.yaml, then regenerate mobile types
+  ./scripts/server.ps1 openapi   # export server/contracts/openapi.yaml, then regenerate mobile types
 #>
 param(
   [Parameter(Position = 0)]
@@ -64,7 +64,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'npm run gen:api failed' }
       }
       finally { Pop-Location }
-      Write-Host 'Updated contracts/openapi.yaml and mobile/src/api/schema.d.ts. Add a line to contracts/CHANGELOG.md.'
+      Write-Host 'Updated server/contracts/openapi.yaml and mobile/src/api/schema.d.ts. Add a line to server/contracts/CHANGELOG.md.'
     }
     'smoke' { Invoke-Uv @('run', 'python', '-m', 'scripts.smoke') }
     'purge' { Invoke-Uv @('run', 'python', '-m', 'scripts.purge') }

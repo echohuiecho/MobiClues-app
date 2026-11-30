@@ -2,7 +2,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## MobiClues rules
 
-1. The phone and the server meet only at `../contracts/openapi.yaml`. Never edit `src/api/schema.d.ts`; run `npm run gen:api` (or `../scripts/server.ps1 openapi`) after a server contract change. Contract changes start in `../server`, additive only. Metro watches `../contracts` through `metro.config.js`.
+1. The phone and the server meet only at `../server/contracts/openapi.yaml`. Never edit `src/api/schema.d.ts`; run `npm run gen:api` (or `../scripts/server.ps1 openapi`) after a server contract change. Contract changes start in `../server`, additive only. Metro watches `../server/contracts` through `metro.config.js`.
 2. Never log tokens, image bytes, or text read from a photo. The request log holds endpoint, status, request id, and timings only.
 3. Every photo goes through `src/privacy/sanitize.ts` before upload. Do not upload a camera or library URI directly.
 4. Turns, guesses, messages, and trades carry an idempotency key; a resend must reuse the same key.

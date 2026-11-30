@@ -5,16 +5,18 @@ Status: Accepted (development). Revisit the face check before a participant stud
 
 ## Context
 
-The Swift app needs a Mac and Xcode to build. The team works on Windows. The server and the contract (`contracts/openapi.yaml`) stay as they are.
+The Swift app needs a Mac and Xcode to build. The team works on Windows. The server and the contract (`server/contracts/openapi.yaml`) stay as they are.
 
 ## Decision
 
-Rebuild the phone app with Expo SDK 58, Expo Router, and TypeScript, and port the Swift app feature by feature. The repository `MobiClues-app` keeps `mobile/` (the Expo app), `server/` (FastAPI, copied unchanged from the original repository), and one shared `contracts/` folder. The server's `export_openapi` writes there, and the app generates its types from it. The Swift app stays in the original repository as a reference.
+Rebuild the phone app with Expo SDK 58, Expo Router, and TypeScript, and port the Swift app feature by feature. The repository `MobiClues-app` keeps `mobile/` (the Expo app), `server/` (FastAPI, copied unchanged from the original repository), and one shared `server/contracts/` folder. The server's `export_openapi` writes there, and the app generates its types from it. The Swift app stays in the original repository as a reference.
+
+Keeping the contract inside the server’s deployment directory lets the API read its privacy patterns on DigitalOcean. Metro watches that same directory for the mobile app’s fixtures and privacy checks.
 
 | Swift | Expo |
 |---|---|
 | `LiveAPIClient`, `RetryPolicy` | `src/api/live.ts`, `src/api/retry.ts`. Same timeouts, the same 1/2/4 s back-off, and the same key reused for every retry. `If-Match` carries the session version. |
-| `MockAPIClient` | `src/api/mock.ts`, built from `contracts/fixtures` |
+| `MockAPIClient` | `src/api/mock.ts`, built from `server/contracts/fixtures` |
 | `Problem`, `UserFacingError` | `src/api/problem.ts`. Every problem code maps to the same recovery action. |
 | `KeychainTokenStore` | `expo-secure-store` (`AFTER_FIRST_UNLOCK`) |
 | `Outbox` (one JSON file) | `src/storage/outbox.ts`. Waiting photos are separate files, and the JSON holds their paths. |

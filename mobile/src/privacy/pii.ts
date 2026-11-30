@@ -1,4 +1,4 @@
-import patternFile from '../../../contracts/pii_patterns.json';
+import patternFile from '../../../server/contracts/pii_patterns.json';
 
 export interface PIIPattern {
   name: string;
@@ -36,7 +36,7 @@ export function passesLuhn(digits: string): boolean {
 }
 
 /**
- * The shared personal-data patterns from contracts/pii_patterns.json, matched case-insensitively.
+ * The shared personal-data patterns from server/contracts/pii_patterns.json, matched case-insensitively.
  * The server uses the same file, so phone and server agree on what counts.
  */
 export class TextPIIScanner {

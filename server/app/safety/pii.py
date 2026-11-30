@@ -11,7 +11,7 @@ from PIL import Image
 from app.api.errors import APIError
 from app.config import SERVER_ROOT
 
-_PATTERNS_PATH = SERVER_ROOT.parent / "contracts" / "pii_patterns.json"
+_PATTERNS_PATH = SERVER_ROOT / "contracts" / "pii_patterns.json"
 
 
 class TextReader(Protocol):

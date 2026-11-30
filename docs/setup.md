@@ -18,7 +18,7 @@ From the repository root:
 | `./scripts/server.ps1 migrate` | Verify the schema revision after applying the SQL migrations to Supabase |
 | `./scripts/server.ps1 check` | ruff, mypy, pytest on SQLite, and pytest again through the Data API driver |
 | `./scripts/server.ps1 seed` | Load the 24 heritage (Hard) and 24 everyday (Easy) artifacts |
-| `./scripts/server.ps1 openapi` | Rewrite `contracts/openapi.yaml` and regenerate `mobile/src/api/schema.d.ts` |
+| `./scripts/server.ps1 openapi` | Rewrite `server/contracts/openapi.yaml` and regenerate `mobile/src/api/schema.d.ts` |
 | `./scripts/server.ps1 verify-models` | Check model ids when a key is set; otherwise it skips |
 | `./scripts/server.ps1 smoke` | One live call per configured provider; skips without a key |
 | `./scripts/server.ps1 purge` | Clear the local blob directory if local image storage is configured |
@@ -33,7 +33,7 @@ While that server is running, the same process serves the API docs:
 - ReDoc at `http://127.0.0.1:8000/redoc`
 - The JSON spec at `http://127.0.0.1:8000/openapi.json`
 
-`contracts/openapi.yaml` is the committed copy of that spec. The wire version in the file stays `1.0.0`. Changes are in `contracts/CHANGELOG.md`.
+`server/contracts/openapi.yaml` is the committed copy of that spec. The wire version in the file stays `1.0.0`. Changes are in `server/contracts/CHANGELOG.md`.
 
 ## Reaching the phone
 

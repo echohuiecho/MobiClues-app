@@ -50,7 +50,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 configure_logging()
 _DESCRIPTION = (
-    "Wire version 1.0.0. Additive notes for the phone contract are in contracts/CHANGELOG.md."
+    "Wire version 1.0.0. Additive notes for the phone contract are in "
+    "server/contracts/CHANGELOG.md."
 )
 app = FastAPI(
     title="MobiClues API",

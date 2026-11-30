@@ -67,7 +67,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "gen:api": "npx --yes openapi-typescript@7.13.0 ../contracts/openapi.yaml -o src/api/schema.d.ts",
+    "gen:api": "npx --yes openapi-typescript@7.13.0 ../server/contracts/openapi.yaml -o src/api/schema.d.ts",
     "gen:i18n": "node scripts/convert-xcstrings.mjs",
     "check": "npm run typecheck && npm test -- --ci"
   },

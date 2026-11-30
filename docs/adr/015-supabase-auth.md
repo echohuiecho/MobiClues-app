@@ -14,7 +14,7 @@ The server issued its own 30-day JWTs, from a device id ("Explorer" accounts) or
 - **The server only verifies.** It checks tokens against the project's JWKS (ES256), with issuer, audience, expiry and 60 s of leeway. A legacy HS256 secret is optional. The Supabase user id is `public.users.id`, and the row is created on the player's first request.
 - **Only MobiClues accounts get in.** A token must carry `app_metadata.mobiclues` = `player` or `admin`. Only the service-role key can set it, so self-registered accounts are refused even when public sign-ups are on. Admins create players through `POST /v1/admin/users`, which calls the Auth Admin API.
 - **The first admin** is created at start-up from `MOBICLUES_ADMIN_EMAIL` / `MOBICLUES_ADMIN_PASSWORD`.
-- **No more Explorer accounts.** `POST /v1/auth/device` and `POST /v1/auth/login` answer `410 GONE`, and the app's account switcher is removed. This is a deliberate breaking change to the contract, recorded as 1.1.0 in `contracts/CHANGELOG.md`.
+- **No more Explorer accounts.** `POST /v1/auth/device` and `POST /v1/auth/login` answer `410 GONE`, and the app's account switcher is removed. This is a deliberate breaking change to the contract, recorded as 1.1.0 in `server/contracts/CHANGELOG.md`.
 
 ## Consequences
 

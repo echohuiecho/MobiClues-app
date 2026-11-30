@@ -43,7 +43,7 @@ def test_the_spec_keeps_the_wire_version_and_documents_bearer_problems() -> None
     spec = app.openapi()
     info = spec["info"]
     assert info["version"] == "1.0.0"
-    assert "contracts/CHANGELOG.md" in info["description"]
+    assert "server/contracts/CHANGELOG.md" in info["description"]
     scheme = spec["components"]["securitySchemes"]["HTTPBearer"]
     assert scheme["type"] == "http"
     assert scheme["scheme"] == "bearer"

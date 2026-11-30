@@ -5,8 +5,8 @@ from typing import Any
 import yaml
 from app.config import SERVER_ROOT
 
-SPEC_PATH = SERVER_ROOT.parent / "contracts" / "openapi.yaml"
-FIXTURES = SERVER_ROOT.parent / "contracts" / "fixtures"
+SPEC_PATH = SERVER_ROOT / "contracts" / "openapi.yaml"
+FIXTURES = SERVER_ROOT / "contracts" / "fixtures"
 
 PAYLOADS = {
     "payload_health.json": "HealthStatus",

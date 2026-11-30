@@ -21,7 +21,7 @@ from app.api.schemas import (
 )
 from app.config import SERVER_ROOT
 
-FIXTURES = SERVER_ROOT.parent / "contracts" / "fixtures"
+FIXTURES = SERVER_ROOT / "contracts" / "fixtures"
 
 MODELS: dict[str, type] = {
     "payload_health.json": HealthStatus,

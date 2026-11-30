@@ -9,7 +9,7 @@ import { compareTiers, isAdmin, isCompatible, TIERS } from '../api/types';
 
 // Ports ios/Packages/MobiCluesCore/Tests/MobiCluesCoreTests/ContractTests.swift.
 
-const FIXTURES = join(__dirname, '..', '..', '..', 'contracts', 'fixtures');
+const FIXTURES = join(__dirname, '..', '..', '..', 'server', 'contracts', 'fixtures');
 
 function fixture<T = Record<string, unknown>>(name: string): T {
   return JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')) as T;

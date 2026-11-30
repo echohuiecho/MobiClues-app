@@ -1,9 +1,9 @@
 # MobiClues
 
-This repository holds the Expo phone app (`mobile/`), the FastAPI server (`server/`), and the shared HTTP contract (`contracts/`). The phone and the server meet only at `contracts/openapi.yaml`. The Expo app has its own rules in `mobile/AGENTS.md`.
+This repository holds the Expo phone app (`mobile/`), the FastAPI server (`server/`), and the shared HTTP contract (`server/contracts/`). The phone and the server meet only at `server/contracts/openapi.yaml`. The Expo app has its own rules in `mobile/AGENTS.md`.
 
 ```
-contracts/   openapi.yaml, pii_patterns.json, fixtures/: the only thing both sides share
+server/contracts/   openapi.yaml, pii_patterns.json, fixtures/: the only thing both sides share
 server/      FastAPI, Python 3.12 with uv. Supabase Postgres in development and production
 supabase/    Supabase CLI project and SQL migrations for the hosted database (see docs/supabase.md)
 mobile/      Expo SDK 58 app (React Native, Expo Router, TypeScript)
@@ -13,7 +13,7 @@ scripts/     server.ps1: Windows stand-in for the server Makefile
 
 ## Build rules for the server
 
-1. Change an endpoint or field only by changing the FastAPI models, running `./scripts/server.ps1 openapi` (it rewrites `contracts/openapi.yaml` and regenerates `mobile/src/api/schema.d.ts`), and adding a line to `contracts/CHANGELOG.md`. Do not make a breaking change. Additive fields are fine.
+1. Change an endpoint or field only by changing the FastAPI models, running `./scripts/server.ps1 openapi` (it rewrites `server/contracts/openapi.yaml` and regenerates `mobile/src/api/schema.d.ts`), and adding a line to `server/contracts/CHANGELOG.md`. Do not make a breaking change. Additive fields are fine.
 2. Model ids, API keys, temperatures, tier cut-offs, weights, and timeouts live in `server/config/` and `server/.env`. Nothing model-specific is hardcoded.
 3. Commit `.env.example` only. Never log keys, image bytes, or text extracted from a rejected image.
 4. Every model call goes through `server/app/providers/` and is recorded in `ai_calls`.

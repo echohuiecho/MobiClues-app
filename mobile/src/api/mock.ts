@@ -1,10 +1,10 @@
-import learningFixture from '../../../contracts/fixtures/payload_session_learning.json';
-import authFixture from '../../../contracts/fixtures/payload_auth.json';
-import healthFixture from '../../../contracts/fixtures/payload_health.json';
-import inventoryFixture from '../../../contracts/fixtures/payload_inventory.json';
-import metaFixture from '../../../contracts/fixtures/payload_meta.json';
-import revealFixture from '../../../contracts/fixtures/payload_reveal.json';
-import tradeFixture from '../../../contracts/fixtures/payload_trade.json';
+import learningFixture from '../../../server/contracts/fixtures/payload_session_learning.json';
+import authFixture from '../../../server/contracts/fixtures/payload_auth.json';
+import healthFixture from '../../../server/contracts/fixtures/payload_health.json';
+import inventoryFixture from '../../../server/contracts/fixtures/payload_inventory.json';
+import metaFixture from '../../../server/contracts/fixtures/payload_meta.json';
+import revealFixture from '../../../server/contracts/fixtures/payload_reveal.json';
+import tradeFixture from '../../../server/contracts/fixtures/payload_trade.json';
 import type { ApiClient } from './client';
 import type { IdempotencyKey } from './idempotency';
 import { Problem } from './problem';
@@ -75,7 +75,7 @@ function problem(code: string, status: number, retryable = false, sessionId?: st
 }
 
 /**
- * An in-memory server built from contracts/fixtures. It replays idempotent requests and enforces
+ * An in-memory server built from server/contracts/fixtures. It replays idempotent requests and enforces
  * versions the way the real server does, so the whole game can be played offline. Replaces MockAPIClient.swift.
  */
 export class MockApiClient implements ApiClient {
