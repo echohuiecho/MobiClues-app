@@ -10,6 +10,8 @@ from app.storage.store import LocalBlobStore
 from sqlalchemy import text
 
 EXPECTED = {
+    "participants",
+    "session_rounds",
     "users",
     "artifacts",
     "sessions",
@@ -29,7 +31,7 @@ EXPECTED = {
 
 
 @pytest.mark.sqlite_only
-def test_migration_creates_fifteen_tables(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_migration_creates_model_tables(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     database = tmp_path / "mobiclues.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database}")
     reset_settings()
@@ -94,7 +96,8 @@ def test_an_existing_database_gains_columns_without_dropping_users(tmp_path, mon
         """
     )
     setup.close()
-    command.upgrade(Config(str(SERVER_ROOT / "alembic.ini")), "head")
+    # This partial historical schema exercises the user-column upgrade through 007.
+    command.upgrade(Config(str(SERVER_ROOT / "alembic.ini")), "007")
     with get_engine().connect() as connection:
         listed = connection.execute(
             text("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -111,6 +114,7 @@ def test_an_existing_database_gains_columns_without_dropping_users(tmp_path, mon
     reset_settings()
 
 
+@pytest.mark.sqlite_only
 def test_an_old_message_can_leave_the_expedition_blank(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     database = tmp_path / "chat.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database}")
@@ -134,7 +138,7 @@ def test_an_old_message_can_leave_the_expedition_blank(tmp_path, monkeypatch) ->
         """
     )
     setup.close()
-    command.upgrade(Config(str(SERVER_ROOT / "alembic.ini")), "head")
+    command.upgrade(Config(str(SERVER_ROOT / "alembic.ini")), "003")
     with get_engine().begin() as connection:
         connection.execute(
             text(

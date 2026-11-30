@@ -2,7 +2,7 @@
 env = "dev"
 host = "0.0.0.0"
 port = 8000
-database_url = "sqlite:///./data/mobiclues.db"
+database_url = "supabase"
 blob_dir = "./data/blobs"
 bonjour = false
 

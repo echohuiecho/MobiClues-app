@@ -1,6 +1,6 @@
 # Supabase: sign-in, database and images
 
-The hosted server (DigitalOcean App Platform) keeps all game data in one Supabase project: player accounts in Supabase Auth, rows in Postgres tables, images in a private Storage bucket. It needs only `SUPABASE_URL` and the service-role key. **No database password is used at run time.** Local development can keep using SQLite for the tables: the same SQLAlchemy models drive both.
+Development and production use Supabase Auth for accounts and Supabase Postgres for game data. Each server connects to its configured project's Data API using `SUPABASE_URL` and the service-role key. Use a development project or a local Supabase stack for development. Photos use a private Storage bucket by default.
 
 ## Sign-in: Supabase Auth, email + password
 
@@ -31,7 +31,8 @@ supabase/
 └── migrations/
     ├── 20261129000000_initial_schema.sql      all 16 tables, indexes, RLS, alembic stamp 007
     ├── 20261129000100_blob_bucket.sql         private Storage bucket for images
-    └── 20261129000200_data_api_sql.sql        public.mobiclues_sql: the server's door in, service_role only
+    ├── 20261129000200_data_api_sql.sql        service-role Data API function
+    └── 20261130000100_learning_sessions.sql   workflow version, participants, and round snapshots
 ```
 
 Use a project of its own for MobiClues. The migration creates `public.users`, `public.sessions`, `public.items`, `public.messages`, `public.events` and 11 more tables, which would collide with another app's tables.
@@ -54,11 +55,13 @@ Values never enter the SQL text. SQLAlchemy renders `$3::INTEGER`. The driver tu
 
 **Version guards.** Sessions and trades use SQLAlchemy's `version_id_col`, so every update says `... WHERE id = ... AND version = <old>`. The SQL function rejects such an update if it changes no row (SQLSTATE `MC409`), and the API answers 409 `VERSION_CONFLICT` or `TRADE_STALE`. Two phones racing on the same expedition, or accepting the same trade twice, can no longer both win. This applies on SQLite and direct Postgres as well.
 
-**Security.** `public.mobiclues_sql` runs any SQL, so only `service_role` may execute it. `anon` and `authenticated` cannot (`server/tests/test_data_api.py` checks this). The service-role key already has full power over the project through the dashboard APIs, so the function grants that key nothing new. The key must live only in the server's environment, never in `mobile/` or git. All 16 tables also keep row level security on, with no policies and no grants to `anon` or `authenticated`.
+**Database access.** Only `service_role` can execute `public.mobiclues_sql`. Keep the key in the server environment. All application tables use row level security, with access restricted to the service role. The database tests verify these grants.
 
 ## Apply the migrations
 
-**Without the database password:** open the project's **SQL Editor** in the dashboard and run the three files in `supabase/migrations/` in order (`…000000`, then `…000100`, then `…000200`). The CLI's migration history won't know about them. That's fine as long as later migrations are applied the same way.
+For projects managed through the dashboard SQL Editor, apply pending files from `supabase/migrations/` in filename order, each in one transaction. A project already at revision 007 with the bucket and Data API migrations applied needs only `20261130000100_learning_sessions.sql`. Continue using the project's existing migration mechanism so its history stays consistent.
+
+Revision 008 stops if an owner already has multiple active games. Inspect those records before choosing how to resolve them. Existing games receive the legacy workflow. Participant mappings are created on learning enrollment. The current learning snapshot is the session round matching `sessions.round_no`. It stores the committed turn sequence, assessment turn, latest clue, counters, and phase.
 
 **With the CLI:** `npx supabase@latest link --project-ref <ref>` and `npx supabase@latest db push`. Note that both ask for the database password, because the CLI connects to Postgres directly.
 
@@ -80,7 +83,7 @@ Then load the corpus once:
 
 On start-up the server checks that `alembic_version` in the project matches the revision it expects, and stops with a clear message if the migrations weren't applied. `GET /healthz` reports `"database": "ok"` once the Data API answers.
 
-A direct Postgres connection still works if you ever want it (`DATABASE_URL=postgresql://…` with the Transaction pooler URI and password). The server needs only one of the two.
+For an existing development checkout, set `DATABASE_URL=supabase` before starting the updated server. Any previous local SQLite file stays on disk. Switching the connection selects the records in the configured Supabase project.
 
 ## Images: Supabase Storage
 

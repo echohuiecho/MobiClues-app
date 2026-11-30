@@ -128,6 +128,12 @@ def reset_settings() -> None:
     _cached = None
 
 
+def application_database_url(url: str) -> str:
+    if url.strip() not in {"supabase", "supabase://"}:
+        raise RuntimeError("Set DATABASE_URL=supabase to connect to the project's Data API")
+    return "supabase://"
+
+
 def get_settings() -> Settings:
     global _cached
     if _cached is None:
@@ -144,10 +150,7 @@ def load_settings(root: Path | None = None) -> Settings:
         scoring_raw = tomllib.load(handle)
     server = raw["server"]
     env = os.environ.get("MOBICLUES_ENV", server["env"])
-    database_url = normalize_database_url(os.environ.get("DATABASE_URL", server["database_url"]))
-    if database_url.startswith("sqlite:///./"):
-        relative = database_url.removeprefix("sqlite:///./")
-        database_url = "sqlite:///" + str((base / relative).resolve())
+    database_url = application_database_url(os.environ.get("DATABASE_URL", server["database_url"]))
     blob_dir = Path(os.environ.get("MOBICLUES_BLOB_DIR", server["blob_dir"]))
     if not blob_dir.is_absolute():
         blob_dir = (base / blob_dir).resolve()

@@ -6,21 +6,22 @@ The server is Python 3.12, installed with uv. It runs locally for development an
 ./scripts/server.ps1 setup
 ```
 
-`setup` copies `server/.env.example` to `server/.env` if it is missing, runs `uv sync`, migrates, and seeds.
+`setup` copies `server/.env.example` to `server/.env` if needed, installs dependencies, checks the Supabase schema revision, and seeds the corpus. First configure the development project's URL and service-role key and apply its pending [Supabase migrations](supabase.md#apply-the-migrations). The same database setup applies to local and hosted servers.
 
-The committed config points every role at `mock`, so the server and the tests start with no key. To use a real model, set the roles in `server/config/default.toml` (or `MOBICLUES_PROVIDERS=openai` in `.env`) and put `OPENAI_API_KEY` or `GEMINI_API_KEY` in `server/.env`. Fusion pictures come from the configured image provider: `openai_image` (`gpt-image-2`) or `gemini_image`.
+Use `MOBICLUES_PROVIDERS=mock` to run without model credentials. The running server still requires its Supabase credentials. The test suite supplies isolated credentials and databases. To use a real model, configure its provider and key in the server environment.
 
 From the repository root:
 
 | Command | What it does |
 | --- | --- |
 | `./scripts/server.ps1 dev` | Reload the API on `0.0.0.0:8000` |
+| `./scripts/server.ps1 migrate` | Verify the schema revision after applying the SQL migrations to Supabase |
 | `./scripts/server.ps1 check` | ruff, mypy, pytest on SQLite, and pytest again through the Data API driver |
 | `./scripts/server.ps1 seed` | Load the 24 heritage (Hard) and 24 everyday (Easy) artifacts |
 | `./scripts/server.ps1 openapi` | Rewrite `contracts/openapi.yaml` and regenerate `mobile/src/api/schema.d.ts` |
 | `./scripts/server.ps1 verify-models` | Check model ids when a key is set; otherwise it skips |
 | `./scripts/server.ps1 smoke` | One live call per configured provider; skips without a key |
-| `./scripts/server.ps1 purge` | Delete the local database and image blobs |
+| `./scripts/server.ps1 purge` | Clear the local blob directory if local image storage is configured |
 
 Artifact pictures live only in the blob store, as `artifacts/{id}.jpg`; no pictures ship with the server. `cd server; uv run python -m scripts.render_corpus_images` draws one with the configured image provider (`gpt-image-2`) for every corpus artifact that has none, and saves it to that store (Supabase Storage when `SUPABASE_URL` is set, otherwise `data/blobs`). Each call is recorded in `ai_calls`, and the run stops at the daily budget cap. `--limit 1` draws a single picture to check first. It spends image credit.
 

@@ -55,6 +55,14 @@ def test_one_active_session_and_consent(tmp_path, monkeypatch) -> None:  # type:
     )
     assert ended.status_code == 200, ended.text
     assert ended.json()["artifact"]["name"]
+    conflict_replay = client.post(
+        "/v1/sessions",
+        json={},
+        headers={"Idempotency-Key": "22222222-2222-4222-8222-222222222222"},
+    )
+    assert conflict_replay.status_code == 409
+    assert conflict_replay.headers["Idempotent-Replay"] == "true"
+    assert conflict_replay.json() == again.json()
     assert client.get(f"/v1/sessions/{body['id']}").json()["status"] == "ended"
     replay = client.post("/v1/sessions", json={"theme": "food-culture"}, headers=key)
     assert replay.status_code == 201
@@ -182,3 +190,33 @@ def test_a_pending_key_is_in_progress(tmp_path, monkeypatch) -> None:  # type: i
     assert response.status_code == 409
     assert response.json()["code"] == "IDEMPOTENCY_IN_PROGRESS"
     assert response.json()["retryable"] is True
+
+
+def test_concurrent_starts_return_one_active_session(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from app.api import sessions
+
+    client = _client(tmp_path, monkeypatch)
+    assert client.post("/v1/consent").status_code == 204
+    choose = sessions.pick_artifact
+    both_read_active = Barrier(2)
+
+    def choose_after_both_read(*args):  # type: ignore[no-untyped-def]
+        both_read_active.wait(timeout=10)
+        return choose(*args)
+
+    monkeypatch.setattr(sessions, "pick_artifact", choose_after_both_read)
+
+    def start(key: str):
+        return client.post("/v1/sessions", json={}, headers={"Idempotency-Key": key})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = sorted(
+            pool.map(start, ["first-start", "second-start"]), key=lambda r: r.status_code
+        )
+    created, rejected = responses
+    assert [r.status_code for r in responses] == [201, 409]
+    assert rejected.json()["code"] == "SESSION_ACTIVE"
+    assert rejected.json()["session_id"] == created.json()["id"]

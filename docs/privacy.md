@@ -8,7 +8,7 @@ Order on a capture, which is the order to cite in the report:
 2. YuNet, then local text recognition, then the shared personal-data patterns. A rejection stops here. The image is not written to disk and is not sent to a provider. The log keeps the hash, the reason code, and detector scores, never the extracted text and never the image bytes.
 3. Only a photo that passed those checks is sent to the vision model. The model's own reading of visible text is a second personal-data check.
 
-Locally, `./scripts/server.ps1 purge` deletes the SQLite file and `data/blobs/`. Hosted, rows live in Supabase Postgres and images in the private `mobiclues-blobs` bucket (`docs/supabase.md`). Logs are JSON lines with request, turn, and session ids.
+Development and production rows live in Supabase Postgres. Images use the private `mobiclues-blobs` bucket by default. The local purge command clears local blob storage when configured. Project data retention applies separately to Supabase rows and stored images. Logs are JSON lines with request, turn, and session ids.
 
 Cloud calls should use a paid tier or a setting that excludes prompts from training. Check each provider's current data-use terms before a study. This note was written on 20 November 2026 and does not replace reading those terms on the day of the demo. The mock provider makes no network call.
 

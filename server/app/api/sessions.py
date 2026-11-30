@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_user
@@ -14,8 +16,9 @@ from app.config import get_settings
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.ids import uuid7
 from app.core.reveal import build_reveal
-from app.db.models import Artifact, User
+from app.db.models import Artifact, Turn, User
 from app.db.models import Session as SessionRow
+from app.observability import request_id_var
 from app.storage.artifact_images import load_artifact_image
 from app.storage.store import get_blob_store
 
@@ -83,6 +86,22 @@ def _require_owned(db: Session, user: User, session_id: str) -> SessionRow:
     return row
 
 
+def _reject_active(db: Session, turn: Turn, active_id: str) -> JSONResponse:
+    problem = {
+        "type": "https://mobiclues.app/errors/SESSION_ACTIVE",
+        "title": "An expedition is already open",
+        "status": 409,
+        "code": "SESSION_ACTIVE",
+        "detail": "Finish the open expedition before starting another.",
+        "retryable": False,
+        "session_id": active_id,
+    }
+    if request_id := request_id_var.get():
+        problem["request_id"] = request_id
+    finish_turn(db, turn, status="rejected", body=problem, http_status=409)
+    return JSONResponse(problem, status_code=409, media_type="application/problem+json")
+
+
 @router.post("/v1/sessions", response_model=SessionBody, status_code=201)
 def start_session(
     body: SessionStart,
@@ -90,7 +109,7 @@ def start_session(
     user: Annotated[User, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
-) -> SessionBody:
+) -> SessionBody | Response:
     """Start an expedition and return the first clue, without the artifact name."""
     digest = request_hash(
         body.model_dump(exclude={"difficulty"} if body.difficulty is None else None)
@@ -104,6 +123,13 @@ def start_session(
         digest=digest,
     )
     if replay is not None:
+        if replay["http_status"] == 409:
+            return JSONResponse(
+                replay["body"],
+                status_code=409,
+                headers={"Idempotent-Replay": "true"},
+                media_type="application/problem+json",
+            )
         response.headers["Idempotent-Replay"] = "true"
         response.status_code = int(replay["http_status"])
         return SessionBody.model_validate(replay["body"])
@@ -115,27 +141,12 @@ def start_session(
             "Consent is required",
             detail="Consent before a session is stored.",
         )
-    active = db.scalar(
-        select(SessionRow).where(SessionRow.user_id == user.id, SessionRow.status == "active")
+    active_owner = select(SessionRow.id).where(
+        SessionRow.user_id == user.id, SessionRow.status == "active"
     )
+    active = db.scalar(active_owner)
     if active is not None:
-        problem = {
-            "type": "https://mobiclues.app/errors/SESSION_ACTIVE",
-            "title": "An expedition is already open",
-            "status": 409,
-            "code": "SESSION_ACTIVE",
-            "detail": "Finish the open expedition before starting another.",
-            "retryable": False,
-            "session_id": active.id,
-        }
-        finish_turn(db, turn, status="rejected", body=problem, http_status=409)
-        raise APIError(
-            409,
-            "SESSION_ACTIVE",
-            "An expedition is already open",
-            detail="Finish the open expedition before starting another.",
-            session_id=active.id,
-        )
+        return _reject_active(db, turn, active)
     artifacts = list(db.scalars(select(Artifact).where(Artifact.status == "published")))
     artifact = pick_artifact(artifacts, body.theme, body.difficulty)
     if artifact is None:
@@ -163,12 +174,20 @@ def start_session(
         started_at=datetime.now(UTC),
         ended_at=None,
     )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
     payload = public_session(row, db)
-    turn.session_id = row.id
-    finish_turn(db, turn, status="completed", body=payload.model_dump(mode="json"), http_status=201)
+    try:
+        db.add(row)
+        db.flush()
+        turn.session_id = row.id
+        finish_turn(
+            db, turn, status="completed", body=payload.model_dump(mode="json"), http_status=201
+        )
+    except IntegrityError:
+        db.rollback()
+        active = db.scalar(active_owner)
+        if active is None:
+            raise
+        return _reject_active(db, turn, active)
     return payload
 
 

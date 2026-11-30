@@ -102,6 +102,8 @@ def _reset_cached_state(
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{scratch / 'default.db'}")
     if request.config.getoption("--data-api"):
         _route_sqlite_to_data_api(request, monkeypatch)
+    # Isolated backend injection for tests. The application accepts only the Supabase Data API.
+    monkeypatch.setattr(app_config, "application_database_url", app_config.normalize_database_url)
     reset_settings()
     yield None
     reset_settings()

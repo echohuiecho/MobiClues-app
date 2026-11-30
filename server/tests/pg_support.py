@@ -23,8 +23,10 @@ SERVICE_KEY = "test-service-role-key"
 ANON_KEY = "test-anon-key"
 
 
-def migration_sql() -> str:
+def migration_sql(through: str | None = None) -> str:
     files = sorted(MIGRATIONS.glob("*.sql"))
+    if through is not None:
+        files = [path for path in files if path.name <= through]
     assert files, f"no migrations in {MIGRATIONS}"
     return "\n".join(path.read_text(encoding="utf-8") for path in files)
 
@@ -44,7 +46,7 @@ def start_postgres(data: Path) -> tuple[Any, str]:
     return server, uri
 
 
-def create_database(root_uri: str) -> str:
+def create_database(root_uri: str, *, through: str | None = None) -> str:
     """A new database with the storage stub and every Supabase migration applied."""
     name = f"mc_{uuid.uuid4().hex[:12]}"
     with psycopg.connect(root_uri, autocommit=True) as connection:
@@ -57,7 +59,7 @@ def create_database(root_uri: str) -> str:
             b"file_size_limit bigint, allowed_mime_types text[])"
         )
         # Raw psycopg without parameters, so `%I` in the SQL is not read as a placeholder.
-        connection.execute(migration_sql().encode())  # type: ignore[call-overload]
+        connection.execute(migration_sql(through).encode())  # type: ignore[call-overload]
     return url
 
 

@@ -33,11 +33,10 @@ try {
         Write-Host 'Created server/.env. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and the MOBICLUES_ADMIN_EMAIL/PASSWORD admin before starting.'
       }
       Invoke-Uv @('sync')
-      Invoke-Uv @('run', 'alembic', 'upgrade', 'head')
       Invoke-Uv @('run', 'python', '-m', 'scripts.seed')
     }
     'dev' { Invoke-Uv @('run', 'uvicorn', 'app.main:app', '--reload', '--host', '0.0.0.0', '--port', '8000') }
-    'migrate' { Invoke-Uv @('run', 'alembic', 'upgrade', 'head') }
+    'migrate' { Invoke-Uv @('run', 'python', '-c', 'from scripts.seed import upgrade_database; upgrade_database()') }
     'seed' { Invoke-Uv @('run', 'python', '-m', 'scripts.seed') }
     'test' { Invoke-Uv @('run', 'pytest') }
     'check' {

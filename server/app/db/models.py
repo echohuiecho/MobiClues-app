@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
@@ -9,14 +10,17 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.learning_rounds import KnowledgeLevel, LearningProgress, Phase
 from app.db.base import Base
 
 
@@ -57,14 +61,43 @@ class Artifact(Base):
     image_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class Participant(Base):
+    """Private mapping created when a verified account enters the learning workflow."""
+
+    __tablename__ = "participants"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    participant_id: Mapped[str] = mapped_column(
+        String(36), unique=True, default=lambda: str(uuid4())
+    )
+
+
 class Session(Base):
     __tablename__ = "sessions"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'won', 'ended')", name="ck_sessions_status"),
+        Index(
+            "uq_sessions_active_owner",
+            "user_id",
+            unique=True,
+            sqlite_where=text("status = 'active'"),
+            postgresql_where=text("status = 'active'"),
+        ),
+        Index("uq_sessions_workflow_owner", "id", "user_id", "workflow_version", unique=True),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    workflow_version: Mapped[str] = mapped_column(
+        String(16),
+        CheckConstraint(
+            "workflow_version = 'legacy' OR "
+            "(workflow_version = 'learning_v1' AND max_rounds = 3 AND round_no BETWEEN 1 AND 3)",
+            name="ck_sessions_workflow",
+        ),
+        default="legacy",
+        server_default="legacy",
+    )
     artifact_id: Mapped[str] = mapped_column(ForeignKey("artifacts.id"))
     status: Mapped[str] = mapped_column(String(16))
     round_no: Mapped[int] = mapped_column(Integer)
@@ -85,6 +118,7 @@ class Session(Base):
 class Turn(Base):
     __tablename__ = "turns"
     __table_args__ = (
+        Index("uq_turns_session_id_id", "session_id", "id", unique=True),
         UniqueConstraint("user_id", "idempotency_key", name="uq_turns_idempotency"),
         CheckConstraint(
             "kind IN ('capture', 'fusion', 'evaluate', 'guess', 'chat')",
@@ -186,6 +220,7 @@ class Message(Base):
 
 class Clue(Base):
     __tablename__ = "clues"
+    __table_args__ = (Index("uq_clues_session_id_id", "session_id", "id", unique=True),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"))
@@ -194,6 +229,65 @@ class Clue(Base):
     dimension: Mapped[str] = mapped_column(String(16))
     text: Mapped[str] = mapped_column(Text)
     leak_check_passed: Mapped[bool] = mapped_column()
+
+
+class SessionRound(Base):
+    """The row selected by sessions.round_no is the current learning snapshot."""
+
+    __tablename__ = "session_rounds"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["session_id", "user_id", "workflow_version"],
+            ["sessions.id", "sessions.user_id", "sessions.workflow_version"],
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "assessment_turn_id"], ["turns.session_id", "turns.id"]
+        ),
+        ForeignKeyConstraint(["session_id", "latest_clue_id"], ["clues.session_id", "clues.id"]),
+        CheckConstraint("workflow_version = 'learning_v1'", name="ck_rounds_workflow"),
+        CheckConstraint("round_no BETWEEN 1 AND 3", name="ck_rounds_number"),
+        CheckConstraint("photos BETWEEN 0 AND 5", name="ck_rounds_photos"),
+        CheckConstraint("fusions BETWEEN 0 AND 1", name="ck_rounds_fusions"),
+        CheckConstraint("questions BETWEEN 0 AND 3", name="ck_rounds_questions"),
+        CheckConstraint("turn_sequence >= 0", name="ck_rounds_sequence"),
+        CheckConstraint(
+            "(phase = 'opening_probes' AND round_no = 1) OR phase = 'discovery' OR "
+            "(phase IN ('final_submission', 'revealed') AND round_no = 3)",
+            name="ck_rounds_phase",
+        ),
+        CheckConstraint(
+            "(phase = 'opening_probes' AND level IS NULL) OR "
+            "(phase <> 'opening_probes' AND level IS NOT NULL AND "
+            "level IN ('NO_KNOWLEDGE', 'SOME_KNOWLEDGE', 'KNOWLEDGEABLE'))",
+            name="ck_rounds_level",
+        ),
+    )
+
+    session_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    round_no: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("participants.user_id"))
+    workflow_version: Mapped[str] = mapped_column(String(16), default="learning_v1")
+    phase: Mapped[Phase] = mapped_column(String(16))
+    level: Mapped[KnowledgeLevel | None] = mapped_column(String(16))
+    photos: Mapped[int] = mapped_column(default=0)
+    fusions: Mapped[int] = mapped_column(default=0)
+    questions: Mapped[int] = mapped_column(default=0)
+    debriefed: Mapped[bool] = mapped_column(default=False)
+    turn_sequence: Mapped[int] = mapped_column(default=0)
+    assessment_turn_id: Mapped[str | None] = mapped_column(String(36))
+    latest_clue_id: Mapped[str | None] = mapped_column(String(36))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    def progress(self) -> LearningProgress:
+        return LearningProgress(
+            round_no=self.round_no,
+            phase=self.phase,
+            level=self.level,
+            photos=self.photos,
+            fusions=self.fusions,
+            questions=self.questions,
+            debriefed=self.debriefed,
+        )
 
 
 class Guess(Base):

@@ -192,7 +192,7 @@ def test_the_server_plays_a_turn_on_postgres(
 
     engine = create_engine(normalize_database_url(url))
     with engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "007"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "008"
         assert connection.scalar(text("SELECT count(*) FROM artifacts")) > 0
     engine.dispose()
     reset_engine()
