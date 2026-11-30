@@ -8,10 +8,6 @@ from app.db.models import Artifact, ItemScore, SessionCorpus
 from app.db.models import Item as ItemRow
 from app.db.models import Session as SessionRow
 
-CLOSING_REFLECTION = (
-    "Which clue changed your thinking, and how does your final item express that idea?"
-)
-
 
 def build_reveal(db: Session, session: SessionRow, artifact: Artifact) -> Reveal:
     pin = db.get(SessionCorpus, session.id) if session.workflow_version == "learning_v1" else None

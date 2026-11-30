@@ -4,6 +4,12 @@ from typing import Protocol
 from pydantic import BaseModel
 
 
+class PlainTextReply(BaseModel):
+    """A plain-text model response carried through the same audited provider interface."""
+
+    text: str
+
+
 class TextPart(BaseModel):
     text: str
 

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents.tutoring import Diagnosis, TutorRun, TutorState
@@ -196,7 +196,7 @@ def inventory_evidence(
 ) -> tuple[list[dict[str, Any]], str | None, str | None]:
     game_id = game.id
     attachment, sha = None, None
-    cards = []
+    cards: list[dict[str, Any]] = []
     evidence_rows = db.execute(
         select(Discovery, Item, ItemScore, Clue)
         .join(Item, Item.id == Discovery.item_id)
@@ -211,7 +211,10 @@ def inventory_evidence(
     )
     for record, item, score, clue in evidence_rows:
         card = discovery_item(item, record, score, clue)
-        cards.append(card.model_dump(mode="json", exclude_none=True))
+        details = card.model_dump(mode="json", exclude_none=True)
+        previous = cards[-1]["score"]["aggregate"] if cards else None
+        details["delta"] = round(score.aggregate - previous, 1) if previous is not None else None
+        cards.append(details)
         if item_id == item.id:
             attachment = card.model_dump_json(exclude_none=True)
             sha = item.image_sha256
@@ -235,7 +238,7 @@ def record_assessment(
     db.add(Assessment(turn_id=turn_id, **diagnosis.model_dump(), evidence=ids))
     snapshot.assessment_turn_id, snapshot.level = turn_id, diagnosis.level
     if action == "probe_answer":
-        snapshot.phase = progress.diagnose(2, diagnosis.level).phase
+        snapshot.phase = progress.diagnose(ids["probe_count"], diagnosis.level).phase
     else:
         advanced = progress.close_round(diagnosis.level)
         snapshot.closed_at = now
@@ -253,6 +256,55 @@ def record_assessment(
             )
         else:
             snapshot.phase = advanced.phase
+
+
+def artifact_context(artifact: Artifact) -> dict[str, Any]:
+    return {
+        "track": artifact.theme,
+        "riddle": artifact.clue_ladder[0],
+        "artifact_title": artifact.name_en,
+        "artifact_reference": artifact.reveal.get("reading_text") or artifact.reveal["summary"],
+    }
+
+
+def conversation_context(
+    db: Session, artifact: Artifact, snapshot: SessionRound, cards: list[dict[str, Any]], text: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    recent = list(
+        reversed(
+            db.execute(
+                select(MessageRow, LearningAction.round_no)
+                .outerjoin(LearningAction, LearningAction.turn_id == MessageRow.turn_id)
+                .where(MessageRow.session_id == snapshot.session_id)
+                .order_by(MessageRow.created_at.desc(), MessageRow.id.desc())
+                .limit(30)
+            ).all()
+        )
+    )
+    dialogue = [
+        {
+            "role": m.role,
+            "type": m.entry_type,
+            "text": m.text,
+            "round": n,
+            "item_id": m.attachment_item_id,
+        }
+        for m, n in recent
+    ]
+    prior = db.get(Assessment, snapshot.assessment_turn_id) if snapshot.assessment_turn_id else None
+    context = artifact_context(artifact) | {
+        "round": snapshot.round_no,
+        "text": text,
+        "dialogue": dialogue,
+        "inventory": cards,
+        "prior_rationale": prior.rationale if prior else None,
+        "misconceptions": prior.misconceptions if prior else [],
+        "round_evidence": {
+            "items": [c for c in cards if c["discovery"]["round_no"] == snapshot.round_no],
+            "dialogue": [m for m in dialogue if m["round"] == snapshot.round_no],
+        },
+    }
+    return context, {"message_ids": [m.id for m, _ in recent], "item_ids": [c["id"] for c in cards]}
 
 
 async def learning_chat(
@@ -280,43 +332,30 @@ async def learning_chat(
         )
     readings = curated.readings(rows) if pin else track_readings(db, artifact.theme)
     owner = game.user_id
-    recent = list(
-        reversed(
-            db.scalars(
-                select(MessageRow)
-                .where(MessageRow.session_id == game_id)
-                .order_by(MessageRow.created_at.desc(), MessageRow.id.desc())
-                .limit(30)
-            ).all()
-        )
-    )
-    prior = db.get(Assessment, snapshot.assessment_turn_id) if snapshot.assessment_turn_id else None
-    context: dict[str, Any] = {
-        "track": artifact.theme,
-        "round": round_no,
-        "text": body.text,
-        "dialogue": [{"role": m.role, "type": m.entry_type, "text": m.text} for m in recent],
-        "inventory": cards,
-        "prior_rationale": prior.rationale if prior else None,
-        "misconceptions": prior.misconceptions if prior else [],
-        "riddle": artifact.clue_ladder[0],
-    }
-    ids = {
-        "message_ids": [m.id for m in recent],
-        "item_ids": [card["id"] for card in cards],
-        "learner_turn_id": turn_id,
-    }
+    context, ids = conversation_context(db, artifact, snapshot, cards, body.text)
+    ids["learner_turn_id"] = turn_id
     decisions = (
         select(AgentDecision)
         .join(LearningAction, LearningAction.turn_id == AgentDecision.turn_id)
         .where(LearningAction.session_id == game_id)
     )
-    recent_answers = db.scalars(
-        decisions.where(AgentDecision.node == "answer").order_by(AgentDecision.id.desc()).limit(10)
+    recent_turns = (
+        select(Event.turn_id)
+        .where(Event.session_id == game_id, Event.turn_id.is_not(None))
+        .order_by(Event.sequence_no.desc())
+        .limit(2)
     )
-    previous = next(
-        (decision.evidence_ids for decision in recent_answers if decision.evidence_ids), []
+    memory = db.scalars(
+        decisions.where(
+            AgentDecision.turn_id.in_(recent_turns), AgentDecision.node.in_(["answer", "peers"])
+        ).order_by(AgentDecision.id.desc())
+    ).all()
+    previous = list(
+        dict.fromkeys(key for d in memory if d.node == "answer" for key in d.evidence_ids)
     )
+    context["peer_misconceptions"] = [
+        d.output["planted_misconception"] for d in memory if d.output.get("planted_misconception")
+    ]
     run = TutorRun(
         settings,
         turn_id,
@@ -328,20 +367,35 @@ async def learning_chat(
     graph_action: str = action
     followup: str | None = None
     if action == "probe_answer":
-        first_answer = db.scalar(
-            select(LearningAction.turn_id).where(
-                LearningAction.session_id == game_id, LearningAction.action == "probe_answer"
+        answered = (
+            db.scalar(
+                select(func.count())
+                .select_from(LearningAction)
+                .where(
+                    LearningAction.session_id == game_id, LearningAction.action == "probe_answer"
+                )
             )
+            or 0
         )
         opening = db.scalar(decisions.where(AgentDecision.node == "opening"))
         if opening is None:
             # A revision-008/009 opening snapshot may predate stored probes.
             graph_action = "opening"
             action = "opening"
-        elif first_answer is None:
-            followup = str(opening.output["questions"][1])
         else:
-            graph_action = "diagnose"
+            questions = opening.output["questions"]
+            if answered + 1 < len(questions):
+                following = questions[answered + 1]
+                followup = following if isinstance(following, str) else following["text"]
+            else:
+                graph_action = "diagnose"
+                ids["probe_count"] = len(questions)
+                # Older openings persisted just the question text.
+                context["probe_evidence"] = {
+                    "questions": questions,
+                    "dialogue": context["dialogue"],
+                    "latest_answer": body.text,
+                }
     state: TutorState = {
         "action": graph_action,
         "context": context,
@@ -419,8 +473,8 @@ async def learning_chat(
             emit(result["reply"], "debrief" if action == "debrief" else "answer")
             for number, perspective in enumerate(result.get("perspectives", []), 1):
                 emit(perspective, "simulated_peer", number)
-            if result.get("reflection_text"):
-                emit(result["reflection_text"], "reflection")
+            if reflection := result.get("reflection_text"):
+                emit(reflection, "reflection")
         db.add(
             Event(
                 id=uuid7(),

@@ -83,9 +83,11 @@ describe('mock server', () => {
     expect(session.learning?.phase).toBe('opening_probes');
     expect((await mock.inventory(null)).items).toEqual([]);
     await mock.sendMessage(id, 'It holds grain.', null, keyFrom('first'));
+    await mock.sendMessage(id, 'People need to measure their stores.', null, keyFrom('conceptual'));
+    expect((await mock.session(id)).learning?.phase).toBe('opening_probes');
     await mock.sendMessage(id, 'I could sort it.', null, keyFrom('second'));
     expect((await mock.session(id)).learning?.phase).toBe('discovery');
-    const one = await mock.capture(id, photo, 3, keyFrom('one'));
+    const one = await mock.capture(id, photo, 4, keyFrom('one'));
     await mock.capture(id, photo, one.session.version, keyFrom('two'));
     const options = { action: 'debrief', peers: true, reflection: true } as const;
     const response = await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options);
@@ -93,7 +95,7 @@ describe('mock server', () => {
     expect(await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options)).toEqual(response);
     await mock.sendMessage(id, 'Close round', null, keyFrom('close'), { action: 'close_round' });
     expect((await mock.session(id)).round_no).toBe(2);
-    await expect(mock.submitFinal(id, one.item!.id, 7, keyFrom('early'))).rejects.toMatchObject({status:409});
+    await expect(mock.submitFinal(id, one.item!.id, (await mock.session(id)).version, keyFrom('early'))).rejects.toMatchObject({status:409});
   });
 
   it('answers SESSION_ACTIVE with the open session id', async () => {

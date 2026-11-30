@@ -37,6 +37,8 @@ Use existing [models](../server/app/db/models.py), events, messages, scores, and
 
 ## Tutoring and discovery
 
+The tutoring graph uses the full T0–T7 templates in [tutoring.v2.toml](../server/app/agents/prompts/tutoring.v2.toml). Each call receives the shared context and its role instructions. The closing submission runs the Reflection Agent in revealed mode against the selected item, the learner’s path and their last assessment. The reveal and Chat display the same committed question. A failed generation leaves the third round ready for retry.
+
 Implement a typed LangGraph state for the current round, learner label and rationale, open misconceptions, recent dialogue, inventory IDs, latest clue, and opt-ins. Persist durable state in the application database. Give each model-backed node its own versioned prompt and validated output.
 
 1. The **Knowledge Checker** generates corpus-grounded opening probes, assesses replies, and records one of `NO_KNOWLEDGE`, `SOME_KNOWLEDGE`, or `KNOWLEDGEABLE`. At each round close it reassesses from dialogue, discoveries, and fusion reasoning.

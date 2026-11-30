@@ -18,7 +18,7 @@ from app.config import get_settings
 from app.core import curated, tutoring
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.ids import uuid7
-from app.core.reveal import CLOSING_REFLECTION, build_reveal
+from app.core.reveal import build_reveal
 from app.core.versions import require_version
 from app.db.models import (
     Artifact,
@@ -265,7 +265,7 @@ async def start_session(
             run,
             {
                 "action": "opening",
-                "context": {"track": artifact.theme, "riddle": artifact.clue_ladder[0]},
+                "context": tutoring.artifact_context(artifact) | {"round": 1},
             },
             turn,
         )
@@ -461,7 +461,7 @@ def end_session(
 
 
 @router.post("/v1/sessions/{id}/final-submission", response_model=Reveal)
-def submit_final(
+async def submit_final(
     id: str,
     body: FinalSelection,
     response: Response,
@@ -500,15 +500,38 @@ def submit_final(
             or item.discarded_at
         ):
             raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
-        reveal = build_reveal(db, game, db.get_one(Artifact, game.artifact_id))
-        reveal.submitted_item_id, reveal.reflection_prompt = item.id, CLOSING_REFLECTION
-        now = datetime.now(UTC)
+        artifact = db.get_one(Artifact, game.artifact_id)
+        reveal = build_reveal(db, game, artifact)
+        cards, selected, _ = tutoring.inventory_evidence(db, game, item.id)
+        context, _ = tutoring.conversation_context(
+            db, curated.assigned(db, id, artifact), snapshot, cards, ""
+        )
+        context["path"] = cards
+        settings = get_settings()
+        run = TutorRun(settings, turn.id, {}, [], attachment=selected)
+        level = snapshot.level
         turn_id, owner, item_id = turn.id, user.id, item.id
+    except APIError as exc:
+        fail_turn(db, turn, exc.code)
+        raise
+    result = await tutoring.execute(
+        db, run, {"action": "reveal", "context": context, "level": level}, turn
+    )
+    try:
+        game = db.get_one(SessionRow, id)
+        require_version(game, if_match)
+        snapshot = db.get_one(SessionRound, (id, game.round_no))
+        question = result["reflection_text"]
+        if not question or snapshot.phase != "final_submission":
+            raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+        reveal.submitted_item_id, reveal.reflection_prompt = item_id, question
+        now = datetime.now(UTC)
         game.status, game.ended_at, game.version = "ended", now, game.version + 1
         db.flush()
         db.add(
             LearningAction(turn_id=turn_id, session_id=id, round_no=3, action="final_submission")
         )
+        tutoring.save_trace(db, run)
         snapshot.phase = "revealed"
         snapshot.turn_sequence += 1
         db.add_all(
@@ -530,7 +553,7 @@ def submit_final(
                     role="agent",
                     agent="tutor",
                     entry_type="reflection",
-                    text=CLOSING_REFLECTION,
+                    text=question,
                     attachment_item_id=item_id,
                     created_at=now,
                 ),
@@ -541,9 +564,12 @@ def submit_final(
         )
         return reveal
     except APIError as exc:
+        db.rollback()
+        db.add_all(run.calls)
         fail_turn(db, turn, exc.code)
         raise
     except Exception:
         db.rollback()
+        db.add_all(run.calls)
         fail_turn(db, turn, "VERSION_CONFLICT")
         raise

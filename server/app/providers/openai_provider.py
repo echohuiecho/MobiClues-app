@@ -6,7 +6,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.api.errors import APIError
-from app.providers.base import ImagePart, ImageResult, LLMResult, TextPart
+from app.providers.base import ImagePart, ImageResult, LLMResult, PlainTextReply, TextPart
 
 
 class OpenAILLM:
@@ -56,6 +56,8 @@ class OpenAILLM:
                 },
             },
         }
+        if schema is PlainTextReply:
+            del payload["response_format"]
         if seed is not None:
             payload["seed"] = seed
         started = time.perf_counter()
@@ -71,7 +73,9 @@ class OpenAILLM:
         body = response.json()
         text = body["choices"][0]["message"]["content"]
         try:
-            value = schema.model_validate(json.loads(text))
+            value = schema.model_validate(
+                {"text": text} if schema is PlainTextReply else json.loads(text)
+            )
         except (ValidationError, json.JSONDecodeError) as exc:
             raise APIError(502, "AI_UNAVAILABLE", "OpenAI returned an unreadable reply") from exc
         usage = body.get("usage", {})

@@ -137,7 +137,7 @@ def test_learning_discovery_and_final_selection(
     seen = []
 
     def record_input(provider, schema, system, parts, digest):
-        if system == PROMPTS["answer"]:
+        if PROMPTS["answer"] in system:
             seen.extend(parts)
         return original_value(provider, schema, system, parts, digest)
 
@@ -150,12 +150,12 @@ def test_learning_discovery_and_final_selection(
         ).status_code
         == 200
     )
-    attached = next(
-        part.text
-        for part in seen
-        if isinstance(part, TextPart) and part.text.startswith("Attached item:")
+    from xml.etree import ElementTree
+
+    attached = next(part.text for part in seen if isinstance(part, TextPart))
+    evidence = json.loads(
+        ElementTree.fromstring("<root>" + attached + "</root>").findtext("item") or "{}"
     )
-    evidence = json.loads(attached.removeprefix("Attached item: "))
     assert evidence["discovery"] == detail["discovery"] and evidence["parents"] == [a, b]
     assert any(
         isinstance(part, ImagePart) and part.data == client.get(item["image_url"]).content

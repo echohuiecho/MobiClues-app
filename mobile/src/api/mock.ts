@@ -422,12 +422,13 @@ export class MockApiClient implements ApiClient {
     if (replay) return replay;
     const session = this.requireSession(id, version);
     if (session.learning?.phase !== 'final_submission') throw problem('VALIDATION_ERROR', 409);
-    if (!this.items.some(item => item.id === itemId && item.discovery?.session_id === id)) throw problem('ITEM_NOT_OWNED', 403);
+    const selected = this.items.find(item => item.id === itemId && item.discovery?.session_id === id);
+    if (!selected) throw problem('ITEM_NOT_OWNED', 403);
     const reveal = this.makeReveal(session);
     reveal.artifact.difficulty = null;
     reveal.rounds_used = 3;
     reveal.submitted_item_id = itemId;
-    reveal.reflection_prompt = 'Which clue changed your thinking?';
+    reveal.reflection_prompt = `From your first item to ${selected.title}, which clue changed how you understood the artifact?`;
     this.sessionState = { ...session, status: 'ended', version: version + 1, learning: { ...session.learning, phase: 'revealed' } };
     this.messageLog.push({ ...this.agentLine('tutor', reveal.reflection_prompt), entry_type: 'reflection' });
     this.finalReveal = reveal;
@@ -689,10 +690,13 @@ export class MockApiClient implements ApiClient {
     const emit = (entry_type: string, content: string, peer_number?: number) =>
       sent.push({ ...this.agentLine('tutor', content), entry_type, peer_number });
     if (learning.phase === 'opening_probes' && action === 'probe_answer') {
-      if (this.messageLog.some(m => m.entry_type === 'probe_answer')) {
+      const answered = this.messageLog.filter(m => m.entry_type === 'probe_answer').length;
+      if (answered >= 2) {
         learning.phase = 'discovery';
         emit('answer', 'Which everyday object could help you explore that idea?');
-      } else emit('probe', 'How might that idea apply to an everyday object?');
+      } else {
+        emit('probe', answered === 0 ? 'Why would that practice matter?' : 'How might that idea apply to an everyday object?');
+      }
     } else if (learning.phase === 'discovery') {
       if (action === 'close_round' && learning.can_close) {
         if (round === 3) learning.phase = 'final_submission';

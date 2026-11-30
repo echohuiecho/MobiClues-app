@@ -92,7 +92,9 @@ def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest
         retrieved = find("history", calls, None)
         assert retrieved and set(retrieved) <= set(old_passages)
         assert calls and calls[0].outcome == "ok"
-    for i, action in enumerate(["probe_answer", "probe_answer", "question", "question"]):
+    for i, action in enumerate(
+        ["probe_answer", "probe_answer", "probe_answer", "question", "question"]
+    ):
         reply = client.post(
             f"/v1/sessions/{sid}/messages",
             json={"text": "How were these objects used?", "action": action},

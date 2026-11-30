@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Full tutoring prompts
+
+New learning sessions open with three probes covering recall, concepts, and application. Existing openings retain their stored questions. Final submission returns the Reflection Agent's closing question in the existing `reflection_prompt` field and chat history. A retry returns the original reveal.
+
 ## Unreleased · curated retrieval
 
 Educator artifact drafts accept a cited `reading_text` and return their current `indexed_revision`. Publishing a History target indexes its passages and reveal image. Educators can preview published images by track and description with `POST /v1/admin/corpus/images/search`. The track picker reads `GET /v1/learning/tracks`. Learning sessions pin the published track and target versions privately.

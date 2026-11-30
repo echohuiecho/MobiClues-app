@@ -90,40 +90,115 @@ class MockLLM:
         parts: list[TextPart | ImagePart],
         digest: str,
     ) -> BaseModel:
-        from app.agents.tutoring import PROMPTS, Diagnosis, Gate, Peers, Probes, Utterance
+        import json
+        from xml.etree import ElementTree
+
+        from app.agents.tutoring import (
+            ClosingReflection,
+            Directive,
+            Gate,
+            InitialAssessment,
+            Judgement,
+            Peers,
+            PeerTurn,
+            Probe,
+            Probes,
+            Queries,
+            Reflection,
+            UpdatedAssessment,
+        )
+        from app.providers.base import PlainTextReply
 
         text = _text(parts)
         if schema is Probes:
             return Probes(
                 questions=[
-                    "What do you already know about this topic?",
-                    "How might an everyday object illustrate that idea?",
+                    Probe(
+                        level="recall",
+                        text="What do you already know about this topic?",
+                        expected_points=["Describe a practice."],
+                    ),
+                    Probe(
+                        level="conceptual",
+                        text="Why would this practice matter?",
+                        expected_points=["Explain its purpose."],
+                    ),
+                    Probe(
+                        level="applied",
+                        text="How might an everyday object illustrate that idea?",
+                        expected_points=["Give an example."],
+                    ),
                 ]
             )
-        if schema is Diagnosis:
-            return Diagnosis(
-                level="SOME_KNOWLEDGE",
+        if schema is InitialAssessment:
+            return InitialAssessment(
+                label="SOME_KNOWLEDGE",
                 rationale="The learner proposed an example.",
                 misconceptions=[],
+                per_question=[
+                    Judgement(level=lev, judgement="partial", evidence="an example")
+                    for lev in ["recall", "conceptual", "applied"]
+                ],
+                confidence="medium",
+            )
+        if schema is UpdatedAssessment:
+            return UpdatedAssessment(
+                label="SOME_KNOWLEDGE",
+                rationale="The learner compared their creations.",
+                changed=False,
+                evidence=["compared creations"],
+                open_misconceptions=[],
+                confidence="medium",
+            )
+        if schema is Directive:
+            return Directive(
+                goal="Compare features",
+                hint_rung=2,
+                moves=["probing_question"],
+                analogy_source=None,
+                vocabulary="glossed",
+                max_words=60,
+                closing_question="why_how",
+                avoid=[],
             )
         if schema is Gate:
-            import json
-
-            state = json.loads(parts[0].text) if isinstance(parts[0], TextPart) else {}
-            from typing import Literal
-
-            route: Literal["fresh", "skip", "reuse"] = (
-                "skip"
-                if state.get("action") != "question"
-                else ("reuse" if state.get("recent_readings") else "fresh")
+            inputs = json.loads(
+                ElementTree.fromstring("<root>" + text + "</root>").findtext("turn_data") or "{}"
             )
-            return Gate(route=route, rationale="Use relevant reading for a factual question.")
+            if inputs["action"] != "question":
+                return Gate(decision="SKIP", reason="Discuss the creation.", information_need=None)
+            return Gate(
+                decision="REUSE" if inputs.get("recent_passage_ids") else "RETRIEVE",
+                reason="Ground the comparison.",
+                information_need="material and use",
+            )
+        if schema is Queries:
+            return Queries(queries=["material use tradition in everyday life"])
         if schema is Peers:
-            return Peers(perspectives=["Could its material matter?", "How might its use matter?"])
-        if schema is Utterance:
-            if system == PROMPTS["refine"]:
-                return Utterance(text="material use tradition")
-            return Utterance(text="Which feature of your creation best supports your idea?")
+            return Peers(
+                turns=[
+                    PeerTurn(peer="Peer 1", text="Could its material matter?"),
+                    PeerTurn(peer="Peer 2", text="How might its use matter?"),
+                ],
+                planted_misconception=None,
+            )
+        if schema is Reflection:
+            return Reflection(
+                prompt_type="strategy", text="Which clue would you use to plan your next creation?"
+            )
+        if schema is ClosingReflection:
+            selected = json.loads(
+                ElementTree.fromstring("<root>" + text + "</root>").findtext("item") or "{}"
+            )
+            return ClosingReflection(
+                prompt_type="consolidation",
+                text=(
+                    f"From your first item to {selected['title']}, "
+                    "which clue changed how you understand the artifact?"
+                ),
+            )
+        if schema is PlainTextReply:
+            return PlainTextReply(text="Which feature of your creation best supports your idea?")
         if schema in (PhotoCreation, FusedCreation):
             attrs = Attributes(
                 function="counting", material="paper", appearance="marked", context="desk"

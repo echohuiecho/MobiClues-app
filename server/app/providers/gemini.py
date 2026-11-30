@@ -6,7 +6,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.api.errors import APIError
-from app.providers.base import ImagePart, ImageResult, LLMResult, TextPart
+from app.providers.base import ImagePart, ImageResult, LLMResult, PlainTextReply, TextPart
 
 
 class GeminiLLM:
@@ -42,6 +42,8 @@ class GeminiLLM:
             "responseMimeType": "application/json",
             "responseJsonSchema": schema.model_json_schema(),
         }
+        if schema is PlainTextReply:
+            del generation["responseJsonSchema"], generation["responseMimeType"]
         if seed is not None:
             generation["seed"] = seed
         payload = {
@@ -65,7 +67,9 @@ class GeminiLLM:
         body = response.json()
         text = body["candidates"][0]["content"]["parts"][0]["text"]
         try:
-            value = schema.model_validate(json.loads(text))
+            value = schema.model_validate(
+                {"text": text} if schema is PlainTextReply else json.loads(text)
+            )
         except (ValidationError, json.JSONDecodeError) as exc:
             raise APIError(502, "AI_UNAVAILABLE", "Gemini returned an unreadable reply") from exc
         usage = body.get("usageMetadata", {})
