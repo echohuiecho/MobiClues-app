@@ -65,7 +65,7 @@ export default function AdminArtifacts() {
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={[RetroType.headline, { color: p.ink }]}>{artifact.name_en}</Text>
                   <Caption>
-                    {artifact.status} · {artifact.difficulty ?? 'hard'} · {artifact.theme}
+                    {artifact.status} · {artifact.theme}
                   </Caption>
                 </View>
               </Pressable>

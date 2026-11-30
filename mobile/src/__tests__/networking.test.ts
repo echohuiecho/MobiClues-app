@@ -76,6 +76,26 @@ describe('mock server', () => {
     });
   });
 
+  it('resumes the learning probes and closes a debriefed round once', async () => {
+    const mock = new MockApiClient();
+    const session = await mock.startSession('food-culture', null, keyFrom('learning'), 'learning_v1');
+    const id = session.id;
+    expect(session.learning?.phase).toBe('opening_probes');
+    expect((await mock.inventory(null)).items).toEqual([]);
+    await mock.sendMessage(id, 'It holds grain.', null, keyFrom('first'));
+    await mock.sendMessage(id, 'I could sort it.', null, keyFrom('second'));
+    expect((await mock.session(id)).learning?.phase).toBe('discovery');
+    const one = await mock.capture(id, photo, 3, keyFrom('one'));
+    await mock.capture(id, photo, one.session.version, keyFrom('two'));
+    const options = { action: 'debrief', peers: true, reflection: true } as const;
+    const response = await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options);
+    expect(response.filter(m => m.entry_type === 'simulated_peer').map(m => m.peer_number)).toEqual([1, 2]);
+    expect(await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options)).toEqual(response);
+    await mock.sendMessage(id, 'Close round', null, keyFrom('close'), { action: 'close_round' });
+    expect((await mock.session(id)).round_no).toBe(2);
+    await expect(mock.submitFinal(id, one.item!.id, 7, keyFrom('early'))).rejects.toMatchObject({status:409});
+  });
+
   it('answers SESSION_ACTIVE with the open session id', async () => {
     const mock = new MockApiClient();
     const session = await mock.startSession('food-culture', null, keyFrom('a'));

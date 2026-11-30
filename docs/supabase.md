@@ -33,7 +33,8 @@ supabase/
     ├── 20261129000100_blob_bucket.sql         private Storage bucket for images
     ├── 20261129000200_data_api_sql.sql        service-role Data API function
     ├── 20261130000100_learning_sessions.sql   workflow version, participants, and round snapshots
-    └── 20261130000200_session_discovery.sql   discovery evidence and final selection
+    ├── 20261130000200_session_discovery.sql   discovery evidence and final selection
+    └── 20261130000300_tutoring_memory.sql     tutoring actions, assessments, decisions and event order
 ```
 
 Use a project of its own for MobiClues. The migration creates `public.users`, `public.sessions`, `public.items`, `public.messages`, `public.events` and 11 more tables, which would collide with another app's tables.
@@ -60,7 +61,7 @@ Values never enter the SQL text. SQLAlchemy renders `$3::INTEGER`. The driver tu
 
 ## Apply the migrations
 
-For projects managed through the dashboard SQL Editor, apply pending files from `supabase/migrations/` in filename order, each in one transaction. From revision 007 with the bucket and Data API migrations applied, run the learning sessions migration followed by the session discovery migration. From revision 008, apply only `20261130000200_session_discovery.sql` before updating the server. Continue using the project's existing migration mechanism so its history stays consistent.
+For projects managed through the dashboard SQL Editor, apply pending files from `supabase/migrations/` in filename order, each in one transaction. From revision 007 with the bucket and Data API migrations applied, run the learning sessions, session discovery and tutoring memory migrations in order. From revision 008, apply discovery and then tutoring memory. From revision 009, apply `20261130000300_tutoring_memory.sql` before updating the server and live phone client. Continue using the project's existing migration mechanism so its history stays consistent.
 
 Revision 008 stops if an owner already has multiple active games. Inspect those records before choosing how to resolve them. Existing games receive the legacy workflow. Participant mappings are created on learning enrollment. The current learning snapshot is the session round matching `sessions.round_no`. It stores the committed turn sequence, assessment turn, latest clue, counters, and phase.
 

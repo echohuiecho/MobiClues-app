@@ -56,11 +56,12 @@ export default function InventoryScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel={t('Filter and sort')} onPress={openFilter} hitSlop={10}>
         <Icon name="filter" color={p.accent} size={24} />
       </Pressable>
-      <TextButton
+      {play.session && (!play.session.learning || play.session.learning.phase === 'discovery') && <TextButton
+        disabled={!inventory.fuseMode && (play.session.learning?.fusions ?? 0) > 0}
         testID="inventory.fuse"
         title={inventory.fuseMode ? t('Done') : t('Fuse')}
         onPress={() => inventory.setFuseMode(!inventory.fuseMode)}
-      />
+      />}
     </View>
   );
 
@@ -112,7 +113,7 @@ export default function InventoryScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: inventory.fuseMode && selected }}
               accessibilityLabel={spokenCard(item, t)}
-              onPress={() => (inventory.fuseMode ? inventory.toggle(item.id) : setTarot(item))}>
+              onPress={() => ((inventory.fuseMode && play.session && (!play.session.learning || play.session.learning.phase === 'discovery')) ? inventory.toggle(item.id) : setTarot(item))}>
               <ItemCard item={item} selected={selected} />
             </Pressable>
           );
@@ -125,11 +126,11 @@ export default function InventoryScreen() {
     <View style={{ flex: 1, backgroundColor: p.paper }}>
       <Stack.Screen options={{ headerRight: header }} />
       {body}
-      {inventory.fuseMode ? (
+      {inventory.fuseMode && play.session && (!play.session.learning || play.session.learning.phase === 'discovery') ? (
         <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>
           <FusionTray
             items={inventory.selected.map((id) => inventory.item(id)).filter((i): i is Item => i !== undefined)}
-            canConfirm={inventory.canFuse && !play.sendsArePaused}
+            canConfirm={inventory.canFuse && !play.sendsArePaused && (!play.session?.learning || (play.session.learning.phase === 'discovery' && play.session.learning.fusions < 1))}
             hasExpedition={play.session?.status === 'active'}
             confirm={() => {
               if (inventory.selected.length !== 2) return;

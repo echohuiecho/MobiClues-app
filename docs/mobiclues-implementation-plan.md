@@ -24,7 +24,7 @@ Example walkthrough. Start in Play, answer the opening probes in Chat, then retu
 
 ## Database migrations
 
-[Revision 008](../supabase/migrations/20261130000100_learning_sessions.sql) and [revision 009](../supabase/migrations/20261130000200_session_discovery.sql) are implemented. Each later revision adds a timestamped Supabase migration, advances the schema stamp, and updates the models and offline compatibility tests. The app uses the Supabase Data API in all environments.
+[Revision 008](../supabase/migrations/20261130000100_learning_sessions.sql), [revision 009](../supabase/migrations/20261130000200_session_discovery.sql) and [revision 010](../supabase/migrations/20261130000300_tutoring_memory.sql) are implemented. Each later revision adds a timestamped Supabase migration, advances the schema stamp, and updates the models and offline compatibility tests. The app uses the Supabase Data API in all environments.
 
 | Alembic revision and Supabase file | Changes |
 | --- | --- |
@@ -47,7 +47,7 @@ Implement a typed LangGraph state for the current round, learner label and ratio
 
 Route model work through the existing providers and record every attempt in `ai_calls`. Verify model IDs and budgets through the project's configuration. Claim the action's idempotency key, read the state, and release the read transaction before model and storage work. Commit the accepted action's outputs, ordered events, counters, snapshot, and replay response together under an in-transaction version check. Failed attempts retain operational accounting without consuming allowances. Replays return the committed response. Apply the same rule to chat, discovery, round closure, and final submission.
 
-The discovery API operates on persisted learning rounds. [The discovery acceptance test](../server/tests/test_discovery.py) starts with an assessed round and supplies the round-three handoff to verify final selection. Enrollment from the phone and the Knowledge Checker transitions remain later milestones.
+The discovery API operates on persisted learning rounds. [The discovery acceptance test](../server/tests/test_discovery.py) starts with an assessed round and supplies the round-three handoff to verify final selection. Play enrolls a learning session in both live and practice mode and Chat runs the Knowledge Checker transitions. The [three-round tutoring test](../server/tests/test_tutoring_memory.py) exercises enrollment through final selection with mock providers. Until revision 011, fresh retrieval searches the published, sourced summaries for the assigned theme by term overlap.
 
 ## Compatibility and delivery
 

@@ -20,6 +20,7 @@ from app.api.sessions import current_clue
 from app.config import Settings, get_settings
 from app.core.idempotency import claim_turn, fail_turn, request_hash
 from app.core.ids import uuid7
+from app.core.tutoring import learning_chat
 from app.db.models import AICall, Discovery, Turn, User
 from app.db.models import Item as ItemRow
 from app.db.models import Message as MessageRow
@@ -98,9 +99,12 @@ async def send_message(
 ) -> MessageList:
     """Send a chat message in an expedition, optionally about an attached item."""
     settings = get_settings()
-    if not _allow(user.id, settings.chat_per_minute):
-        raise APIError(429, "RATE_LIMITED", "Slow down a moment", retryable=False)
-    digest = request_hash(body.model_dump())
+    digest = request_hash(
+        body.model_dump(
+            exclude=({"action", "peers", "reflection"} - body.model_fields_set)
+            | {"session_version"}
+        )
+    )
     turn, replay = claim_turn(
         db,
         user_id=user.id,
@@ -116,6 +120,16 @@ async def send_message(
     if game is None or game.user_id != user.id:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+    if not _allow(user.id, settings.chat_per_minute):
+        fail_turn(db, turn, "RATE_LIMITED")
+        raise APIError(429, "RATE_LIMITED", "Slow down a moment")
+    if game.workflow_version == "learning_v1":
+        try:
+            return await learning_chat(db, settings, game, turn, body)
+        except APIError as exc:
+            if turn.status == "pending":
+                fail_turn(db, turn, exc.code)
+            raise
     version = game.version
     clue = current_clue(db, game)
     return await _converse(
@@ -142,7 +156,12 @@ async def send_desk_message(
     settings = get_settings()
     if not _allow(user.id, settings.chat_per_minute):
         raise APIError(429, "RATE_LIMITED", "Slow down a moment", retryable=False)
-    digest = request_hash(body.model_dump())
+    digest = request_hash(
+        body.model_dump(
+            exclude=({"action", "peers", "reflection"} - body.model_fields_set)
+            | {"session_version"}
+        )
+    )
     turn, replay = claim_turn(
         db,
         user_id=user.id,
@@ -323,6 +342,8 @@ def _public_message(row: MessageRow) -> Message:
         attachment = Attachment(type="item", item_id=row.attachment_item_id)
     return Message(
         id=row.id,
+        entry_type=row.entry_type,
+        peer_number=row.peer_number,
         role=row.role,  # type: ignore[arg-type]
         agent=row.agent,  # type: ignore[arg-type]
         text=row.text,

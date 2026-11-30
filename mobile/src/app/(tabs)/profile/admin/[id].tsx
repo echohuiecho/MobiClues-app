@@ -5,10 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { describeError } from '../../../../api/problem';
-import type { AdminArtifact, ArtifactPatch, Difficulty } from '../../../../api/types';
-import { ChoiceList, PixelField, RetroButton, Screen, Segmented, ServerNotice, TextButton, useT } from '../../../../components/retro';
+import type { AdminArtifact, ArtifactPatch } from '../../../../api/types';
+import { ChoiceList, PixelField, RetroButton, Screen, ServerNotice, TextButton, useT } from '../../../../components/retro';
 import { ArtifactThumb, PixelGroup } from '../../../../features/admin/shared';
-import { ARTIFACT_THEMES, DIFFICULTY_TITLE } from '../../../../features/play/themes';
+import { ARTIFACT_THEMES } from '../../../../features/play/themes';
 import { preparePhoto } from '../../../../privacy/sanitize';
 import { useApp } from '../../../../state/app';
 import { usePalette } from '../../../../theme/colors';
@@ -26,7 +26,6 @@ export default function ArtifactDraft() {
   const [nameZh, setNameZh] = useState('');
   const [aliases, setAliases] = useState('');
   const [theme, setTheme] = useState(ARTIFACT_THEMES[0]);
-  const [difficulty, setDifficulty] = useState<Difficulty>('hard');
   const [summary, setSummary] = useState('');
   const [clues, setClues] = useState<string[]>(['', '', '', '', '']);
   const [imageLink, setImageLink] = useState('');
@@ -40,7 +39,6 @@ export default function ArtifactDraft() {
     setNameZh(loaded.name_zh_hant);
     setAliases(loaded.aliases.join(', '));
     setTheme(ARTIFACT_THEMES.includes(loaded.theme) ? loaded.theme : ARTIFACT_THEMES[0]);
-    setDifficulty(loaded.difficulty ?? 'hard');
     setSummary(loaded.summary);
     setClues(Array.from({ length: 5 }, (_, i) => loaded.clue_ladder[i] ?? ''));
   }, []);
@@ -67,7 +65,6 @@ export default function ArtifactDraft() {
       theme,
       clue_ladder: clues,
       summary,
-      difficulty,
     };
   };
 
@@ -103,14 +100,6 @@ export default function ArtifactDraft() {
         <PixelField title="中文" value={nameZh} onChangeText={setNameZh} />
         <PixelField title={t('Aliases, separated by commas')} value={aliases} onChangeText={setAliases} />
         <ChoiceList options={ARTIFACT_THEMES.map((name) => ({ key: name, value: name, label: name }))} selected={theme} onSelect={setTheme} />
-        <Segmented
-          value={difficulty}
-          onChange={setDifficulty}
-          options={[
-            { value: 'easy', label: t(DIFFICULTY_TITLE.easy) },
-            { value: 'hard', label: t(DIFFICULTY_TITLE.hard) },
-          ]}
-        />
       </PixelGroup>
       <PixelGroup title={t('Clues')}>
         {clues.map((clue, index) => (

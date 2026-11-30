@@ -67,14 +67,20 @@ def scored_item(db: Session, row: ItemRow, score: ItemScore | None) -> Item:
     record = db.get(Discovery, row.id)
     if record is None:
         return public_item(row, score)
-    result = public_item(row, db.get_one(ItemScore, record.score_id))
+    return discovery_item(
+        row, record, db.get_one(ItemScore, record.score_id), db.get_one(Clue, record.clue_id)
+    )
+
+
+def discovery_item(row: ItemRow, record: Discovery, score: ItemScore, clue: Clue) -> Item:
+    result = public_item(row, score)
     result.discovery = DiscoveryContext(
         session_id=record.session_id,
         round_no=record.round_no,
         attributes=record.attributes,
         lineage=record.lineage,
         learner_note=record.learner_note,
-        clue=db.get_one(Clue, record.clue_id).text,
+        clue=clue.text,
     )
     return result
 

@@ -37,8 +37,3 @@ export const THEMES: ExpeditionTheme[] = [
 export const ARTIFACT_THEMES = ['food-culture', 'street-life', 'festivals-and-rituals', 'craft-and-trade'];
 
 export const DIFFICULTY_TITLE: Record<Difficulty, string> = { easy: 'Easy', hard: 'Hard' };
-
-export const DIFFICULTY_DETAIL: Record<Difficulty, string> = {
-  easy: 'Everyday objects you can find almost anywhere.',
-  hard: 'Hong Kong heritage objects with deeper clues.',
-};

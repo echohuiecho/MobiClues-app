@@ -1,14 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Difficulty } from '../api/types';
-
 /** Non-secret preferences, like UserDefaults in the Swift app. Tokens live in SecureStore instead. */
 export interface Prefs {
   onboardingComplete: boolean;
   consentAccepted: boolean;
   useMockServer: boolean;
   serverURL: string;
-  difficulty: Difficulty;
   soundEffects: boolean;
   music: boolean;
   language: string | null;
@@ -19,7 +16,6 @@ export const defaultPrefs: Prefs = {
   consentAccepted: false,
   useMockServer: false,
   serverURL: process.env.EXPO_PUBLIC_API_URL ?? '',
-  difficulty: 'hard',
   soundEffects: true,
   music: true,
   language: null,
@@ -31,7 +27,9 @@ export async function loadPrefs(): Promise<Prefs> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return { ...defaultPrefs };
-    return { ...defaultPrefs, ...(JSON.parse(raw) as Partial<Prefs>) };
+    const stored = JSON.parse(raw) as Partial<Prefs> & { difficulty?: unknown };
+    delete stored.difficulty;
+    return { ...defaultPrefs, ...stored };
   } catch {
     return { ...defaultPrefs };
   }

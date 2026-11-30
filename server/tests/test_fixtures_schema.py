@@ -13,6 +13,7 @@ PAYLOADS = {
     "payload_meta.json": "ServerMeta",
     "payload_auth.json": "AuthResponse",
     "payload_session.json": "Session",
+    "payload_session_learning.json": "Session",
     "payload_session_fresh.json": "Session",
     "payload_session_won.json": "Session",
     "payload_turn_capture.json": "TurnResult",

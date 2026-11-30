@@ -34,6 +34,7 @@ from app.db.models import (
     InventorySnapshot,
     Item,
     ItemScore,
+    LearningAction,
     ScoreCache,
     SessionRound,
     Turn,
@@ -257,6 +258,7 @@ async def discover(
         role="agent",
         agent="tutor",
         text=clue.text,
+        entry_type="clue",
         attachment=Attachment(type="item", item_id=item_id),
         created_at=now,
     )
@@ -305,9 +307,18 @@ async def discover(
                 profile_version=profile_version,
             )
         )
+        db.add(
+            LearningAction(
+                turn_id=turn_id, session_id=game_id, round_no=progress.round_no, action=origin
+            )
+        )
         snapshot.photos, snapshot.fusions = progress.photos, progress.fusions
         snapshot.debriefed, snapshot.latest_clue_id = False, clue_id
         snapshot.turn_sequence += 1
+        if public.learning:
+            public.learning.photos, public.learning.fusions = progress.photos, progress.fusions
+            public.learning.debriefed, public.learning.can_close = False, False
+            result.session.learning = public.learning
         db.add_all(
             [
                 MessageRow(
@@ -317,6 +328,7 @@ async def discover(
                     role="agent",
                     agent="tutor",
                     text=clue.text,
+                    entry_type="clue",
                     attachment_item_id=item_id,
                     created_at=now,
                 ),

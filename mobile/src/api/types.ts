@@ -5,11 +5,13 @@ type S = components['schemas'];
 // Wire types come straight from contracts/openapi.yaml. Never edit schema.d.ts by hand.
 export type AdminArtifact = S['AdminArtifact'];
 export type ArtifactCard = S['ArtifactCard'];
-export type ArtifactDraftRequest = S['ArtifactCreate'];
+// The server supplies the legacy difficulty default when authoring a learning artifact.
+export type ArtifactDraftRequest = Omit<S['ArtifactCreate'], 'difficulty'> & Partial<Pick<S['ArtifactCreate'], 'difficulty'>>;
 export type ArtifactPatch = S['ArtifactPatch'];
 export type AuthResponse = S['AuthResponse'];
 export type Citation = S['Citation'];
 export type ClientChecks = S['ClientChecks'];
+export type TutoringOptions = Partial<Pick<S['ChatRequest'], 'action' | 'peers' | 'reflection' | 'session_version'>>;
 export type Clue = S['Clue'];
 export type GuessResult = S['GuessResult'];
 export type HealthStatus = S['HealthStatus'];
@@ -38,7 +40,6 @@ export type TradeStatus = Trade['status'];
 export type TradeAction = 'accept' | 'decline' | 'cancel';
 
 export const TIERS: Tier[] = ['U', 'N', 'R', 'SR', 'SSR', 'UR'];
-export const DIFFICULTIES: Difficulty[] = ['easy', 'hard'];
 export const AGENTS: AgentName[] = ['curator', 'alchemist', 'assessor', 'tutor', 'referee', 'merchant', 'guardian'];
 
 const TIER_RANK: Record<Tier, number> = { U: -1, N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };

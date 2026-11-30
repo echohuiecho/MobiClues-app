@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Unreleased · tutoring memory
+
+Starting a session with `workflow: "learning_v1"` opens two diagnostic questions. Learning sessions return phase, counters, debrief status and round-close eligibility in `learning`. Session chat accepts `action`, optional `peers` and `reflection`, and an optional expected `session_version`. Responses and history include learner-visible `entry_type` and `peer_number` when applicable. An omitted workflow uses the legacy session contract.
+
 ## Unreleased · learning discovery
 
 Learning capture accepts an optional `learner_note` inside multipart `meta`. Fusion accepts the same field in its JSON body. Learning items include their session, round, attributes, note, fusion contributions and original clue in `discovery`. Active learning inventory is scoped to its session.

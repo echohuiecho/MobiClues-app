@@ -782,6 +782,20 @@ export interface components {
         };
         /** ChatRequest */
         ChatRequest: {
+            /** Action */
+            action?: ("probe_answer" | "question" | "item_discussion" | "debrief" | "close_round") | null;
+            /**
+             * Peers
+             * @default false
+             */
+            peers: boolean;
+            /**
+             * Reflection
+             * @default false
+             */
+            reflection: boolean;
+            /** Session Version */
+            session_version?: number | null;
             /** Text */
             text: string;
             /** Item Id */
@@ -961,6 +975,24 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** LearningState */
+        LearningState: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "opening_probes" | "discovery" | "final_submission" | "revealed";
+            /** Photos */
+            photos: number;
+            /** Fusions */
+            fusions: number;
+            /** Questions */
+            questions: number;
+            /** Debriefed */
+            debriefed: boolean;
+            /** Can Close */
+            can_close: boolean;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Display Name */
@@ -970,6 +1002,10 @@ export interface components {
         };
         /** Message */
         Message: {
+            /** Entry Type */
+            entry_type?: string | null;
+            /** Peer Number */
+            peer_number?: number | null;
             /** Id */
             id: string;
             /**
@@ -1090,6 +1126,7 @@ export interface components {
         };
         /** Session */
         Session: {
+            learning?: components["schemas"]["LearningState"] | null;
             /** Id */
             id: string;
             /**
@@ -1115,6 +1152,8 @@ export interface components {
         };
         /** SessionStart */
         SessionStart: {
+            /** Workflow */
+            workflow?: "learning_v1" | null;
             /** Theme */
             theme?: string | null;
             /** Difficulty */

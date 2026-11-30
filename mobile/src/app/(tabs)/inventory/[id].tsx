@@ -14,6 +14,7 @@ export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const app = useApp();
   const inventory = useObserved(app.inventory);
+  const play = useObserved(app.play);
   const p = usePalette();
   const t = useT();
   const [discarding, setDiscarding] = useState(false);
@@ -46,7 +47,7 @@ export default function ItemDetailScreen() {
 
   const options = {
     title: detail?.title ?? t('Item'),
-    headerRight: detail ? () => <TextButton title={t('Throw away')} destructive disabled={discarding} onPress={confirmDiscard} testID="inventory.discard" /> : undefined,
+    headerRight: detail && !detail.discovery ? () => <TextButton title={t('Throw away')} destructive disabled={discarding} onPress={confirmDiscard} testID="inventory.discard" /> : undefined,
   };
 
   if (inventory.detailState.kind === 'loading' || (!detail && inventory.detailState.kind === 'loaded')) {
@@ -92,6 +93,12 @@ export default function ItemDetailScreen() {
       <Stack.Screen options={options} />
       <ItemArtwork path={detail.image_url} height={220} interactive />
       <Body>{detail.description}</Body>
+      {detail.discovery && <>
+        <Body>{detail.discovery.clue}</Body>
+        {play.session?.learning?.phase === 'final_submission' ?
+          <TextButton disabled={play.sendsArePaused} title={t('Submit this item')} onPress={() => play.submitFinal(detail.id)} /> :
+          <TextButton title={t('Discuss in Chat')} onPress={() => { app.chat.set({ attachedItemId: detail.id }); router.push('/chat'); }} />}
+      </>}
       {detail.score ? (
         <>
           <TierBadge tier={detail.score.tier} />

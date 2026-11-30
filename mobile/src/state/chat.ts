@@ -55,12 +55,17 @@ export class ChatModel extends Observable {
       return;
     }
     try {
-      const page = session
-        ? (await this.env.client.messages(session.id, null)).items
-        : (await this.env.client.deskMessages()).items;
-      this.messages = [...page].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+      let batch = session
+        ? await this.env.client.messages(session.id, null)
+        : await this.env.client.deskMessages();
+      const messages = [...batch.items];
+      while (session?.learning && batch.next) {
+        batch = await this.env.client.messages(session.id, batch.next);
+        messages.push(...batch.items);
+      }
+      this.messages = messages.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
       let trades: Trade[] = [];
-      if (session) {
+      if (session && !session.learning) {
         try {
           trades = (await this.env.client.trades(null)).filter((trade) => {
             if (startedAt !== null && Date.parse(trade.created_at) >= startedAt) return true;

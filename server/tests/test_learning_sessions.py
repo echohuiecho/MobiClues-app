@@ -65,6 +65,25 @@ def test_populated_supabase_upgrade(postgres_root: str) -> None:
             "My earlier clue",
         )
 
+        connection.execute("""
+            INSERT INTO events (id,session_id,user_id,type,payload,created_at)
+            VALUES ('e2','first','player','legacy','{}','2026-01-02'),
+                   ('e1','first','player','legacy','{}','2026-01-01')
+        """)
+        tutoring_sql = MIGRATIONS / "20261130000300_tutoring_memory.sql"
+        connection.execute(tutoring_sql.read_bytes())  # type: ignore[arg-type]
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("010",)
+        assert connection.execute(
+            "SELECT id,sequence_no FROM events ORDER BY sequence_no"
+        ).fetchall() == [("e1", 1), ("e2", 2)]
+        assert connection.execute(
+            "SELECT text,entry_type FROM messages WHERE id='message'"
+        ).fetchone() == ("My earlier clue", None)
+        assert connection.execute("SELECT count(*) FROM learner_assessments").fetchone() == (0,)
+        assert connection.execute(
+            "SELECT has_table_privilege('service_role','events','UPDATE')"
+        ).fetchone() == (False,)
+
 
 def test_round_snapshot_survives_reopen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client = _client(tmp_path, monkeypatch)

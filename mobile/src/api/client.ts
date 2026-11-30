@@ -1,5 +1,6 @@
 import type { IdempotencyKey } from './idempotency';
 import type {
+  TutoringOptions,
   AdminArtifact,
   ArtifactDraftRequest,
   ArtifactPatch,
@@ -31,17 +32,18 @@ export interface ApiClient {
   currentUser(): Promise<User>;
   createPlayer(name: string, email: string, password: string): Promise<User>;
   recordConsent(): Promise<void>;
-  startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey): Promise<Session>;
+  startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey, workflow?: 'learning_v1'): Promise<Session>;
   activeSession(): Promise<Session | null>;
   session(id: string): Promise<Session>;
   capture(sessionId: string, photo: SanitizedPhoto, version: number, key: IdempotencyKey): Promise<TurnResult>;
   fuse(sessionId: string, itemA: string, itemB: string, version: number, key: IdempotencyKey): Promise<TurnResult>;
   evaluate(sessionId: string, itemId: string, text: string | null, version: number, key: IdempotencyKey): Promise<TurnResult>;
   guess(sessionId: string, text: string, reason: string | null, version: number, key: IdempotencyKey): Promise<GuessResult>;
-  sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey): Promise<Message[]>;
+  sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey, options?: TutoringOptions): Promise<Message[]>;
   messages(sessionId: string, after: string | null): Promise<Page<Message>>;
   sendDeskMessage(text: string, itemId: string | null, key: IdempotencyKey): Promise<Message[]>;
   deskMessages(): Promise<Page<Message>>;
+  submitFinal(id: string, itemId: string, version: number, key: IdempotencyKey): Promise<Reveal>;
   endSession(id: string, key: IdempotencyKey): Promise<Reveal>;
   inventory(cursor: string | null): Promise<Page<Item>>;
   item(id: string): Promise<ItemDetail>;

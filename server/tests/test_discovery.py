@@ -129,7 +129,7 @@ def test_learning_discovery_and_final_selection(
         client.post(root + "/turns/fusion", json=body, headers=headers("extra", 4)).status_code
         == 409
     )
-    from app.agents.schemas import TutorReply
+    from app.agents.tutoring import PROMPTS
     from app.providers.base import ImagePart, TextPart
     from app.providers.mock import MockLLM
 
@@ -137,7 +137,7 @@ def test_learning_discovery_and_final_selection(
     seen = []
 
     def record_input(provider, schema, system, parts, digest):
-        if schema is TutorReply:
+        if system == PROMPTS["answer"]:
             seen.extend(parts)
         return original_value(provider, schema, system, parts, digest)
 
@@ -164,7 +164,7 @@ def test_learning_discovery_and_final_selection(
     with Session(get_engine()) as db:
         assert db.scalar(select(func.count()).select_from(Discovery)) == 3
         row = db.get_one(SessionRound, ("learning", 1))
-        assert (row.photos, row.fusions, row.turn_sequence) == (2, 1, 3)
+        assert (row.photos, row.fusions, row.turn_sequence) == (2, 1, 4)
         discovery = db.get_one(Discovery, item["id"])
         score = db.get_one(ItemScore, discovery.score_id)
         assert "profile" in score.evidence and len(discovery.profile_version) == 64
@@ -188,18 +188,18 @@ def test_learning_discovery_and_final_selection(
         client.post(
             root + "/final-submission",
             json={"item_id": old_item},
-            headers=headers("wrong-final", 5),
+            headers=headers("wrong-final", 6),
         ).status_code
         == 403
     )
     for _ in range(2):
         reveal = client.post(
-            root + "/final-submission", json={"item_id": item["id"]}, headers=headers("final", 5)
+            root + "/final-submission", json={"item_id": item["id"]}, headers=headers("final", 6)
         )
         assert reveal.status_code == 200, reveal.text
         assert reveal.json()["submitted_item_id"] == item["id"]
         assert reveal.json()["rounds_used"] == 3 and reveal.json()["reflection_prompt"]
-    assert client.post(root + "/end", headers=headers("reveal", 6)).json() == reveal.json()
+    assert client.post(root + "/end", headers=headers("reveal", 7)).json() == reveal.json()
     with Session(get_engine()) as db:
         assert db.get_one(FinalSubmission, "learning").item_id == item["id"]
         assert db.get_one(SessionRound, ("learning", 3)).phase == "revealed"

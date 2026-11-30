@@ -90,7 +90,40 @@ class MockLLM:
         parts: list[TextPart | ImagePart],
         digest: str,
     ) -> BaseModel:
+        from app.agents.tutoring import PROMPTS, Diagnosis, Gate, Peers, Probes, Utterance
+
         text = _text(parts)
+        if schema is Probes:
+            return Probes(
+                questions=[
+                    "What do you already know about this topic?",
+                    "How might an everyday object illustrate that idea?",
+                ]
+            )
+        if schema is Diagnosis:
+            return Diagnosis(
+                level="SOME_KNOWLEDGE",
+                rationale="The learner proposed an example.",
+                misconceptions=[],
+            )
+        if schema is Gate:
+            import json
+
+            state = json.loads(parts[0].text) if isinstance(parts[0], TextPart) else {}
+            from typing import Literal
+
+            route: Literal["fresh", "skip", "reuse"] = (
+                "skip"
+                if state.get("action") != "question"
+                else ("reuse" if state.get("recent_readings") else "fresh")
+            )
+            return Gate(route=route, rationale="Use relevant reading for a factual question.")
+        if schema is Peers:
+            return Peers(perspectives=["Could its material matter?", "How might its use matter?"])
+        if schema is Utterance:
+            if system == PROMPTS["refine"]:
+                return Utterance(text="material use tradition")
+            return Utterance(text="Which feature of your creation best supports your idea?")
         if schema in (PhotoCreation, FusedCreation):
             attrs = Attributes(
                 function="counting", material="paper", appearance="marked", context="desk"

@@ -8,6 +8,7 @@ import { RequestLog } from './requestLog';
 import { delayFor, type RetryPolicy, shouldRetry, sleep, standardRetry, TransportError } from './retry';
 import type { components } from './schema';
 import type {
+  TutoringOptions,
   AdminArtifact,
   ArtifactDraftRequest,
   ArtifactPatch,
@@ -145,9 +146,9 @@ export class LiveApiClient implements ApiClient {
     await this.sendEmpty(`/v1/admin/artifacts/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
-  startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey): Promise<Session> {
-    const body: S['SessionStart'] = { theme, difficulty };
-    return this.send('/v1/sessions', { method: 'POST', json: body, key });
+  startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey, workflow?: 'learning_v1'): Promise<Session> {
+    const body: S['SessionStart'] = workflow ? { theme, workflow } : { theme, difficulty };
+    return this.send('/v1/sessions', { method: 'POST', json: body, key, timeoutMs: 180_000 });
   }
 
   async activeSession(): Promise<Session | null> {
@@ -206,18 +207,19 @@ export class LiveApiClient implements ApiClient {
     });
   }
 
-  async sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey): Promise<Message[]> {
-    const body: S['ChatRequest'] = { text, item_id: itemId };
+  async sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey, options?: TutoringOptions): Promise<Message[]> {
+    const body = { text, item_id: itemId, ...options };
     const envelope = await this.send<S['MessageList']>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`, {
       method: 'POST',
       json: body,
       key,
+      timeoutMs: 180_000,
     });
     return envelope.messages;
   }
 
   async sendDeskMessage(text: string, itemId: string | null, key: IdempotencyKey): Promise<Message[]> {
-    const body: S['ChatRequest'] = { text, item_id: itemId };
+    const body = { text, item_id: itemId };
     const envelope = await this.send<S['MessageList']>('/v1/messages', { method: 'POST', json: body, key });
     return envelope.messages;
   }
@@ -233,6 +235,11 @@ export class LiveApiClient implements ApiClient {
   async deskMessages(): Promise<Page<Message>> {
     const envelope = await this.send<S['MessagePage']>('/v1/messages', { method: 'GET' });
     return { items: envelope.messages, next: envelope.next ?? null };
+  }
+
+  submitFinal(id: string, itemId: string, version: number, key: IdempotencyKey): Promise<Reveal> {
+    return this.send(`/v1/sessions/${encodeURIComponent(id)}/final-submission`,
+      { method: 'POST', json: { item_id: itemId }, match: version, key });
   }
 
   endSession(id: string, key: IdempotencyKey): Promise<Reveal> {

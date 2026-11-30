@@ -197,8 +197,55 @@ class ItemScore(Base):
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class LearningAction(Base):
+    __tablename__ = "learning_actions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["session_id", "round_no"], ["session_rounds.session_id", "session_rounds.round_no"]
+        ),
+        ForeignKeyConstraint(["session_id", "turn_id"], ["turns.session_id", "turns.id"]),
+        CheckConstraint(
+            "action IN ('opening','probe_answer','question','item_discussion','debrief',"
+            "'close_round','capture','fusion','final_submission')",
+            name="ck_learning_action",
+        ),
+    )
+    turn_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(36))
+    round_no: Mapped[int]
+    action: Mapped[str] = mapped_column(String(20))
+
+
+class Assessment(Base):
+    __tablename__ = "learner_assessments"
+    __table_args__ = (
+        CheckConstraint(
+            "level IN ('NO_KNOWLEDGE','SOME_KNOWLEDGE','KNOWLEDGEABLE')", name="ck_assessment_level"
+        ),
+    )
+    turn_id: Mapped[str] = mapped_column(ForeignKey("learning_actions.turn_id"), primary_key=True)
+    level: Mapped[str] = mapped_column(String(20))
+    rationale: Mapped[str] = mapped_column(Text)
+    misconceptions: Mapped[list[str]] = mapped_column(JSON)
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class AgentDecision(Base):
+    __tablename__ = "agent_decisions"
+    __table_args__ = (UniqueConstraint("turn_id", "node", name="uq_decision_turn_node"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    turn_id: Mapped[str] = mapped_column(ForeignKey("learning_actions.turn_id"))
+    node: Mapped[str] = mapped_column(String(24))
+    prompt_version: Mapped[str] = mapped_column(String(16))
+    output: Mapped[dict[str, Any]] = mapped_column(JSON)
+    evidence_ids: Mapped[list[str]] = mapped_column(JSON)
+    ai_call_id: Mapped[str | None] = mapped_column(ForeignKey("ai_calls.id"), unique=True)
+
+
 class Message(Base):
     __tablename__ = "messages"
+    entry_type: Mapped[str | None] = mapped_column(String(24))
+    peer_number: Mapped[int | None]
     __table_args__ = (
         CheckConstraint("role IN ('user', 'agent', 'system')", name="ck_messages_role"),
         CheckConstraint(
@@ -377,6 +424,8 @@ class Guess(Base):
 
 class Event(Base):
     __tablename__ = "events"
+    __table_args__ = (Index("uq_event_session_sequence", "session_id", "sequence_no", unique=True),)
+    sequence_no: Mapped[int | None]
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     session_id: Mapped[str | None] = mapped_column(ForeignKey("sessions.id"))

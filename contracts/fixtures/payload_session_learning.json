@@ -1,0 +1,24 @@
+{
+  "id": "session-learning",
+  "status": "active",
+  "round_no": 1,
+  "max_rounds": 3,
+  "clue_level": 1,
+  "best_aggregate": null,
+  "version": 1,
+  "theme": "food-culture",
+  "difficulty": null,
+  "current_clue": {
+    "level": 1,
+    "dimension": "conceptual",
+    "text": "How do materials change the way we prepare food?"
+  },
+  "learning": {
+    "phase": "opening_probes",
+    "photos": 0,
+    "questions": 0,
+    "fusions": 0,
+    "debriefed": false,
+    "can_close": false
+  }
+}

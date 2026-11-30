@@ -242,7 +242,7 @@ export function MessageRow({ message, attachedItem, onOpenItem }: { message: Mes
   const itemId = message.attachment?.item_id;
   return (
     <View style={{ alignItems: fromUser ? 'flex-end' : 'flex-start', gap: 6 }}>
-      {message.agent ? <AgentTag agent={message.agent} /> : fromUser ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('You')}</Text> : null}
+      {message.peer_number ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('Simulated peer {{0}}', { 0: message.peer_number })}</Text> : message.agent ? <AgentTag agent={message.agent} /> : fromUser ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('You')}</Text> : null}
       <View style={{ maxWidth: 540 }}>
         <PixelFrame shadow={false} padding={12} fill={fromUser ? alpha(p.mustard, 0.3) : p.surface}>
           <Text style={[RetroType.body, { color: p.ink }]} selectable>

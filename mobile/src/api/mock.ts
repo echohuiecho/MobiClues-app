@@ -1,3 +1,4 @@
+import learningFixture from '../../../contracts/fixtures/payload_session_learning.json';
 import authFixture from '../../../contracts/fixtures/payload_auth.json';
 import healthFixture from '../../../contracts/fixtures/payload_health.json';
 import inventoryFixture from '../../../contracts/fixtures/payload_inventory.json';
@@ -8,6 +9,7 @@ import type { ApiClient } from './client';
 import type { IdempotencyKey } from './idempotency';
 import { Problem } from './problem';
 import type {
+  TutoringOptions,
   AdminArtifact,
   AgentName,
   ArtifactDraftRequest,
@@ -87,6 +89,7 @@ export class MockApiClient implements ApiClient {
   private saved = new Map<string, { fingerprint: string; value: string }>();
   private scripted: ScriptedFailure | null = null;
   private delayMs = 0;
+  private finalReveal: Reveal | null = null;
   private fusedRound: number | null = null;
   private clock = 0;
   private drafts: AdminArtifact[] = [];
@@ -183,9 +186,9 @@ export class MockApiClient implements ApiClient {
     return this.sessionState?.status === 'active' ? clone(this.sessionState) : null;
   }
 
-  async startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey): Promise<Session> {
+  async startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey, workflow?: 'learning_v1'): Promise<Session> {
     await this.pause();
-    const fingerprint = `start:${theme ?? ''}:${difficulty ?? ''}`;
+    const fingerprint = `start:${theme ?? ''}:${difficulty ?? ''}:${workflow ?? ''}`;
     const replay = this.replay<Session>(key, fingerprint);
     if (replay) return replay;
     if (this.sessionState?.status === 'active') {
@@ -203,8 +206,15 @@ export class MockApiClient implements ApiClient {
       theme,
       difficulty: difficulty ?? 'hard',
     };
-    this.sessionState = created;
     this.messageLog = [];
+    if (workflow === 'learning_v1') {
+      created.max_rounds = 3;
+      created.difficulty = null;
+      created.learning = { ...learningFixture.learning, phase: 'opening_probes' };
+      created.current_clue = clone(learningFixture.current_clue);
+      this.messageLog.push({ ...this.agentLine('tutor', 'What do you already know about this topic?'), entry_type: 'probe' });
+    }
+    this.sessionState = created;
     this.fusedRound = null;
     return this.store(key, fingerprint, created);
   }
@@ -223,6 +233,7 @@ export class MockApiClient implements ApiClient {
     if (replay) return replay;
     this.throwScripted();
     const session = this.requireSession(sessionId, version);
+    if (session.learning && (session.learning.phase !== 'discovery' || session.learning.photos >= 5)) throw problem('VALIDATION_ERROR', 409);
     const created: Item = {
       id: `item-${uuid()}`,
       title: 'Ceramic Tea Mug',
@@ -241,7 +252,7 @@ export class MockApiClient implements ApiClient {
       dimension: 'visual',
       text: 'Picture it stacked in towers, with steam rising between the layers.',
     };
-    const advanced = this.advance(session, created.score?.aggregate ?? null);
+    const advanced = session.learning ? this.learnDiscovery(session, created, clue) : this.advance(session, created.score?.aggregate ?? null);
     const messages = this.agentMessages(created, clue, 'curator', 'I see a ceramic mug with a tea-stained rim.');
     this.messageLog.push(...messages);
     this.sessionState = advanced;
@@ -265,14 +276,17 @@ export class MockApiClient implements ApiClient {
     if (itemA === itemB) throw problem('SAME_ITEM', 422);
     const left = this.items.find((i) => i.id === itemA);
     const right = this.items.find((i) => i.id === itemB);
+    if (session.learning && (session.learning.phase !== 'discovery' ||
+      left?.discovery?.session_id !== sessionId || right?.discovery?.session_id !== sessionId)) throw problem('VALIDATION_ERROR', 409);
+    if (!session.learning && (left?.discovery || right?.discovery)) throw problem('ITEM_NOT_OWNED', 403);
     if (!left || !right) throw problem('ITEM_NOT_OWNED', 403);
     if (this.fusedRound === session.round_no) throw problem('FUSION_LIMIT', 429);
     this.fusedRound = session.round_no;
     const created: Item = {
       id: `item-${uuid()}`,
-      title: 'Lantern-Lidded Steamer',
+      title: session.learning ? 'Handled Container' : 'Lantern-Lidded Steamer',
       origin: 'fusion',
-      description: 'A bamboo steamer whose lid has taken on the red paper and tassel of a lantern.',
+      description: session.learning ? 'A container combining the shape and materials of the two objects.' : 'A bamboo steamer whose lid has taken on the red paper and tassel of a lantern.',
       markings: left.markings,
       materials: [...new Set([...left.materials, ...right.materials])].sort(),
       image_url: '/v1/items/item-lantern-basket/image',
@@ -286,8 +300,8 @@ export class MockApiClient implements ApiClient {
       dimension: 'conceptual',
       text: 'It cooks several dishes at once, one above another.',
     };
-    const advanced = this.advance(session, created.score?.aggregate ?? null);
-    const messages = this.agentMessages(created, clue, 'alchemist', 'Combining your two objects into one steamer.');
+    const advanced = session.learning ? this.learnDiscovery(session, created, clue) : this.advance(session, created.score?.aggregate ?? null);
+    const messages = this.agentMessages(created, clue, 'alchemist', session.learning ? 'What did each parent contribute?' : 'Combining your two objects into one steamer.');
     this.messageLog.push(...messages);
     this.sessionState = advanced;
     return this.store(key, fingerprint, {
@@ -307,8 +321,9 @@ export class MockApiClient implements ApiClient {
     if (replay) return replay;
     this.throwScripted();
     const session = this.requireSession(sessionId, version);
+    if (session.learning) throw problem('VALIDATION_ERROR', 409);
     const chosen = this.items.find((i) => i.id === itemId);
-    if (!chosen) throw problem('ITEM_NOT_OWNED', 403);
+    if (!chosen || chosen.discovery) throw problem('ITEM_NOT_OWNED', 403);
     const clue: Clue = {
       level: Math.min(5, session.clue_level + 1),
       dimension: 'cultural',
@@ -336,6 +351,7 @@ export class MockApiClient implements ApiClient {
     if (replay) return replay;
     this.throwScripted();
     const session = this.requireSession(sessionId, version);
+    if (session.learning) throw problem('VALIDATION_ERROR', 409);
     const correct = text.toLowerCase().includes('steamer') || text.includes('蒸籠');
     if (correct) {
       const won: Session = { ...session, status: 'won', version: session.version + 1 };
@@ -354,13 +370,18 @@ export class MockApiClient implements ApiClient {
     return this.store(key, fingerprint, { correct: false, messages: [message], session, reveal: null });
   }
 
-  async sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey): Promise<Message[]> {
+  async sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey, options?: TutoringOptions): Promise<Message[]> {
     await this.pause();
-    const fingerprint = `message:${text}:${itemId ?? ''}`;
+    const fingerprint = JSON.stringify([sessionId, text, itemId, options?.action, options?.peers, options?.reflection]);
     const replay = this.replay<Message[]>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
-    this.requireSession(sessionId, null);
+    const session = this.requireSession(sessionId, options?.session_version ?? null);
+    if (session.learning) {
+      const sent = this.learnMessage(session, text, itemId, options);
+      this.messageLog.push(...sent);
+      return this.store(key, fingerprint, sent);
+    }
     const sent = [this.userMessage(text, itemId), this.agentLine('tutor', 'What makes you think of that use?')];
     this.messageLog.push(...sent);
     return this.store(key, fingerprint, sent);
@@ -372,6 +393,7 @@ export class MockApiClient implements ApiClient {
     const replay = this.replay<Message[]>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
+    if (itemId && this.items.find(i => i.id === itemId)?.discovery) throw problem('ITEM_NOT_OWNED', 403);
     const reply = itemId
       ? 'That item is in your inventory. Tell me what you want to know about it.'
       : 'What would you like to know?';
@@ -393,6 +415,24 @@ export class MockApiClient implements ApiClient {
     return { items: clone(this.deskLog), next: null };
   }
 
+  async submitFinal(id: string, itemId: string, version: number, key: IdempotencyKey): Promise<Reveal> {
+    const fingerprint = JSON.stringify(['submit', id, itemId]);
+    const replay = this.replay<Reveal>(key, fingerprint);
+    if (replay) return replay;
+    const session = this.requireSession(id, version);
+    if (session.learning?.phase !== 'final_submission') throw problem('VALIDATION_ERROR', 409);
+    if (!this.items.some(item => item.id === itemId && item.discovery?.session_id === id)) throw problem('ITEM_NOT_OWNED', 403);
+    const reveal = this.makeReveal(session);
+    reveal.artifact.difficulty = null;
+    reveal.rounds_used = 3;
+    reveal.submitted_item_id = itemId;
+    reveal.reflection_prompt = 'Which clue changed your thinking?';
+    this.sessionState = { ...session, status: 'ended', version: version + 1, learning: { ...session.learning, phase: 'revealed' } };
+    this.messageLog.push({ ...this.agentLine('tutor', reveal.reflection_prompt), entry_type: 'reflection' });
+    this.finalReveal = reveal;
+    return this.store(key, fingerprint, reveal);
+  }
+
   async endSession(id: string, key: IdempotencyKey): Promise<Reveal> {
     await this.pause();
     const replay = this.replay<Reveal>(key, 'end');
@@ -400,6 +440,10 @@ export class MockApiClient implements ApiClient {
     this.throwScripted();
     if (!this.sessionState || this.sessionState.id !== id) throw problem('VALIDATION_ERROR', 404);
     const session = this.sessionState;
+    if (session.learning) {
+      if (session.status === 'ended' && this.finalReveal) return clone(this.finalReveal);
+      throw problem('VALIDATION_ERROR', 409);
+    }
     this.sessionState = { ...session, status: 'ended', version: session.version + 1 };
     return this.store(key, 'end', this.makeReveal(session));
   }
@@ -407,7 +451,9 @@ export class MockApiClient implements ApiClient {
   async inventory(cursor: string | null): Promise<Page<Item>> {
     await this.pause();
     if (cursor) return { items: [], next: null };
-    return { items: clone(this.items), next: null };
+    const active = this.sessionState?.status === 'active' && this.sessionState.learning ? this.sessionState.id : null;
+    const items = this.items.filter(item => active ? item.discovery?.session_id === active : !item.discovery);
+    return { items: clone(items), next: null };
   }
 
   async item(id: string): Promise<ItemDetail> {
@@ -425,6 +471,7 @@ export class MockApiClient implements ApiClient {
 
   async discardItem(id: string): Promise<void> {
     await this.pause();
+    if (this.items.find(item => item.id === id)?.discovery) throw problem('VALIDATION_ERROR', 409);
     const index = this.items.findIndex((i) => i.id === id);
     if (index < 0) throw problem('ITEM_NOT_OWNED', 403);
     this.items.splice(index, 1);
@@ -453,7 +500,7 @@ export class MockApiClient implements ApiClient {
     const replay = this.replay<Trade>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
-    if (!this.items.some((i) => i.id === offer.offered_item_id)) throw problem('ITEM_NOT_OWNED', 403);
+    if (!this.items.some((i) => i.id === offer.offered_item_id && !i.discovery)) throw problem('ITEM_NOT_OWNED', 403);
     if (offer.to_friend_code.length !== 6) throw problem('USER_NOT_FOUND', 404);
     const trade: Trade = {
       id: `trade-${uuid()}`,
@@ -599,8 +646,63 @@ export class MockApiClient implements ApiClient {
     return clone(row);
   }
 
+  private learnDiscovery(session: Session, item: Item, clue: Clue): Session {
+    const learning = { ...session.learning! };
+    const fused = item.origin === 'fusion';
+    if (fused) learning.fusions++;
+    else learning.photos++;
+    learning.debriefed = learning.can_close = false;
+    item.score = fused ? { conceptual: 7, cultural: 4, visual: 5, aggregate: 5.8, tier: 'SR' }
+                       : { conceptual: 4, cultural: 4, visual: 3, aggregate: 3.8, tier: 'R' };
+    const previous = this.items.find(other => other.discovery?.session_id === session.id)?.score;
+    const direction = !previous ? 'Your first clue.' : item.score.aggregate === previous.aggregate ? 'The same relevance as your previous item.' :
+      item.score.aggregate > previous.aggregate ? 'Closer than your previous item.' : 'Further from the target than your previous item.';
+    Object.assign(clue, { level: session.round_no, dimension: 'relevance', text: `${item.score.tier} · ${item.score.aggregate}/10. ${direction}` });
+    item.discovery = { session_id: session.id, round_no: session.round_no, learner_note: null,
+      attributes: { material: item.materials.join(', '), appearance: item.title, function: 'holding', context: 'kitchen' },
+      lineage: fused ? { from_a: 'shape', from_b: 'material', integrating_idea: 'a new container' } : null,
+      clue: clue.text };
+    return { ...session, learning, version: session.version + 1, current_clue: clue, best_aggregate: Math.max(session.best_aggregate ?? 0, item.score.aggregate) };
+  }
+
+  private learnMessage(session: Session, text: string, itemId: string | null, options?: TutoringOptions): Message[] {
+    let learning = { ...session.learning! };
+    let round = session.round_no;
+    const action = options?.action ?? (learning.phase === 'opening_probes' ? 'probe_answer' : itemId ? 'item_discussion' : 'question');
+    if (itemId && !this.items.some(i => i.id === itemId && i.discovery?.session_id === session.id)) throw problem('ITEM_NOT_OWNED', 403);
+    const latest = this.items.find(i => i.discovery?.session_id === session.id && i.discovery.round_no === round);
+    const sent: Message[] = [{ ...this.userMessage(text, action === 'debrief' ? latest?.id ?? null : itemId), entry_type: action }];
+    const emit = (entry_type: string, content: string, peer_number?: number) =>
+      sent.push({ ...this.agentLine('tutor', content), entry_type, peer_number });
+    if (learning.phase === 'opening_probes' && action === 'probe_answer') {
+      if (this.messageLog.some(m => m.entry_type === 'probe_answer')) {
+        learning.phase = 'discovery';
+        emit('answer', 'Which everyday object could help you explore that idea?');
+      } else emit('probe', 'How might that idea apply to an everyday object?');
+    } else if (learning.phase === 'discovery') {
+      if (action === 'close_round' && learning.can_close) {
+        if (round === 3) learning.phase = 'final_submission';
+        else { round++; learning = { ...learning, photos: 0, fusions: 0, questions: 0, debriefed: false }; }
+        learning.can_close = false;
+        emit('round_closed', round === 3 && learning.phase === 'final_submission' ? 'Choose your final discovery.' : 'What will you try next?');
+      } else if (action === 'debrief' && latest && (!itemId || itemId === latest.id)) {
+        learning.debriefed = true;
+        learning.can_close = round === 1 ? learning.photos >= 2 : round === 2 ? learning.fusions === 1 : true;
+        emit('debrief', `${latest.discovery!.clue} Which feature might explain that clue?`);
+      } else if (action === 'item_discussion' && itemId) emit('answer', 'Which feature supports your idea?');
+      else if (action === 'question' && learning.questions < 3) {
+        learning.questions++;
+        emit('answer', 'How could you test that idea?');
+      } else throw problem('VALIDATION_ERROR', 409);
+      if (options?.peers) { emit('simulated_peer', 'Could its shape matter?', 1); emit('simulated_peer', 'What about its use?', 2); }
+      if (options?.reflection) emit('reflection', 'What changed your thinking?');
+    } else throw problem('VALIDATION_ERROR', 409);
+    this.sessionState = { ...session, round_no: round, version: session.version + 1, learning };
+    return sent;
+  }
+
   private makeReveal(session: Session): Reveal {
-    const best = [...this.items].sort((a, b) => (b.score?.aggregate ?? 0) - (a.score?.aggregate ?? 0))[0] ?? null;
+    const best = this.items.filter(i => session.learning ? i.discovery?.session_id === session.id : !i.discovery).sort((a, b) => (b.score?.aggregate ?? 0) - (a.score?.aggregate ?? 0))[0] ?? null;
     return {
       artifact: clone(revealFixture.artifact) as Reveal['artifact'],
       best_item: best ? clone(best) : null,

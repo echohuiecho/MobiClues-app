@@ -21,10 +21,14 @@ export default function ChatScreen() {
   const p = usePalette();
   const t = useT();
   const list = useRef<FlatList<ChatEntry>>(null);
+  const learning = play.session?.learning;
+  const [peers, setPeers] = useState(false);
+  const [reflection, setReflection] = useState(false);
   const [picking, setPicking] = useState(false);
   const [guessing, setGuessing] = useState(false);
 
   const reload = useCallback(async () => {
+    await app.play.restoreActiveSession();
     if (app.inventory.items.length === 0) await app.inventory.reload();
     await app.reloadChat();
   }, [app]);
@@ -38,10 +42,15 @@ export default function ChatScreen() {
     }, [reload]),
   );
 
-  const send = (text: string, itemId: string | null) => {
+  const send = (text: string, itemId: string | null, action?: "debrief" | "close_round") => {
     chat.set({ draft: '', attachedItemId: null });
-    if (play.session) play.send(text, itemId);
+    if (play.session) play.send(text, itemId, undefined, learning ? {
+      action, peers: learning.phase === 'discovery' && action !== 'close_round' && peers,
+      reflection: learning.phase === 'discovery' && action !== 'close_round' && reflection,
+    } : undefined);
     else chat.sendDesk(text, itemId);
+    setPeers(false);
+    setReflection(false);
   };
 
   const openItem = (id: string) => router.push({ pathname: '/inventory/[id]', params: { id } });
@@ -90,10 +99,20 @@ export default function ChatScreen() {
             <Text style={[RetroType.footnote, { color: p.danger, flex: 1 }]}>{chat.sendError}</Text>
           </View>
         ) : null}
-        {chat.composerOpen ? (
+        {learning?.phase === 'discovery' && <>
+          <Text style={[RetroType.caption, { color: p.secondary }]}>{t('Questions remaining {{0}}', { 0: 3 - learning.questions })}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {learning.photos + learning.fusions > 0 && <TextButton disabled={busy} title={t('Debrief latest clue')} onPress={() => send(trimmed || t('How does my latest clue relate to my idea?'), null, 'debrief')} />}
+            {learning.can_close && <TextButton disabled={busy} title={t('Finish round')} onPress={() => send(trimmed || t('Finish round'), null, 'close_round')} />}
+            <TextButton title={t(peers ? 'Peers on' : 'Invite simulated peers')} onPress={() => setPeers(!peers)} />
+            <TextButton title={t(reflection ? 'Reflection on' : 'Invite reflection')} onPress={() => setReflection(!reflection)} />
+          </View>
+        </>}
+        {learning?.phase === 'final_submission' && <TextButton title={t('Select a final item')} onPress={() => router.push('/inventory')} />}
+        {chat.composerOpen && (!learning || learning.phase === 'discovery') ? (
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <TextButton title={t('Attach an item')} onPress={() => setPicking(true)} testID="chat.attach" />
-            <TextButton title={t('Make a guess')} disabled={!play.session} onPress={() => setGuessing(true)} testID="chat.guess" />
+            {!learning && <TextButton title={t('Make a guess')} disabled={!play.session} onPress={() => setGuessing(true)} testID="chat.guess" />}
           </View>
         ) : null}
         {attached ? (
@@ -112,7 +131,7 @@ export default function ChatScreen() {
                 disabled={busy}
                 onPress={() => send(trimmed || t('What is this, and how is it used?'), attached.id)}
               />
-              {play.session ? (
+              {play.session && !learning ? (
                 <TextButton
                   title={t('Ask the assessor')}
                   disabled={play.sendsArePaused}
@@ -146,7 +165,7 @@ export default function ChatScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Send')}
-            disabled={busy || !trimmed}
+            disabled={busy || !trimmed || learning?.phase === 'final_submission' || (learning?.phase === 'discovery' && learning.questions >= 3 && !attached)}
             onPress={() => send(trimmed, chat.attachedItemId)}
             style={{ opacity: busy || !trimmed ? 0.4 : 1 }}>
             <Icon name="send" color={p.accent} size={34} />

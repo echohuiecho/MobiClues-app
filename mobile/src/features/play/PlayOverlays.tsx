@@ -276,6 +276,7 @@ function RevealContent({ reveal }: { reveal: Reveal }) {
       </Text>
       <Body secondary>{artifact.difficulty ? `${t(DIFFICULTY_TITLE[artifact.difficulty])} · ${artifact.theme}` : artifact.theme}</Body>
       <Body>{artifact.summary}</Body>
+      {reveal.reflection_prompt && <Body>{reveal.reflection_prompt}</Body>}
       <Body>{t('Rounds used: {{0}}', { 0: reveal.rounds_used })}</Body>
       {reveal.best_item ? <Body>{t('Best item: {{0}}', { 0: reveal.best_item.title })}</Body> : null}
       {artifact.sources.length > 0 ? (

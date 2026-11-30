@@ -100,10 +100,6 @@ export class AppEnvironment extends Observable {
     this.updatePrefs({ language });
   }
 
-  setDifficulty(difficulty: Prefs['difficulty']) {
-    this.updatePrefs({ difficulty });
-  }
-
   setAudio(patch: Pick<Partial<Prefs>, 'soundEffects' | 'music'>) {
     this.updatePrefs(patch);
   }

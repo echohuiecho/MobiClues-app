@@ -2456,6 +2456,30 @@ components:
       title: CalibrationIn
     ChatRequest:
       properties:
+        action:
+          anyOf:
+          - type: string
+            enum:
+            - probe_answer
+            - question
+            - item_discussion
+            - debrief
+            - close_round
+          - type: 'null'
+          title: Action
+        peers:
+          type: boolean
+          title: Peers
+          default: false
+        reflection:
+          type: boolean
+          title: Reflection
+          default: false
+        session_version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Session Version
         text:
           type: string
           title: Text
@@ -2842,6 +2866,40 @@ components:
       required:
       - items
       title: ItemPage
+    LearningState:
+      properties:
+        phase:
+          type: string
+          enum:
+          - opening_probes
+          - discovery
+          - final_submission
+          - revealed
+          title: Phase
+        photos:
+          type: integer
+          title: Photos
+        fusions:
+          type: integer
+          title: Fusions
+        questions:
+          type: integer
+          title: Questions
+        debriefed:
+          type: boolean
+          title: Debriefed
+        can_close:
+          type: boolean
+          title: Can Close
+      type: object
+      required:
+      - phase
+      - photos
+      - fusions
+      - questions
+      - debriefed
+      - can_close
+      title: LearningState
     LoginRequest:
       properties:
         display_name:
@@ -2861,6 +2919,16 @@ components:
       title: LoginRequest
     Message:
       properties:
+        entry_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Entry Type
+        peer_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Peer Number
         id:
           type: string
           title: Id
@@ -3118,6 +3186,10 @@ components:
       title: ServerMeta
     Session:
       properties:
+        learning:
+          anyOf:
+          - $ref: '#/components/schemas/LearningState'
+          - type: 'null'
         id:
           type: string
           title: Id
@@ -3173,6 +3245,12 @@ components:
       title: Session
     SessionStart:
       properties:
+        workflow:
+          anyOf:
+          - type: string
+            const: learning_v1
+          - type: 'null'
+          title: Workflow
         theme:
           anyOf:
           - type: string

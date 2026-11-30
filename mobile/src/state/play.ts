@@ -1,6 +1,6 @@
 import { newKey, keyFrom, type IdempotencyKey } from '../api/idempotency';
 import { describeError, isProblem, present, PrivacyRejection, type UserFacingError } from '../api/problem';
-import type { Clue, Difficulty, Reveal, SanitizedPhoto, Session, TurnResult } from '../api/types';
+import type { TutoringOptions, Clue, Reveal, SanitizedPhoto, Session, TurnResult } from '../api/types';
 import { appAudio } from '../audio/audio';
 import { t } from '../i18n';
 import { preparePhoto } from '../privacy/sanitize';
@@ -27,7 +27,8 @@ type Pending =
   | { kind: 'fuse'; a: string; b: string; key: IdempotencyKey }
   | { kind: 'evaluate'; itemId: string; text: string | null; key: IdempotencyKey }
   | { kind: 'guess'; text: string; reason: string | null; key: IdempotencyKey }
-  | { kind: 'message'; text: string; itemId: string | null; key: IdempotencyKey }
+  | { kind: 'message'; text: string; itemId: string | null; key: IdempotencyKey; options?: TutoringOptions }
+  | { kind: 'final'; itemId: string; key: IdempotencyKey }
   | { kind: 'end'; key: IdempotencyKey };
 
 const IDLE: Phase = { kind: 'idle' };
@@ -65,15 +66,6 @@ export class PlayModel extends Observable {
 
   constructor(private readonly env: AppEnvironment) {
     super();
-  }
-
-  get difficulty(): Difficulty {
-    return this.env.prefs.difficulty;
-  }
-
-  setDifficulty(value: Difficulty) {
-    this.env.setDifficulty(value);
-    this.changed();
   }
 
   get celebrateWin(): boolean {
@@ -124,9 +116,10 @@ export class PlayModel extends Observable {
     this.isStarting = true;
     this.changed();
     try {
-      const created = await this.env.client.startSession(theme, this.difficulty, newKey());
+      const created = await this.env.client.startSession(theme, null, newKey(), 'learning_v1');
       await this.adopt(created, true);
       this.phase = IDLE;
+      this.onTurnFinished?.();
     } catch (error) {
       if (isProblem(error) && error.code === 'SESSION_ACTIVE') {
         if (!error.sessionId) {
@@ -135,15 +128,14 @@ export class PlayModel extends Observable {
           try {
             const existing = await this.env.client.session(error.sessionId);
             const sameTheme = existing.theme == null || existing.theme === theme;
-            const sameDifficulty = existing.difficulty == null || existing.difficulty === this.difficulty;
-            if (sameTheme && sameDifficulty) {
+            if (sameTheme) {
               await this.adopt(existing, this.session?.id !== existing.id);
               this.phase = IDLE;
             } else {
               this.phase = {
                 kind: 'failed',
                 error: {
-                  message: t('An expedition is already open. End it before starting a different theme or difficulty.'),
+                  message: t('An expedition is already open in another theme.'),
                   action: { kind: 'showDetails' },
                   requestId: error.requestId,
                   code: 'SESSION_ACTIVE',
@@ -223,7 +215,7 @@ export class PlayModel extends Observable {
       return;
     }
     this.launch('fuse', { kind: 'fuse', a: itemA, b: itemB, key }, async () => {
-      await this.ensureActiveSession();
+      await this.restoreActiveSession();
       const session = this.session;
       if (!session) return;
       const result = await this.env.client.fuse(session.id, itemA, itemB, session.version, key);
@@ -240,11 +232,13 @@ export class PlayModel extends Observable {
     });
   }
 
-  send(text: string, itemId: string | null = null, key: IdempotencyKey = newKey()) {
-    this.launch('message', { kind: 'message', text, itemId, key }, async () => {
+  send(text: string, itemId: string | null = null, key: IdempotencyKey = newKey(), options?: TutoringOptions) {
+    this.launch('message', { kind: 'message', text, itemId, key, options }, async () => {
       const session = this.session;
       if (!session) return;
-      await this.env.client.sendMessage(session.id, text, itemId, key);
+      await this.env.client.sendMessage(session.id, text, itemId, key, session.learning
+        ? { ...options, session_version: session.version } : undefined);
+      if (session.learning) this.session = await this.env.client.session(session.id);
       this.phase = IDLE;
       this.onTurnFinished?.();
     });
@@ -263,6 +257,16 @@ export class PlayModel extends Observable {
         this.guessNote = result.messages.at(-1)?.text ?? t('Not this time.');
         this.phase = IDLE;
       }
+      this.onTurnFinished?.();
+    });
+  }
+
+  submitFinal(itemId: string, key: IdempotencyKey = newKey()) {
+    const session = this.session;
+    if (session?.learning?.phase !== 'final_submission') return;
+    this.launch('end', { kind: 'final', itemId, key }, async () => {
+      const reveal = await this.env.client.submitFinal(session.id, itemId, session.version, key);
+      this.closeExpedition(reveal);
       this.onTurnFinished?.();
     });
   }
@@ -290,7 +294,9 @@ export class PlayModel extends Observable {
       case 'guess':
         return this.guess(pending.text, pending.reason, pending.key);
       case 'message':
-        return this.send(pending.text, pending.itemId, pending.key);
+        return this.send(pending.text, pending.itemId, pending.key, pending.options);
+      case 'final':
+        return this.submitFinal(pending.itemId, pending.key);
       case 'end':
         return this.end(pending.key);
     }
@@ -350,27 +356,6 @@ export class PlayModel extends Observable {
       this.winningTurn = null;
       this.isOpeningReveal = false;
       this.changed();
-    }
-  }
-
-  private async ensureActiveSession() {
-    if (this.session?.status === 'active') return;
-    const existing = await this.env.client.activeSession();
-    if (existing) {
-      await this.adopt(existing, this.session?.id !== existing.id);
-      return;
-    }
-    const theme = this.selectedTheme ?? 'food-culture';
-    try {
-      const created = await this.env.client.startSession(theme, this.difficulty, newKey());
-      await this.adopt(created, true);
-    } catch (error) {
-      if (isProblem(error) && error.code === 'SESSION_ACTIVE' && error.sessionId) {
-        const found = await this.env.client.session(error.sessionId);
-        await this.adopt(found, this.session?.id !== found.id);
-        return;
-      }
-      throw error;
     }
   }
 

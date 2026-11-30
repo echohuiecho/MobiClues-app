@@ -4,15 +4,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.agents.tutoring import TutorRun
 from app.api.deps import get_db, require_user
 from app.api.errors import PROBLEM_RESPONSES, APIError
 from app.api.schemas import Clue, Difficulty, FinalSelection, Reveal, SessionStart
 from app.api.schemas import Session as SessionBody
 from app.config import get_settings
+from app.core import tutoring
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.ids import uuid7
 from app.core.reveal import CLOSING_REFLECTION, build_reveal
@@ -23,7 +25,9 @@ from app.db.models import (
     Event,
     FinalSubmission,
     Item,
+    LearningAction,
     Message,
+    Participant,
     SessionRound,
     Turn,
     User,
@@ -63,7 +67,13 @@ def _difficulty(db: Session | None, row: SessionRow) -> Difficulty | None:
 
 
 def public_session(row: SessionRow, db: Session | None = None) -> SessionBody:
+    snapshot = (
+        db.get(SessionRound, (row.id, row.round_no))
+        if db is not None and row.workflow_version == "learning_v1"
+        else None
+    )
     return SessionBody(
+        learning=tutoring.public_progress(snapshot) if snapshot else None,
         id=row.id,
         status=row.status,  # type: ignore[arg-type]
         round_no=row.round_no,
@@ -120,7 +130,7 @@ def _reject_active(db: Session, turn: Turn, active_id: str) -> JSONResponse:
 
 
 @router.post("/v1/sessions", response_model=SessionBody, status_code=201)
-def start_session(
+async def start_session(
     body: SessionStart,
     response: Response,
     user: Annotated[User, Depends(require_user)],
@@ -129,7 +139,9 @@ def start_session(
 ) -> SessionBody | Response:
     """Start an expedition and return the first clue, without the artifact name."""
     digest = request_hash(
-        body.model_dump(exclude={"difficulty"} if body.difficulty is None else None)
+        body.model_dump(
+            exclude={field for field in ("difficulty", "workflow") if getattr(body, field) is None}
+        )
     )
     turn, replay = claim_turn(
         db,
@@ -166,7 +178,30 @@ def start_session(
     if active is not None:
         return _reject_active(db, turn, active)
     artifacts = list(db.scalars(select(Artifact).where(Artifact.status == "published")))
-    artifact = pick_artifact(artifacts, body.theme, body.difficulty)
+    study = body.workflow == "learning_v1"
+    if study:
+        counts = {
+            artifact_id: count
+            for artifact_id, count in db.execute(
+                select(SessionRow.artifact_id, func.count())
+                .where(SessionRow.workflow_version == "learning_v1")
+                .group_by(SessionRow.artifact_id)
+            )
+        }
+        eligible = [
+            a
+            for a in artifacts
+            if (not body.theme or a.theme == body.theme)
+            and a.sources
+            and a.reveal.get("summary")
+            and a.clue_ladder
+        ]
+        artifact = min(eligible, key=lambda a: (counts.get(a.id, 0), a.id), default=None)
+        if artifact is None:
+            fail_turn(db, turn, "VALIDATION_ERROR")
+            raise APIError(422, "VALIDATION_ERROR", "This track has no published reading")
+    else:
+        artifact = pick_artifact(artifacts, body.theme, body.difficulty)
     if artifact is None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         level = body.difficulty or "hard"
@@ -177,13 +212,33 @@ def start_session(
             detail="Seed the corpus, or pick the other difficulty.",
         )
     settings = get_settings()
+    run = None
+    probe = None
+    if study:
+        run = TutorRun(settings, turn.id, tutoring.track_readings(db, artifact.theme), [])
+        result = await tutoring.execute(
+            db,
+            run,
+            {
+                "action": "opening",
+                "context": {"track": artifact.theme, "riddle": artifact.clue_ladder[0]},
+            },
+            turn,
+        )
+        try:
+            probe = tutoring.safe_text(result["questions"][0], artifact)
+        except APIError as exc:
+            db.add_all(run.calls)
+            fail_turn(db, turn, exc.code)
+            raise
     row = SessionRow(
+        workflow_version="learning_v1" if study else "legacy",
         id=uuid7(),
         user_id=user.id,
         artifact_id=artifact.id,
         status="active",
         round_no=1,
-        max_rounds=settings.max_rounds,
+        max_rounds=3 if study else settings.max_rounds,
         clue_level=1,
         best_aggregate=None,
         version=1,
@@ -194,9 +249,42 @@ def start_session(
     )
     payload = public_session(row, db)
     try:
+        if study and db.get(Participant, user.id) is None:
+            db.add(Participant(user_id=user.id))
+            db.flush()
         db.add(row)
         db.flush()
         turn.session_id = row.id
+        if run and probe:
+            snapshot = SessionRound(
+                session_id=row.id,
+                user_id=user.id,
+                round_no=1,
+                phase="opening_probes",
+                photos=0,
+                fusions=0,
+                questions=0,
+                debriefed=False,
+                turn_sequence=1,
+            )
+            payload.learning = tutoring.public_progress(snapshot)
+            db.add(snapshot)
+            db.flush()
+            db.add(LearningAction(session_id=row.id, round_no=1, turn_id=turn.id, action="opening"))
+            db.flush()
+            tutoring.save_trace(db, run)
+            tutoring.message(db, row.id, turn.id, probe, "probe", row.started_at)
+            db.add(
+                Event(
+                    id=uuid7(),
+                    session_id=row.id,
+                    user_id=user.id,
+                    turn_id=turn.id,
+                    type="tutoring.opened",
+                    payload={"round": 1},
+                    created_at=row.started_at,
+                )
+            )
         finish_turn(
             db, turn, status="completed", body=payload.model_dump(mode="json"), http_status=201
         )
@@ -205,6 +293,8 @@ def start_session(
         active = db.scalar(active_owner)
         if active is None:
             raise
+        if run:
+            db.add_all(run.calls)
         return _reject_active(db, turn, active)
     return payload
 
@@ -335,6 +425,9 @@ def submit_final(
         turn_id, owner, item_id = turn.id, user.id, item.id
         game.status, game.ended_at, game.version = "ended", now, game.version + 1
         db.flush()
+        db.add(
+            LearningAction(turn_id=turn_id, session_id=id, round_no=3, action="final_submission")
+        )
         snapshot.phase = "revealed"
         snapshot.turn_sequence += 1
         db.add_all(
@@ -355,6 +448,7 @@ def submit_final(
                     turn_id=turn_id,
                     role="agent",
                     agent="tutor",
+                    entry_type="reflection",
                     text=CLOSING_REFLECTION,
                     attachment_item_id=item_id,
                     created_at=now,

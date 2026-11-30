@@ -7,9 +7,9 @@ import type { Session } from '../../../api/types';
 import { appAudio } from '../../../audio/audio';
 import { AgentTag, JPEGPreview, RoundProgress } from '../../../components/game';
 import { Icon } from '../../../components/Icon';
-import { Body, Caption, PixelFrame, RetroButton, Screen, Segmented, ServerNotice, Title, useT } from '../../../components/retro';
+import { Body, Caption, PixelFrame, RetroButton, Screen, TextButton, ServerNotice, Title, useT } from '../../../components/retro';
 import { CaptureFlow } from '../../../features/play/CaptureFlow';
-import { DIFFICULTY_DETAIL, DIFFICULTY_TITLE, THEMES } from '../../../features/play/themes';
+import { DIFFICULTY_TITLE, THEMES } from '../../../features/play/themes';
 import { WaitingPhotoSheet } from '../../../features/play/WaitingPhotoSheet';
 import { useApp } from '../../../state/app';
 import { useObserved } from '../../../state/observable';
@@ -47,7 +47,7 @@ export default function PlayHome() {
                   onPress={() =>
                     Alert.alert(t('Expedition actions'), undefined, [
                       { text: t('Clue journal'), onPress: () => router.push('/journal') },
-                      { text: t('End expedition'), style: 'destructive', onPress: () => !play.sendsArePaused && play.end() },
+                      ...(session.learning ? [] : [{ text: t('End expedition'), style: 'destructive' as const, onPress: () => !play.sendsArePaused && play.end() }]),
                       { text: t('Cancel'), style: 'cancel' },
                     ])
                   }>
@@ -99,18 +99,6 @@ function ThemePicker() {
       <Body secondary size="subheadline">
         {t('Each theme hides one artifact. Photograph objects, earn clues, and learn what it is.')}
       </Body>
-      <View style={{ gap: 6 }}>
-        <Segmented
-          testID="play.difficulty"
-          value={play.difficulty}
-          onChange={(value) => play.setDifficulty(value)}
-          options={[
-            { value: 'easy', label: t(DIFFICULTY_TITLE.easy) },
-            { value: 'hard', label: t(DIFFICULTY_TITLE.hard) },
-          ]}
-        />
-        <Caption>{t(DIFFICULTY_DETAIL[play.difficulty])}</Caption>
-      </View>
       <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap', gap: 14 }}>
         {THEMES.map((theme) => {
           const selected = play.selectedTheme === theme.id;
@@ -151,9 +139,14 @@ function ActiveExpedition({ session, onShowWaiting }: { session: Session; onShow
   const t = useT();
   return (
     <Screen
-      footer={<RetroButton title={t('Photograph an object')} testID="play.capture" disabled={play.sendsArePaused} onPress={() => play.beginCapture()} />}>
+      footer={session.learning?.phase === 'opening_probes' ? <RetroButton title={t('Answer the opening questions')} onPress={() => router.push('/chat')} /> : session.learning?.phase === 'final_submission' ? <RetroButton title={t('Select a final item')} onPress={() => router.push('/inventory')} /> : <RetroButton title={t('Photograph an object')} testID="play.capture" disabled={play.sendsArePaused || (session.learning?.photos ?? 0) >= 5} onPress={() => play.beginCapture()} />}>
       {env.accessBlock ? <ServerNotice message={env.accessBlock} /> : null}
       <RoundHUD session={session} />
+      {session.learning?.phase === 'discovery' && session.round_no === 1 && session.learning.photos < 2 &&
+        <Caption>{t('Photograph two objects this round. Accepted {{0}} of 2.', { 0: session.learning.photos })}</Caption>}
+      {session.learning?.phase === 'discovery' && session.round_no === 2 && !session.learning.fusions &&
+        <TextButton title={t('Fuse two items in Inventory')} onPress={() => router.push('/inventory')} />}
+      {session.learning?.phase === 'discovery' && <TextButton title={t('Discuss the latest clue')} onPress={() => router.push('/chat')} />}
       {play.outboxPending ? (
         <Pressable accessibilityRole="button" accessibilityHint={t('Shows the photo that has not reached the server')} onPress={onShowWaiting}>
           <PixelFrame fill={alpha(p.mustard, 0.25)}>

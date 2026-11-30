@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
@@ -10,14 +10,8 @@ from app.db.models import AICall
 
 def spent_today(db: Session) -> float:
     start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    total = 0.0
-    for row in db.scalars(select(AICall)).all():
-        created = row.created_at
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=UTC)
-        if created >= start:
-            total += row.est_cost_usd
-    return total
+    total = db.scalar(select(func.sum(AICall.est_cost_usd)).where(AICall.created_at >= start))
+    return float(total or 0.0)
 
 
 def ensure_budget(db: Session, settings: Settings) -> None:

@@ -171,7 +171,17 @@ class ItemDetail(Item):
     parent_items: list[Item]
 
 
+class LearningState(BaseModel):
+    phase: Literal["opening_probes", "discovery", "final_submission", "revealed"]
+    photos: int
+    fusions: int
+    questions: int
+    debriefed: bool
+    can_close: bool
+
+
 class Session(BaseModel):
+    learning: LearningState | None = None
     id: str
     status: SessionStatus
     round_no: int
@@ -196,6 +206,8 @@ class Attachment(BaseModel):
 
 
 class Message(BaseModel):
+    entry_type: str | None = None
+    peer_number: int | None = None
     id: str
     role: Literal["user", "agent", "system"]
     text: str
@@ -305,6 +317,12 @@ class Problem(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    action: (
+        Literal["probe_answer", "question", "item_discussion", "debrief", "close_round"] | None
+    ) = None
+    peers: bool = False
+    reflection: bool = False
+    session_version: int | None = None
     text: str
     item_id: str | None = None
 
@@ -330,5 +348,6 @@ class GuessRequest(BaseModel):
 
 
 class SessionStart(BaseModel):
+    workflow: Literal["learning_v1"] | None = None
     theme: str | None = None
     difficulty: Difficulty | None = None
