@@ -9,6 +9,7 @@ export default function ProfileStack() {
     <TabStack>
       <Stack.Screen name="index" options={{ title: t('Profile') }} />
       <Stack.Screen name="settings" options={{ title: t('Settings') }} />
+      <Stack.Screen name="learning-tracks" options={{ title: t('Learning tracks') }} />
       <Stack.Screen name="connection" options={{ title: t('Connection') }} />
       <Stack.Screen name="diagnostics" options={{ title: t('Diagnostics') }} />
       <Stack.Screen name="trades" options={{ title: t('Trades') }} />

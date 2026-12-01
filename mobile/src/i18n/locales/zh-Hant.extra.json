@@ -191,5 +191,11 @@
   "Delete session": "刪除學習活動",
   "Rename": "重新命名",
   "Sessions": "學習活動",
-  "Learning session": "學習活動"
+  "Learning session": "學習活動",
+  "Educator tools": "教育者工具",
+  "Learning tracks": "學習主題",
+  "Automatic assignment": "自動分配",
+  "Save assignment": "儲存分配設定",
+  "Assignment saved for new sessions.": "已儲存新學習活動的分配設定。",
+  "Assign an unseen artifact when possible, or choose one published artifact for all learners starting this track.": "優先分配學習者未遇過的文物，或指定所有開始此主題的學習者使用同一件已發佈文物。"
 }

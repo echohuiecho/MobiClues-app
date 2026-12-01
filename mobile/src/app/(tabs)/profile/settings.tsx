@@ -32,6 +32,12 @@ export default function Settings() {
           <RetroButton title={t('Sign out')} fill={p.ink} labelColor={p.paper} onPress={() => void app.signOut()} testID="settings.signOut" />
         </>
       ) : null}
+      {user && isAdmin(user) && <PixelFrame>
+        <View style={{ gap: 12 }}>
+          <Title size="headline">{t('Educator tools')}</Title>
+          <PixelDestination title={t('Learning tracks')} icon="book" href="/profile/learning-tracks" />
+        </View>
+      </PixelFrame>}
       <PixelFrame>
         <View style={{ gap: 12 }}>
           <Title size="headline">{t('Audio')}</Title>

@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.agents.author import draft_artifact
@@ -29,6 +30,7 @@ from app.db.models import (
     CorpusRevision,
     ItemScore,
     ScoreCache,
+    TrackAssignment,
     User,
 )
 from app.db.models import Session as SessionRow
@@ -45,6 +47,67 @@ from app.storage.artifact_images import (
 from app.storage.store import get_blob_store
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
+
+
+class AssignmentTarget(BaseModel):
+    artifact_id: str
+    name: str
+
+
+class AssignmentChoice(BaseModel):
+    fixed_artifact_id: str | None
+
+
+class TrackSettings(AssignmentChoice):
+    track: str
+    targets: list[AssignmentTarget]
+
+
+@router.get("/v1/admin/learning-tracks", response_model=list[TrackSettings])
+def track_settings(
+    user: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[TrackSettings]:
+    """Published target choices and the effective assignment policy for each track."""
+    fixed = {row.track: row.artifact_id for row in db.scalars(select(TrackAssignment))}
+    tracks: dict[str, TrackSettings] = {}
+    for revision in curated.published(db):
+        track = tracks.setdefault(
+            revision.track, TrackSettings(track=revision.track, fixed_artifact_id=None, targets=[])
+        )
+        track.targets.append(
+            AssignmentTarget(artifact_id=revision.artifact_id, name=revision.document["name_en"])
+        )
+        if fixed.get(revision.track) == revision.artifact_id:
+            track.fixed_artifact_id = revision.artifact_id
+    return [tracks[key] for key in sorted(tracks)]
+
+
+@router.put("/v1/admin/learning-tracks/{track}/assignment", status_code=204)
+def set_track_assignment(
+    track: str,
+    choice: AssignmentChoice,
+    user: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    """Set the target for future sessions, or clear it for automatic assignment."""
+    published = curated.published(db, track)
+    if not published:
+        raise APIError(404, "VALIDATION_ERROR", "Learning track not found")
+    if choice.fixed_artifact_id is None:
+        db.execute(delete(TrackAssignment).where(TrackAssignment.track == track))
+    else:
+        if not any(row.artifact_id == choice.fixed_artifact_id for row in published):
+            raise APIError(422, "VALIDATION_ERROR", "Choose a published target from this track")
+        statement = insert(TrackAssignment).values(
+            track=track, artifact_id=choice.fixed_artifact_id
+        )
+        db.execute(
+            statement.on_conflict_do_update(
+                index_elements=["track"], set_={"artifact_id": statement.excluded.artifact_id}
+            )
+        )
+    db.commit()
 
 
 @router.post("/v1/admin/users", response_model=PublicUser, status_code=201)

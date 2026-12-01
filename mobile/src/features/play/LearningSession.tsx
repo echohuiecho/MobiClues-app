@@ -27,7 +27,8 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
     queryFn: () => env.client.learningTracks(),
     enabled: !env.accessBlock,
   });
-  const available = LEARNING_TRACKS.filter(track => tracks.data?.includes(track.id));
+  const available = (tracks.data ?? []).map(id => LEARNING_TRACKS.find(track => track.id === id) ?? { id, title: id, detail: '', art: undefined });
+  const selectedTrack = available.length === 1 ? available[0] : available.find(track => track.id === play.selectedTrack);
   const wide = width >= 700;
   const side = wide ? 96 : 64;
   return (
@@ -37,8 +38,8 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
         <RetroButton
           title={t(play.isStarting ? 'Starting the learning session' : 'Start learning session')}
           testID="play.start"
-          disabled={!available.some(track => track.id === play.selectedTrack) || play.isStarting}
-          onPress={async () => { if (play.selectedTrack && await play.start(play.selectedTrack)) onStarted(); }}
+          disabled={!selectedTrack || play.isStarting || tracks.isError || !!env.accessBlock}
+          onPress={async () => { if (selectedTrack && await play.start(selectedTrack.id)) onStarted(); }}
         />
       }>
       {env.accessBlock ? <ServerNotice message={env.accessBlock} /> : null}
@@ -51,7 +52,7 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
         {tracks.isError ? <ServerNotice message={t('Could not load learning tracks')} /> : null}
         {tracks.isSuccess && !available.length ? <Caption>{t('No published learning tracks yet')}</Caption> : null}
         {available.map((track) => {
-          const selected = play.selectedTrack === track.id;
+          const selected = selectedTrack?.id === track.id;
           return (
             <Pressable
               key={track.id}
@@ -65,10 +66,10 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
               style={wide ? { width: '48%' } : undefined}>
               <PixelFrame fill={selected ? alpha(p.mustard, 0.25) : p.surface} stroke={selected ? p.accent : p.ink} padding={12}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: wide ? 104 : undefined }}>
-                  <Image source={track.art} style={{ width: side, height: side }} contentFit="cover" accessible={false} />
+                  {track.art != null && <Image source={track.art} style={{ width: side, height: side }} contentFit="cover" accessible={false} />}
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={[RetroType.headline, { color: p.ink }]}>{t(track.title)}</Text>
-                    <Text style={[RetroType.subheadline, { color: p.secondary }]}>{t(track.detail)}</Text>
+                    {!!track.detail && <Text style={[RetroType.subheadline, { color: p.secondary }]}>{t(track.detail)}</Text>}
                   </View>
                   {selected ? <Icon name="checked" color={p.accent} size={26} /> : null}
                 </View>

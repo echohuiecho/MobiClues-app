@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Track assignment settings
+
+Admins can list published target choices with `GET /v1/admin/learning-tracks` and set a track-wide policy with `PUT /v1/admin/learning-tracks/{track}/assignment`. Send a published `fixed_artifact_id` or null for automatic assignment. The learner continues to start sessions with only a track.
+
 ## Learning session library
 
 Learning clients can opt into concurrent sessions with `multiple_sessions` on start. GET /v1/sessions lists the learner’s sessions. PATCH and DELETE /v1/sessions/{id} rename and remove one. The inventory endpoint accepts an optional session_id. Existing start requests retain single-session behavior.

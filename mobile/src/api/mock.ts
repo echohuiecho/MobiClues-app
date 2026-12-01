@@ -10,6 +10,7 @@ import type { IdempotencyKey } from './idempotency';
 import { Problem } from './problem';
 import type {
   TutoringOptions,
+  TrackSettings,
   AdminArtifact,
   ImageMatch,
   AgentName,
@@ -93,6 +94,11 @@ export class MockApiClient implements ApiClient {
   private delayMs = 0;
   private clock = 0;
   private drafts: AdminArtifact[] = [];
+  private publishedTargets = new Map<string, { card: Reveal['artifact']; riddle: string }>([
+    ['artifact-steamer', { card: clone(revealFixture.artifact), riddle: learningFixture.current_clue.text }],
+  ]);
+  private fixedTargets = new Map<string, string>();
+  private assignments = new Map<string, { owner: string; artifactId: string; card: Reveal['artifact'] }>();
   private accounts = new Map<string, { user: User; password: string }>();
 
   constructor() {
@@ -247,6 +253,23 @@ export class MockApiClient implements ApiClient {
       created.difficulty = null;
       created.learning = { ...learningFixture.learning, phase: 'opening_probes' };
       created.current_clue = clone(learningFixture.current_clue);
+      const candidates = [...this.publishedTargets].filter(([, target]) => !theme || target.card.theme === theme);
+      const counts = new Map<string, { personal: number; total: number }>();
+      for (const assignment of this.assignments.values()) {
+        const count = counts.get(assignment.artifactId) ?? { personal: 0, total: 0 };
+        count.total++;
+        if (assignment.owner === this.user.id) count.personal++;
+        counts.set(assignment.artifactId, count);
+      }
+      candidates.sort(([a], [b]) => (counts.get(a)?.personal ?? 0) - (counts.get(b)?.personal ?? 0)
+        || (counts.get(a)?.total ?? 0) - (counts.get(b)?.total ?? 0) || a.localeCompare(b));
+      const first = candidates[0];
+      if (!first) throw problem('VALIDATION_ERROR', 422);
+      const fixed = this.fixedTargets.get(first[1].card.theme);
+      const [artifactId, target] = candidates.find(([id]) => id === fixed) ?? first;
+      created.theme = target.card.theme;
+      created.current_clue.text = target.riddle;
+      this.assignments.set(created.id, { owner: this.user.id, artifactId, card: clone(target.card) });
       messages.push({ ...this.agentLine('tutor', 'What do you already know about this topic?'), entry_type: 'probe' });
     }
     this.sessions.set(created.id, { owner: this.user.id, state: created, messages, fusedRound: null, reveal: null });
@@ -581,7 +604,26 @@ export class MockApiClient implements ApiClient {
   }
 
   async learningTracks(): Promise<string[]> {
-    return [learningFixture.theme];
+    return [...new Set([...this.publishedTargets.values()].map(target => target.card.theme))].sort();
+  }
+
+  async trackSettings(): Promise<TrackSettings[]> {
+    this.requireAdmin();
+    return (await this.learningTracks()).map(track => ({
+      track, fixed_artifact_id: this.fixedTargets.get(track) ?? null,
+      targets: [...this.publishedTargets].filter(([, target]) => target.card.theme === track)
+        .map(([artifact_id, target]) => ({ artifact_id, name: target.card.name })),
+    }));
+  }
+
+  async setTrackAssignment(track: string, fixedArtifactId: string | null): Promise<void> {
+    this.requireAdmin();
+    if (!(await this.learningTracks()).includes(track)) throw problem('VALIDATION_ERROR', 404);
+    if (fixedArtifactId === null) this.fixedTargets.delete(track);
+    else {
+      if (this.publishedTargets.get(fixedArtifactId)?.card.theme !== track) throw problem('VALIDATION_ERROR', 422);
+      this.fixedTargets.set(track, fixedArtifactId);
+    }
   }
 
   async searchCorpusImages(track: string, query: string): Promise<ImageMatch[]> {
@@ -660,6 +702,12 @@ export class MockApiClient implements ApiClient {
     this.requireAdmin();
     const row = this.findDraft(id);
     if (!row.has_image || !row.clue_ladder[0]?.trim()) throw problem('VALIDATION_ERROR', 422);
+    const oldTrack = this.publishedTargets.get(id)?.card.theme;
+    if (oldTrack && oldTrack !== row.theme && this.fixedTargets.get(oldTrack) === id) this.fixedTargets.delete(oldTrack);
+    this.publishedTargets.set(id, {
+      card: { name: row.name_en, theme: row.theme, summary: row.summary, sources: clone(row.sources), image_url: `/v1/artifacts/${id}/image` },
+      riddle: row.clue_ladder[0],
+    });
     row.status = 'published';
     return clone(row);
   }
@@ -669,6 +717,8 @@ export class MockApiClient implements ApiClient {
     this.requireAdmin();
     const index = this.drafts.findIndex((d) => d.id === id);
     if (index < 0) throw problem('VALIDATION_ERROR', 404);
+    this.publishedTargets.delete(id);
+    for (const [track, artifact] of this.fixedTargets) if (artifact === id) this.fixedTargets.delete(track);
     this.drafts.splice(index, 1);
   }
 
@@ -767,7 +817,7 @@ export class MockApiClient implements ApiClient {
   private makeReveal(session: Session): Reveal {
     const best = this.items.filter(i => session.learning ? i.discovery?.session_id === session.id : !i.discovery).sort((a, b) => (b.score?.aggregate ?? 0) - (a.score?.aggregate ?? 0))[0] ?? null;
     return {
-      artifact: clone(revealFixture.artifact) as Reveal['artifact'],
+      artifact: clone(this.assignments.get(session.id)?.card ?? revealFixture.artifact),
       best_item: best ? clone(best) : null,
       rounds_used: Math.max(session.round_no - 1, 1),
     };

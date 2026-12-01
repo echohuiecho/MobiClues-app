@@ -9,6 +9,7 @@ import { delayFor, type RetryPolicy, shouldRetry, sleep, standardRetry, Transpor
 import type { components } from './schema';
 import type {
   TutoringOptions,
+  TrackSettings,
   AdminArtifact,
   ImageMatch,
   ArtifactDraftRequest,
@@ -106,6 +107,16 @@ export class LiveApiClient implements ApiClient {
 
   async recordConsent(): Promise<void> {
     await this.sendEmpty('/v1/consent', { method: 'POST' });
+  }
+
+  trackSettings(): Promise<TrackSettings[]> {
+    return this.send('/v1/admin/learning-tracks', { method: 'GET' });
+  }
+
+  setTrackAssignment(track: string, fixedArtifactId: string | null): Promise<void> {
+    return this.sendEmpty(`/v1/admin/learning-tracks/${encodeURIComponent(track)}/assignment`, {
+      method: 'PUT', json: { fixed_artifact_id: fixedArtifactId },
+    });
   }
 
   learningTracks(): Promise<string[]> {

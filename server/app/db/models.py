@@ -80,6 +80,16 @@ class CorpusPublication(Base):
     __mapper_args__ = {"version_id_col": revision_id, "version_id_generator": False}
 
 
+class TrackAssignment(Base):
+    """A fixed target for new sessions. An absent row means automatic assignment."""
+
+    __tablename__ = "track_assignments"
+    track: Mapped[str] = mapped_column(String(40), primary_key=True)
+    artifact_id: Mapped[str] = mapped_column(
+        ForeignKey("corpus_publications.artifact_id", ondelete="CASCADE")
+    )
+
+
 class SessionCorpus(Base):
     __tablename__ = "session_corpora"
     session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"), primary_key=True)
@@ -109,6 +119,7 @@ class Session(Base):
             sqlite_where=text("status = 'active' AND NOT multiple_sessions"),
             postgresql_where=text("status = 'active' AND NOT multiple_sessions"),
         ),
+        Index("uq_sessions_learner_assignment", "user_id", "assignment_no", unique=True),
         Index("uq_sessions_workflow_owner", "id", "user_id", "workflow_version", unique=True),
     )
 
@@ -138,6 +149,7 @@ class Session(Base):
 
     title: Mapped[str | None] = mapped_column(String(80))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    assignment_no: Mapped[int | None] = mapped_column(Integer)
     multiple_sessions: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
     # Every UPDATE carries "AND version = <old>"; the code still sets the new version itself.

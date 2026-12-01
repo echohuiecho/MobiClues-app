@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -42,6 +42,7 @@ from app.db.models import (
     Participant,
     SessionCorpus,
     SessionRound,
+    TrackAssignment,
     Turn,
     User,
 )
@@ -238,15 +239,25 @@ async def start_session(
     )
     pin = None
     track_rows = []
+    assignment_no = None
     if study:
-        counts = {
-            artifact_id: count
-            for artifact_id, count in db.execute(
-                select(SessionRow.artifact_id, func.count())
-                .where(SessionRow.workflow_version == "learning_v1")
-                .group_by(SessionRow.artifact_id)
+        history = db.execute(
+            select(
+                SessionRow.artifact_id,
+                func.count(),
+                func.count().filter(SessionRow.user_id == user.id),
+                func.max(case((SessionRow.user_id == user.id, SessionRow.assignment_no))),
             )
-        }
+            .where(SessionRow.workflow_version == "learning_v1")
+            .group_by(SessionRow.artifact_id)
+        ).all()
+        counts = {aid: (personal, total) for aid, total, personal, _ in history}
+        assignment_no = 1 + max((number or 0 for _, _, _, number in history), default=0)
+
+        def rank(aid: str) -> tuple[int, int, str]:
+            personal, total = counts.get(aid, (0, 0))
+            return personal, total, aid
+
         eligible = [
             a
             for a in artifacts
@@ -255,11 +266,14 @@ async def start_session(
             and a.reveal.get("summary")
             and a.clue_ladder
         ]
-        artifact = min(eligible, key=lambda a: (counts.get(a.id, 0), a.id), default=None)
+        artifact = min(eligible, key=lambda a: rank(a.id), default=None)
         if publications:
-            pin = min(publications, key=lambda r: (counts.get(r.artifact_id, 0), r.artifact_id))
-            artifact = curated.target(pin)
+            pin = min(publications, key=lambda r: rank(r.artifact_id))
             track_rows = [r for r in publications if r.track == pin.track]
+            policy = db.get(TrackAssignment, pin.track)
+            if policy:
+                pin = next((r for r in track_rows if r.artifact_id == policy.artifact_id), pin)
+            artifact = curated.target(pin)
         elif body.theme == "history":
             artifact = None
         if artifact is None:
@@ -302,6 +316,7 @@ async def start_session(
             fail_turn(db, turn, exc.code)
             raise
     row = SessionRow(
+        assignment_no=assignment_no,
         multiple_sessions=multiple,
         workflow_version="learning_v1" if study else "legacy",
         id=uuid7(),
@@ -372,6 +387,21 @@ async def start_session(
         )
     except IntegrityError:
         db.rollback()
+        if (
+            assignment_no is not None
+            and multiple
+            and db.scalar(
+                select(SessionRow.id).where(
+                    SessionRow.user_id == user.id, SessionRow.assignment_no == assignment_no
+                )
+            )
+        ):
+            if run:
+                db.add_all(run.calls)
+            fail_turn(db, turn, "VERSION_CONFLICT")
+            raise APIError(
+                409, "VERSION_CONFLICT", "Another session just started. Try again.", retryable=True
+            ) from None
         active = db.scalar(active_owner)
         if multiple or active is None:
             raise

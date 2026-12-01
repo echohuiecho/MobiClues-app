@@ -209,6 +209,105 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - HTTPBearer: []
+  /v1/admin/learning-tracks:
+    get:
+      summary: Published target choices and the effective assignment policy for each
+        track.
+      operationId: track_settings_v1_admin_learning_tracks_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TrackSettings'
+                type: array
+                title: Response Track Settings V1 Admin Learning Tracks Get
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /v1/admin/learning-tracks/{track}/assignment:
+    put:
+      summary: Set the target for future sessions, or clear it for automatic assignment.
+      operationId: set_track_assignment_v1_admin_learning_tracks__track__assignment_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: track
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Track
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentChoice'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/admin/users:
     post:
       summary: Create a learner account in Supabase Auth (email confirmed) and in
@@ -2643,6 +2742,30 @@ components:
           title: Image Prompt
       type: object
       title: ArtifactPatch
+    AssignmentChoice:
+      properties:
+        fixed_artifact_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Fixed Artifact Id
+      type: object
+      required:
+      - fixed_artifact_id
+      title: AssignmentChoice
+    AssignmentTarget:
+      properties:
+        artifact_id:
+          type: string
+          title: Artifact Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - artifact_id
+      - name
+      title: AssignmentTarget
     Attachment:
       properties:
         type:
@@ -3677,6 +3800,27 @@ components:
       - title
       - url
       title: SourceIn
+    TrackSettings:
+      properties:
+        fixed_artifact_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Fixed Artifact Id
+        track:
+          type: string
+          title: Track
+        targets:
+          items:
+            $ref: '#/components/schemas/AssignmentTarget'
+          type: array
+          title: Targets
+      type: object
+      required:
+      - fixed_artifact_id
+      - track
+      - targets
+      title: TrackSettings
     TradableItem:
       properties:
         id:

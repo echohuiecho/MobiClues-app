@@ -1,6 +1,6 @@
 # MobiClues three-round implementation plan
 
-Status — in progress, 30 November 2026. Scope covers the Expo app, FastAPI, the shared contract, and Supabase Postgres in development and production. The Chat, Inventory and Profile tabs retain the existing visual design. The [architecture glossary](../CONTEXT.md) follows the paper. The paper defines the learning cycle and the implementation notes specify the round rules.
+Status — in progress, 1 December 2026. Scope covers the Expo app, FastAPI, the shared contract, and Supabase Postgres in development and production. The Chat, Inventory and Profile tabs retain the existing visual design. The [architecture glossary](../CONTEXT.md) follows the paper. The paper defines the learning cycle and the implementation notes specify the round rules.
 
 ## Fit the learning cycle into the current UI
 
@@ -16,14 +16,14 @@ After the opening probes, photograph one object to test an idea, one to explore 
 
 ## Session rules
 
-- Learners can keep several learning sessions open in Chat. Each starts with one assigned artifact, an empty inventory, and a fresh learner model. Balance assignments across study participants within the selected track.
+- Learners can keep several learning sessions open in Chat. Each starts with one assigned artifact, an empty inventory, and a fresh learner model. Automatic assignment prioritizes artifacts the learner has encountered least, then balances assignments across participants. An educator can set a fixed artifact for future sessions in a track. See [ADR 020](adr/020-learning-track-assignment.md).
 - A turn is one learner action and its committed outcome. Each of the three rounds supports up to five accepted photos, one successful fusion, and three optional free-text questions. Required probe answers, item discussions, and debriefs are exempt from the optional-question allowance.
 - Round one opens with two or three probes and an initial assessment. Require at least three accepted photos. Round two requires a fusion. Every round requires a discovery action, clue debrief, and knowledge re-assessment before advancing. Later rounds use the prior assessment.
 - Round three ends in final item submission, reveal, and a closing reflection prompt. During play, a correct guess or high score is an opportunity for discussion. Only final submission unlocks the reveal.
 
 ## Database migrations
 
-[Revision 008](../supabase/migrations/20261130000100_learning_sessions.sql), [revision 009](../supabase/migrations/20261130000200_session_discovery.sql), [revision 010](../supabase/migrations/20261130000300_tutoring_memory.sql), and [revision 011](../supabase/migrations/20261130000400_curated_retrieval.sql) are implemented. Each later revision adds a timestamped Supabase migration, advances the schema stamp, and updates the models and offline compatibility tests. The app uses the Supabase Data API in all environments.
+[Revision 008](../supabase/migrations/20261130000100_learning_sessions.sql), [revision 009](../supabase/migrations/20261130000200_session_discovery.sql), [revision 010](../supabase/migrations/20261130000300_tutoring_memory.sql), [revision 011](../supabase/migrations/20261130000400_curated_retrieval.sql), [revision 012](../supabase/migrations/20261201000100_session_library.sql) and [revision 013](../supabase/migrations/20261201000200_track_assignments.sql) are implemented. Each later revision adds a timestamped Supabase migration, advances the schema stamp, and updates the models and offline compatibility tests. The app uses the Supabase Data API in all environments.
 
 | Alembic revision and Supabase file | Changes |
 | --- | --- |
@@ -31,6 +31,8 @@ After the opening probes, photograph one object to test an idea, one to explore 
 | 009 · `20261130000200_session_discovery.sql` | Add session and round provenance to new items, structured attributes, learner note, and fusion contributions. Keep the two parent references and private image reference. Version scoring policies and artifact profiles, link clues to scores, and enforce one final submission per session. Validate same-session ownership for attachments, fusion parents, and final selection. |
 | 010 · `20261130000300_tutoring_memory.sql` | Extend turns with typed learning actions and round references. Extend messages with learner-visible entry types and simulated peer attribution. Order append-only events within each session. Add assessment history with level, rationale, misconceptions, and evidence references. Store structured agent decisions with turn, node, prompt version, and retrieval evidence. Link model executions to existing `ai_calls`. |
 | 011 · `20261130000400_curated_retrieval.sql` | Keep versioned tracks, scoring profiles, sources, and citable passages in Supabase. Pin corpus and profile versions at assignment. Use Qdrant Cloud for track-scoped passage and image vector search. Link vectors to versioned source records and private Supabase Storage image keys. Exercise retrieval with the three History targets. |
+| 012 · `20261201000100_session_library.sql` | Allow multiple learning sessions per learner and support renaming, resuming and deletion. |
+| 013 · `20261201000200_track_assignments.sql` | Store the educator’s fixed target per track and order concurrent session starts for each learner. |
 
 Use existing [models](../server/app/db/models.py), events, messages, scores, and item IDs where they already represent the data. Populate historical provenance only when the originating turn proves it. Preserve legacy scores, guesses, inventory, trades, and transcripts under their original workflow. Keep historical learner diagnoses absent. Enable RLS, grant new tables to the service role, and keep the existing server-only Data API RPC. Retain the private image bucket, photo sanitization, and rejection logging rules.
 

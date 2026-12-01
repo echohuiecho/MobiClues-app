@@ -105,6 +105,29 @@ describe('mock server', () => {
     await expect(mock.submitFinal(id, one.item!.id, (await mock.session(id)).version, keyFrom('early'))).rejects.toMatchObject({status:409});
   });
 
+  it('keeps target choices with educators and pins the choice when a learning session starts', async () => {
+    const mock = new MockApiClient();
+    await expect(mock.trackSettings()).rejects.toMatchObject({ status: 403 });
+    await expect(mock.setTrackAssignment('history', null)).rejects.toMatchObject({ status: 403 });
+    mock.grantAdmin();
+    const draft = await mock.createArtifact({ theme: 'food-culture', criteria: 'A new reading' });
+    await expect(mock.setTrackAssignment('food-culture', draft.id)).rejects.toMatchObject({ status: 422 });
+    await mock.updateArtifact(draft.id, { name_en: 'Demo kettle', clue_ladder: ['Water changes inside me.'] });
+    await mock.linkArtifactImage(draft.id, 'https://example.org/kettle.jpg');
+    await mock.publishArtifact(draft.id);
+    expect((await mock.trackSettings())[0].targets).toHaveLength(2);
+    await mock.setTrackAssignment('food-culture', draft.id);
+    const start = (key: string) => mock.startSession('food-culture', null, keyFrom(key), 'learning_v1');
+    const fixed = await start('fixed');
+    expect(fixed.current_clue?.text).toBe('Water changes inside me.');
+    await mock.setTrackAssignment('food-culture', null);
+    expect(await start('fixed')).toEqual(fixed);
+    const next = await start('auto');
+    expect(next.current_clue?.text).not.toBe(fixed.current_clue?.text);
+    expect(await mock.session(fixed.id)).toEqual(fixed);
+    expect(JSON.stringify(await mock.listSessions())).not.toContain('Demo kettle');
+  });
+
   it('manages separate learning chats and inventories', async () => {
     const mock = new MockApiClient();
     const first = await mock.startSession('food-culture', null, keyFrom('library1'), 'learning_v1');
@@ -206,7 +229,7 @@ describe('outbox and journal', () => {
 
 describe('live client', () => {
   function response(status: number, body: unknown, headers: Record<string, string> = {}) {
-    return new Response(body === null ? '' : JSON.stringify(body), {
+    return new Response(body === null ? null : JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json', ...headers },
     });
@@ -295,6 +318,14 @@ describe('live client', () => {
     const hit = { artifact_id: 'target', name: 'Published object', image_url: '/v1/artifacts/revision/image' };
     const fetchImpl = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       if (String(url).endsWith('/v1/learning/tracks')) return response(200, ['history']);
+      if (String(url).endsWith('/v1/admin/learning-tracks')) {
+        return response(200, [{ track: 'history', fixed_artifact_id: null, targets: [{ artifact_id: 'target', name: 'Published object' }] }]);
+      }
+      if (String(url).endsWith('/v1/admin/learning-tracks/history/assignment')) {
+        expect(init?.method).toBe('PUT');
+        expect(JSON.parse(String(init?.body))).toEqual({ fixed_artifact_id: 'target' });
+        return response(204, null);
+      }
       expect(String(url)).toBe('https://server.example/v1/admin/corpus/images/search');
       expect(JSON.parse(String(init?.body))).toEqual({ track: 'history', query: 'ivory figures' });
       expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
@@ -302,6 +333,8 @@ describe('live client', () => {
     });
     const client = new LiveApiClient({ baseURL: 'https://server.example', session: new MemorySession('tok'), fetchImpl });
     expect(await client.learningTracks()).toEqual(['history']);
+    expect((await client.trackSettings())[0].targets[0].name).toBe('Published object');
+    await client.setTrackAssignment('history', 'target');
     expect(await client.searchCorpusImages('history', 'ivory figures')).toEqual([hit]);
   });
 });

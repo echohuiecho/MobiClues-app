@@ -3,6 +3,7 @@ import type { components } from './schema';
 type S = components['schemas'];
 
 // Wire types come straight from server/contracts/openapi.yaml. Never edit schema.d.ts by hand.
+export type TrackSettings = S['TrackSettings'];
 export type AdminArtifact = S['AdminArtifact'];
 export type ImageMatch = S['ImageMatch'];
 export type ArtifactCard = S['ArtifactCard'];

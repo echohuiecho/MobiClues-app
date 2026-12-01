@@ -12,6 +12,7 @@ from scripts.publish_history import main as publish_history
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from tests.auth_support import sign_in
 from tests.test_admin import _client
 from tests.test_discovery import headers
 
@@ -108,6 +109,57 @@ def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest
             list(db.scalars(select(CorpusRevision).where(CorpusRevision.id.in_(ids))))
         )
         assert calls[0].evidence_ids and set(calls[0].evidence_ids) <= set(allowed)
+    admin_path = "/v1/admin/learning-tracks"
+    assignment = admin_path + "/history/assignment"
+    settings = client.get(admin_path).json()
+    assert len(settings) == 1 and settings[0]["fixed_artifact_id"] is None
+    targets = {entry["artifact_id"]: entry["name"] for entry in settings[0]["targets"]}
+    assert set(targets.values()) == {
+        "Lewis Chessmen",
+        "Olduvai Stone Chopping Tool",
+        "Rhind Mathematical Papyrus",
+    }
+    assert client.put(assignment, json={"fixed_artifact_id": "unpublished"}).status_code == 422
+    assert (
+        client.put(admin_path + "/missing/assignment", json={"fixed_artifact_id": aid}).status_code
+        == 404
+    )
+    signed = sign_in(client, json={"device_id": "track-learner", "display_name": "Learner"})
+    learner = {"Authorization": f"Bearer {signed.json()['token']}"}
+    assert client.get(admin_path, headers=learner).status_code == 403
+    assert (
+        client.put(assignment, headers=learner, json={"fixed_artifact_id": aid}).status_code == 403
+    )
+    assert client.post("/v1/consent", headers=learner).status_code == 204
+
+    def start(key):
+        response = client.post(
+            "/v1/sessions",
+            headers={**learner, **headers(key, 1)},
+            json={"theme": "history", "workflow": "learning_v1", "multiple_sessions": True},
+        )
+        assert response.status_code == 201, response.text
+        assert all(name not in response.text for name in targets.values())
+        with Session(get_engine()) as db:
+            pinned = db.get_one(SessionCorpus, response.json()["id"])
+            assert len(pinned.track_revisions) == len(targets)
+            return response.json()["id"], db.get_one(
+                CorpusRevision, pinned.target_revision
+            ).artifact_id
+
+    assert client.put(assignment, json={"fixed_artifact_id": aid}).status_code == 204
+    assert client.get(admin_path).json()[0]["fixed_artifact_id"] == aid
+    fixed_session, first = start("fixed-target")
+    assert first == aid
+    assert client.put(assignment, json={"fixed_artifact_id": None}).status_code == 204
+    second_session, second = start("automatic-1")
+    assert second != first
+    assert client.delete(f"/v1/sessions/{second_session}", headers=learner).status_code == 204
+    _, third = start("automatic-2")
+    assert {first, second, third} == set(targets)
+    with Session(get_engine()) as db:
+        pinned = db.get_one(SessionCorpus, fixed_session)
+        assert db.get_one(CorpusRevision, pinned.target_revision).artifact_id == aid
     client.headers.pop("Authorization")
     assert client.get(lookup.json()[0]["image_url"]).status_code == 401
     assert (
