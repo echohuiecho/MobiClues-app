@@ -7,3 +7,5 @@ The paper supplies the tutoring, discovery and debrief cycle. The three-photo mi
 After debrief the learner chooses two items and predicts what their fusion will show. The normal chat close action persists the prediction in the transcript and the two IDs in assessment evidence. Round 2 restores the proposed pair and allows revision before fusion. Round 3 offers capture or fusion followed by debrief and final submission.
 
 Each learning action enters the round graph through the existing HTTP endpoint. Discovery and tutoring share the committed session round, inventory, clue and dialogue in Supabase. Each action remains an independently retriable turn. Earlier clients can close a qualifying round without submitting a pair.
+
+Educators write one opening riddle per artifact. Chat shows the current round and clue text. Each discovery receives its own relevance score and tier. The journal lists clues in collection order and keeps notes with their discoveries. Older clients receive a fixed value of 1 in the required numeric clue fields.

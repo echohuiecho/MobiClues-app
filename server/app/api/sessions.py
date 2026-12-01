@@ -55,17 +55,19 @@ def current_clue(db: Session, row: SessionRow) -> Clue | None:
             .order_by(SessionRound.round_no.desc())
             .limit(1)
         )
-        if clue:
-            return Clue(level=clue.level, dimension=clue.dimension, text=clue.text)
+    else:
+        clue = db.scalar(
+            select(ClueRow).where(ClueRow.session_id == row.id).order_by(ClueRow.id.desc()).limit(1)
+        )
+    if clue:
+        return Clue(level=1, dimension=clue.dimension, text=clue.text)
     artifact = db.get(Artifact, row.artifact_id)
     if artifact is not None and row.workflow_version == "learning_v1" and row.id:
         artifact = curated.assigned(db, row.id, artifact)
     ladder = artifact.clue_ladder if artifact is not None else None
     if not isinstance(ladder, list) or not ladder:
         return None
-    level = row.clue_level or 1
-    index = max(0, min(len(ladder), level) - 1)
-    return Clue(level=level, dimension="conceptual", text=str(ladder[index]))
+    return Clue(level=1, dimension="conceptual", text=str(ladder[0]))
 
 
 def _difficulty(db: Session | None, row: SessionRow) -> Difficulty | None:
@@ -89,7 +91,7 @@ def public_session(row: SessionRow, db: Session | None = None) -> SessionBody:
         status=row.status,  # type: ignore[arg-type]
         round_no=row.round_no,
         max_rounds=row.max_rounds,
-        clue_level=row.clue_level,
+        clue_level=1,
         best_aggregate=row.best_aggregate,
         version=row.version,
         theme=row.theme,

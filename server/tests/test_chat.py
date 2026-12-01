@@ -37,7 +37,6 @@ class RecordingTutor:
         return LLMResult(
             value=TutorReply(
                 text="Look at how it is used, not only what it is made from.",
-                level=1,
                 dimension="conceptual",
                 question=None,
             ),

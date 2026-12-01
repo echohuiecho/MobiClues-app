@@ -334,8 +334,8 @@ def _assert_publishable(row: Artifact, *, check_image: bool) -> None:
     if check_image and not has_artifact_image(get_blob_store(), row.id):
         raise APIError(422, "VALIDATION_ERROR", "Add an image before publishing")
     clues = row.clue_ladder if isinstance(row.clue_ladder, list) else []
-    if len(clues) != 5:
-        raise APIError(422, "VALIDATION_ERROR", "An artifact needs five clues")
+    if not clues or not str(clues[0]).strip():
+        raise APIError(422, "VALIDATION_ERROR", "Add an opening riddle before publishing")
     aliases = [str(alias) for alias in row.aliases] if isinstance(row.aliases, list) else []
     for clue in clues:
         if _names_leak(str(clue), row.name_en, row.name_zh_hant, aliases):
@@ -463,7 +463,7 @@ async def create_artifact(
             [CalibrationIn(item=item.item, expected=item.expected) for item in draft.calibration],
             draft.probe_hints,
         ),
-        clue_ladder=draft.clue_ladder,
+        clue_ladder=[draft.opening_riddle],
         reveal={
             "summary": draft.summary,
             "image": f"blobs/artifacts/{artifact_id}.jpg",

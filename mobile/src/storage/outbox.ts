@@ -37,10 +37,6 @@ export interface StateFile {
   dropPhoto(uri: string): Promise<void>;
 }
 
-export function journalId(clue: Clue): string {
-  return `${clue.level}|${clue.dimension}|${clue.text}`;
-}
-
 /**
  * One JSON file holds the capture outbox and the on-device clue notes. Mirrors Outbox.swift.
  * Writes are serialised so two quick turns cannot interleave.
@@ -101,17 +97,18 @@ export class Outbox {
 
   record(clue: Clue, itemId: string | null, itemTitle: string | null): Promise<void> {
     return this.serial(async () => {
-      const id = journalId(clue);
-      const index = this.state.journal.findIndex((e) => e.id === id);
-      if (index >= 0) {
-        const existing = this.state.journal[index];
-        this.state.journal[index] = {
-          ...existing,
+      const matchesClue = (entry: JournalEntry) => entry.clue.dimension === clue.dimension && entry.clue.text === clue.text;
+      const matching = this.state.journal.filter(matchesClue);
+      const existing = matching.find(entry => entry.itemId === itemId) ??
+        (itemId === null ? matching.at(-1) : matching.find(entry => entry.itemId === null));
+      if (existing) {
+        Object.assign(existing, {
           clue,
           itemId: itemId ?? existing.itemId,
           itemTitle: itemTitle ?? existing.itemTitle,
-        };
+        });
       } else {
+        const id = JSON.stringify([itemId, clue.dimension, clue.text]);
         this.state.journal.push({ id, clue, itemId, itemTitle, note: '', recordedAt: new Date().toISOString() });
       }
       await this.persist();

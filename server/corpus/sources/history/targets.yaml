@@ -13,12 +13,7 @@
     conceptual: [rule-bound play, representing people with game pieces]
     cultural: [medieval northern European society, North Sea exchange, court and church]
     visual: [pale carved figures, seated rulers, shield-bearing warriors, upright slab pawns]
-  clues:
-    - A whole society fits on one table.
-    - My travellers crossed northern waters.
-    - Some sit while others ride.
-    - One adviser rests her chin in her hand.
-    - A warrior bites the top of his shield.
+  opening_riddle: A whole society fits on one table.
   examples: [a board game, a carved figurine, a medieval court scene]
 - id: olduvai-stone-chopping-tool
   chapter: 2
@@ -35,12 +30,7 @@
     conceptual: [shaping an edge in advance, cutting and breaking open food]
     cultural: [early East African toolmaking, extracting marrow, making tools for reuse]
     visual: [palm-sized stone, flake scars on two faces, straight cutting edge, rounded grip]
-  clues:
-    - I was shaped before a meal was found.
-    - What I open can hold food inside.
-    - One side rests in the palm.
-    - Pieces taken away gave me my edge.
-    - My scars show where another hard surface struck.
+  opening_riddle: I was shaped before a meal was found.
   examples: [a kitchen utensil, a chipped pebble, a hand-held cutting implement]
 - id: rhind-mathematical-papyrus
   chapter: 17
@@ -57,10 +47,5 @@
     conceptual: [applied arithmetic, allocating rations, comparing quantities]
     cultural: [Egyptian scribal training, administrative accounting, measuring grain]
     visual: [long reed scroll, hieratic markings, black and red ink, repeated calculations]
-  clues:
-    - I help a storekeeper share a supply.
-    - A learner copied practical problems onto me.
-    - Loaves and grain appear in my exercises.
-    - Two ink colours divide the work on my surface.
-    - My long writing surface once rolled up.
+  opening_riddle: I help a storekeeper share a supply.
   examples: [a calculator, a handwritten ration ledger, a two-colour worked arithmetic sheet]

@@ -1,5 +1,10 @@
 # Contract changelog
 
+## Opening riddle and discovery clues
+
+New artifact drafts use one opening riddle in `clue_ladder[0]`. The admin API still accepts historical multi-entry arrays. New turn and session responses use a fixed compatibility value of 1 for `Clue.level` and `Session.clue_level`. Use `round_no` for round progress and the item score and tier for relevance.
+
+
 ## Three-photo discovery and fusion planning
 
 An optional pair of item IDs (`planned_pair_ids`) on a Round 1 close message records the learner's fusion plan. Round 2 session responses return that pair when supplied. Round 1 closure requires three accepted photos and a debrief of the latest clue.

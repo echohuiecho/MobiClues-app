@@ -7,15 +7,12 @@ import type { JournalEntry } from '../storage/outbox';
 import { usePalette } from '../theme/colors';
 import { RetroType } from '../theme/type';
 
-/** Clues kept on the phone, grouped by level, each with a note. Ports JournalView. */
+/** Clues kept on the phone, in the order collected, each with a note. Ports JournalView. */
 export default function Journal() {
   const app = useApp();
   const t = useT();
-  const p = usePalette();
   // The journal is already in memory once the outbox has opened, so it reads synchronously.
   const [entries] = useState<JournalEntry[]>(() => app.env.outbox.clues());
-
-  const levels = [...new Set(entries.map((e) => e.clue.level))].sort((a, b) => a - b);
 
   return (
     <Screen>
@@ -27,20 +24,12 @@ export default function Journal() {
           </Body>
         </>
       ) : (
-        levels.map((level) => (
-          <View key={level} style={{ gap: 12 }}>
-            <Title size="headline">{t('Level {{0}}', { 0: level })}</Title>
-            {entries
-              .filter((e) => e.clue.level === level)
-              .map((entry) => (
-                <PixelFrame key={entry.id}>
-                  <JournalRow entry={entry} save={(note) => void app.env.outbox.updateNote(entry.id, note)} />
-                </PixelFrame>
-              ))}
-          </View>
+        entries.map((entry) => (
+          <PixelFrame key={entry.id}>
+            <JournalRow entry={entry} save={(note) => void app.env.outbox.updateNote(entry.id, note)} />
+          </PixelFrame>
         ))
       )}
-      <Text style={{ color: p.paper }}> </Text>
     </Screen>
   );
 }
@@ -51,7 +40,7 @@ function JournalRow({ entry, save }: { entry: JournalEntry; save: (note: string)
   const [note, setNote] = useState(entry.note);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[RetroType.footnote, { color: p.secondary }]}>{t('Level {{0}} · {{1}}', { 0: entry.clue.level, 1: entry.clue.dimension })}</Text>
+      <Text style={[RetroType.footnote, { color: p.secondary }]}>{entry.clue.dimension}</Text>
       <Text style={[RetroType.label, { color: p.ink }]}>{entry.clue.text}</Text>
       {entry.itemTitle ? <Text style={[RetroType.subheadline, { color: p.secondary }]}>{entry.itemTitle}</Text> : null}
       <TextInput

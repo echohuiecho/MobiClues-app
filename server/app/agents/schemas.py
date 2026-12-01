@@ -97,7 +97,6 @@ class ImageAssessment(BaseModel):
 
 class TutorReply(BaseModel):
     text: str
-    level: int = Field(ge=1, le=5)
     dimension: Literal["conceptual", "cultural", "visual"]
     question: str | None = None
 
@@ -137,7 +136,7 @@ class ArtifactDraft(BaseModel):
     aliases: list[str] = Field(min_length=1, max_length=8)
     theme: str = Field(min_length=1, max_length=40)
     profile: dict[str, list[str]]
-    clue_ladder: list[str] = Field(min_length=5, max_length=5)
+    opening_riddle: str = Field(min_length=1)
     calibration: list[DraftCalibration] = Field(min_length=3, max_length=6)
     probe_hints: list[str] = Field(min_length=1, max_length=6)
     summary: str

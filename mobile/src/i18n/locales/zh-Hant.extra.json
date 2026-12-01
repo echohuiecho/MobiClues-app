@@ -1,4 +1,5 @@
 {
+  "Opening riddle": "開場謎語",
   "Each expedition hides one artifact. Photograph objects, earn clues, and learn what it is.": "每次探險都藏著一件文物。拍攝物件、獲得線索，找出它是甚麼。",
   "Could not load learning tracks": "無法載入學習主題",
   "No published learning tracks yet": "尚無已發布的學習主題",
@@ -51,7 +52,6 @@
   "Checked by the server": "由伺服器檢查",
   "Checking camera access…": "正在檢查相機權限…",
   "Checking the photo": "正在檢查相片",
-  "Clue {{0}}": "線索 {{0}}",
   "Clues": "線索",
   "Connect": "連線",
   "Connecting…": "正在連線…",

@@ -155,12 +155,15 @@ describe('outbox and journal', () => {
     const clue = { level: 2, dimension: 'visual', text: 'Steam rises between layers.' };
     await first.record(clue, null, null);
     await first.record(clue, 'item-1', 'Basket');
-    await first.updateNote('2|visual|Steam rises between layers.', 'looks like dim sum');
+    await first.updateNote(first.clues()[0].id, 'looks like dim sum');
 
     const relaunched = await Outbox.open(file);
     expect(relaunched.pending()?.id).toBe('key-1');
     expect(relaunched.clues()).toHaveLength(1);
     expect(relaunched.clues()[0]).toMatchObject({ itemId: 'item-1', itemTitle: 'Basket', note: 'looks like dim sum' });
+    await relaunched.record({ ...clue, level: 1 }, 'item-2', 'Second basket');
+    expect(relaunched.clues()).toHaveLength(2);
+    expect(relaunched.clues().find(entry => entry.itemId === 'item-1')?.note).toBe('looks like dim sum');
     await relaunched.remove('key-1');
     expect((await Outbox.open(file)).pending()).toBeNull();
   });

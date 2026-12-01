@@ -139,32 +139,6 @@ export function ScorePartLines({ parts }: { parts: ScorePart[] | undefined }) {
   );
 }
 
-export function RoundProgress({ round, maxRounds, clueLevel }: { round: number; maxRounds: number; clueLevel: number }) {
-  const p = usePalette();
-  const t = useT();
-  const total = Math.max(maxRounds, 1);
-  const level = Math.min(Math.max(clueLevel, 1), 5);
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={t('Round {{0}} of {{1}}', { 0: round, 1: total })}>
-        <Text style={[RetroType.headline, { color: p.ink, flex: 1 }]}>{t('Round {{0}} of {{1}}', { 0: round, 1: total })}</Text>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          {Array.from({ length: total }, (_, i) => (
-            <View key={i} style={{ width: 12, height: 12, borderWidth: 2, borderColor: i < round ? p.accent : alpha(p.ink, 0.4), backgroundColor: i < round ? p.accent : 'transparent' }} />
-          ))}
-        </View>
-      </View>
-      <View style={{ gap: 4 }} accessible accessibilityLabel={`${t('Clue level')} ${level}/5`}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={[RetroType.caption, { color: p.ink }]}>{t('Clue level')}</Text>
-          <Text style={[RetroType.captionBold, { color: p.ink }]}>{level}/5</Text>
-        </View>
-        <PixelMeter filled={level} total={5} color={p.teal} />
-      </View>
-    </View>
-  );
-}
-
 /** An item picture from the server (with the bearer token) or the mock's card art. */
 export function ItemArtwork({ path, height, style, interactive = false }: { path: string; height: number; style?: ViewStyle; interactive?: boolean }) {
   const app = useApp();

@@ -199,7 +199,7 @@ function TurnResultSheet({ visible, result, onDone }: { visible: boolean; result
         <View style={{ gap: 4 }}>
           <Title size="headline">{t('Clue')}</Title>
           <Body>{result.clue.text}</Body>
-          <Caption>{t('Level {{0}} · {{1}}', { 0: result.clue.level, 1: result.clue.dimension })}</Caption>
+          <Caption>{result.clue.dimension}</Caption>
         </View>
       ) : null}
       {result.messages.length > 0 ? (

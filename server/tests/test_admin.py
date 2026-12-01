@@ -113,6 +113,7 @@ def test_an_admin_drafts_reviews_and_publishes(tmp_path, monkeypatch) -> None:  
     assert draft["status"] == "draft"
     assert draft["name_en"] == "Harbour tea caddy"
     assert draft["has_image"] is False
+    assert len(draft["clue_ladder"]) == 1
     with Session(get_engine()) as database:
         call = database.scalar(select(AICall).where(AICall.agent == "author"))
         assert call is not None

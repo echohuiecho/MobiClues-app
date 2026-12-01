@@ -71,6 +71,8 @@ def test_three_round_tutoring_memory(tmp_path: Path, monkeypatch: pytest.MonkeyP
         headers=headers("fuse", session()["version"]),
     )
     assert fusion.status_code == 200, fusion.text
+    assert fusion.json()["session"]["round_no"] == 2
+    assert fusion.json()["clue"]["level"] == 1  # Older clients require this field.
     assert chat("debrief2", "debrief").status_code == 200
     assert chat("close2", "close_round").status_code == 200
     capture(client, game, "photo-c", session()["version"], "Try another material.")

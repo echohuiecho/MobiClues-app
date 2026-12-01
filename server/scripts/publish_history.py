@@ -30,7 +30,7 @@ def materials() -> list[tuple[CorpusArtifact, str, bytes]]:
             {
                 **entry,
                 "theme": "history",
-                "clue_ladder": entry["clues"],
+                "clue_ladder": [entry["opening_riddle"]],
                 "calibration": [{"item": item, "expected": {}} for item in entry["examples"]],
                 "probe_hints": [],
                 "sources": [{"title": source, "url": PUBLISHER, "accessed": "2026-11-30"}],

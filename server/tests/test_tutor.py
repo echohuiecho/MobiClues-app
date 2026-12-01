@@ -20,8 +20,7 @@ def test_the_clue_aims_at_the_weakest_dimension() -> None:
 async def test_the_reply_stays_short() -> None:
     result = await write_clue(
         MockLLM(),
-        ladder=["I belong to a weekend ritual.", "We stack."],
-        level=1,
+        riddle="I belong to a weekend ritual.",
         card=_card(2),
         ask_question=False,
         timeout_s=30,

@@ -255,7 +255,7 @@ export class MockApiClient implements ApiClient {
     };
     this.items.unshift(created);
     const clue: Clue = {
-      level: session.clue_level,
+      level: 1,
       dimension: 'visual',
       text: 'Picture it stacked in towers, with steam rising between the layers.',
     };
@@ -303,7 +303,7 @@ export class MockApiClient implements ApiClient {
     };
     this.items.unshift(created);
     const clue: Clue = {
-      level: Math.min(5, session.clue_level + 1),
+      level: 1,
       dimension: 'conceptual',
       text: 'It cooks several dishes at once, one above another.',
     };
@@ -332,7 +332,7 @@ export class MockApiClient implements ApiClient {
     const chosen = this.items.find((i) => i.id === itemId);
     if (!chosen || chosen.discovery) throw problem('ITEM_NOT_OWNED', 403);
     const clue: Clue = {
-      level: Math.min(5, session.clue_level + 1),
+      level: 1,
       dimension: 'cultural',
       text: 'Think of the meal it is carried to, not the kitchen it leaves.',
     };
@@ -575,13 +575,7 @@ export class MockApiClient implements ApiClient {
       aliases: ['draft'],
       theme: request.theme ?? 'street-life',
       profile: { conceptual: [request.criteria] },
-      clue_ladder: [
-        'I have a job people repeat.',
-        'Look at the material.',
-        'A shop would know my shape.',
-        'I am carried or set out.',
-        'Ask what a household uses me for.',
-      ],
+      clue_ladder: ['I have a job people repeat.'],
       calibration: [{ item: 'stand-in', expected: { conceptual: 2, cultural: 1, visual: 2 } }],
       probe_hints: ['nearby'],
       summary: request.criteria,
@@ -625,7 +619,7 @@ export class MockApiClient implements ApiClient {
     await this.pause();
     this.requireAdmin();
     const row = this.findDraft(id);
-    if (!row.has_image) throw problem('VALIDATION_ERROR', 422);
+    if (!row.has_image || !row.clue_ladder[0]?.trim()) throw problem('VALIDATION_ERROR', 422);
     row.status = 'published';
     return clone(row);
   }
@@ -678,7 +672,7 @@ export class MockApiClient implements ApiClient {
     const previous = this.items.find(other => other.discovery?.session_id === session.id)?.score;
     const direction = !previous ? 'Your first clue.' : item.score.aggregate === previous.aggregate ? 'The same relevance as your previous item.' :
       item.score.aggregate > previous.aggregate ? 'Closer than your previous item.' : 'Further from the target than your previous item.';
-    Object.assign(clue, { level: session.round_no, dimension: 'relevance', text: `${item.score.tier} · ${item.score.aggregate}/10. ${direction}` });
+    Object.assign(clue, { level: 1, dimension: 'relevance', text: `${item.score.tier} · ${item.score.aggregate}/10. ${direction}` });
     item.discovery = { session_id: session.id, round_no: session.round_no, learner_note: null,
       attributes: { material: item.materials.join(', '), appearance: item.title, function: 'holding', context: 'kitchen' },
       lineage: fused ? { from_a: 'shape', from_b: 'material', integrating_idea: 'a new container' } : null,
@@ -785,7 +779,7 @@ export class MockApiClient implements ApiClient {
     return {
       ...session,
       round_no: session.round_no + 1,
-      clue_level: Math.min(5, session.clue_level + 1),
+      clue_level: 1,
       best_aggregate: best,
       version: session.version + 1,
     };

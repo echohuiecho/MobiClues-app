@@ -88,12 +88,11 @@ async def fusion_turn(
     if artifact is None:
         raise APIError(500, "INTERNAL", "The hidden artifact is missing")
     profile = str(artifact.profile)
-    ladder = list(artifact.clue_ladder)
+    riddle = str(artifact.clue_ladder[0])
     name = artifact.name_en
     aliases = list(artifact.aliases)
     target = target_for(name, artifact.name_zh_hant, aliases, artifact.profile)
     artifact_id = artifact.id
-    level = session.clue_level
     db.commit()
 
     started = time.perf_counter()
@@ -161,8 +160,7 @@ async def fusion_turn(
     ask = aggregate >= settings.near_miss_aggregate
     tutored = await write_clue(
         llm,
-        ladder=ladder,
-        level=level,
+        riddle=riddle,
         card=card,
         ask_question=ask,
         timeout_s=settings.text_timeout_s,
@@ -170,7 +168,7 @@ async def fusion_turn(
     reply = tutored.value
     if not isinstance(reply, TutorReply):
         raise APIError(502, "AI_UNAVAILABLE", "The tutor could not answer")
-    clue_text, passed = choose_clue(reply.text, ladder[level - 1], name, aliases)
+    clue_text, passed = choose_clue(reply.text, riddle, name, aliases)
     sha = await asyncio.to_thread(put_blob, get_blob_store(), image)
     fresh = db.get(SessionRow, session.id)
     if fresh is None or fresh.version != expected:
@@ -219,7 +217,7 @@ async def fusion_turn(
             id=uuid7(),
             session_id=fresh.id,
             turn_id=turn.id,
-            level=level,
+            level=1,
             dimension="conceptual",
             text=clue_text,
             leak_check_passed=passed,
@@ -289,8 +287,6 @@ async def fusion_turn(
     if fresh.round_no > fresh.max_rounds:
         fresh.status = "ended"
         fresh.ended_at = now
-    if not ask:
-        fresh.clue_level = min(5, fresh.clue_level + 1)
     fresh.best_aggregate = max(fresh.best_aggregate or aggregate, aggregate)
     if won:
         fresh.status = "won"
@@ -318,7 +314,7 @@ async def fusion_turn(
             ),
             score_parts=score_parts_from(stored),
         ),
-        clue=Clue(level=level, dimension="conceptual", text=clue_text),
+        clue=Clue(level=1, dimension="conceptual", text=clue_text),
         messages=messages,
         timings_ms=timings,
     )

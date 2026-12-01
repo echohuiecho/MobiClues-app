@@ -57,7 +57,7 @@ def parent_data(db: Session, item: Item, session_id: str) -> dict[str, object]:
     return {"title": item.title, "description": item.description, "attributes": record.attributes}
 
 
-def relevance_clue(round_no: int, score: Score, previous: float | None) -> Clue:
+def relevance_clue(score: Score, previous: float | None) -> Clue:
     if previous is None:
         direction = "Your first clue."
     elif score.aggregate > previous:
@@ -67,7 +67,7 @@ def relevance_clue(round_no: int, score: Score, previous: float | None) -> Clue:
     else:
         direction = "The same relevance as your previous item."
     return Clue(
-        level=round_no,
+        level=1,
         dimension="relevance",
         text=f"{score.tier} · {score.aggregate:.1f}/10. {direction}",
     )
@@ -228,7 +228,7 @@ async def discover(
     owned = list(db.scalars(select(Discovery.item_id).where(Discovery.session_id == game_id)))
     public = public_session(game, db)
     score = aggregate(relevance, policy)
-    clue = relevance_clue(game.round_no, score, previous)
+    clue = relevance_clue(score, previous)
     now = datetime.now(UTC)
     item_id, score_id, clue_id = uuid7(), uuid7(), uuid7()
     row = Item(

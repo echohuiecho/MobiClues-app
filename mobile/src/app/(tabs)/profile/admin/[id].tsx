@@ -30,7 +30,7 @@ export default function ArtifactDraft() {
   const [sourceURL, setSourceURL] = useState('');
   const [reading, setReading] = useState('');
   const [summary, setSummary] = useState('');
-  const [clues, setClues] = useState<string[]>(['', '', '', '', '']);
+  const [riddle, setRiddle] = useState('');
   const [imageLink, setImageLink] = useState('');
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function ArtifactDraft() {
     setReading(loaded.reading_text ?? '');
     setSourceTitle(loaded.sources[0]?.title ?? '');
     setSourceURL(loaded.sources[0]?.url ?? '');
-    setClues(Array.from({ length: 5 }, (_, i) => loaded.clue_ladder[i] ?? ''));
+    setRiddle(loaded.clue_ladder[0] ?? '');
   }, []);
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function ArtifactDraft() {
       name_zh_hant: nameZh,
       aliases: names.length ? names : null,
       theme,
-      clue_ladder: clues,
+      clue_ladder: [riddle.trim(), ...(artifact?.clue_ladder.slice(1) ?? [])],
       summary,
       reading_text: reading,
       sources: [...(sourceTitle.trim() || sourceURL.trim() ? [{ title: sourceTitle.trim(), url: sourceURL.trim() }] : []), ...(artifact?.sources.slice(1) ?? [])],
@@ -114,18 +114,7 @@ export default function ArtifactDraft() {
         <PixelField title="https://" value={sourceURL} onChangeText={setSourceURL} keyboardType="url" />
         <PixelField title={t('Passages from the first cited source')} value={reading} multiline onChangeText={setReading} />
       </PixelGroup>
-      <PixelGroup title={t('Clues')}>
-        {clues.map((clue, index) => (
-          <PixelField
-            key={index}
-            title={t('Clue {{0}}', { 0: index + 1 })}
-            value={clue}
-            multiline
-            autoCapitalize="sentences"
-            onChangeText={(text) => setClues((all) => all.map((c, i) => (i === index ? text : c)))}
-          />
-        ))}
-      </PixelGroup>
+      <PixelField title={t('Opening riddle')} value={riddle} multiline autoCapitalize="sentences" onChangeText={setRiddle} />
       <PixelGroup title={t('Summary')}>
         <PixelField title={t('Reveal summary')} value={summary} onChangeText={setSummary} multiline autoCapitalize="sentences" />
       </PixelGroup>

@@ -229,7 +229,7 @@ async def capture_turn(
     if artifact is None:
         raise APIError(500, "INTERNAL", "The hidden artifact is missing")
     profile = str(artifact.profile)
-    ladder = list(artifact.clue_ladder)
+    riddle = str(artifact.clue_ladder[0])
     aliases = list(artifact.aliases)
     name = artifact.name_en
     zh_name = artifact.name_zh_hant
@@ -380,8 +380,7 @@ async def capture_turn(
     ask = aggregate >= settings.near_miss_aggregate
     tutored = await write_clue(
         llm,
-        ladder=ladder,
-        level=session.clue_level,
+        riddle=riddle,
         card=card,
         ask_question=ask,
         timeout_s=settings.text_timeout_s,
@@ -397,7 +396,7 @@ async def capture_turn(
     reply = tutored.value
     if not isinstance(reply, TutorReply):
         raise APIError(502, "AI_UNAVAILABLE", "The tutor could not answer")
-    clue_text, passed = choose_clue(reply.text, ladder[session.clue_level - 1], name, aliases)
+    clue_text, passed = choose_clue(reply.text, riddle, name, aliases)
     draft.timings["clue"] = int((time.perf_counter() - started) * 1000)
     sha = await asyncio.to_thread(put_blob, get_blob_store(), clean)
     _fault(fault, "before_commit")
@@ -465,7 +464,7 @@ async def capture_turn(
             id=uuid7(),
             session_id=fresh.id,
             turn_id=turn.id,
-            level=fresh.clue_level,
+            level=1,
             dimension=focus_name(card),
             text=clue_text,
             leak_check_passed=passed,
@@ -519,14 +518,12 @@ async def capture_turn(
             user_id=turn.user_id,
             turn_id=turn.id,
             type="clue.shown",
-            payload={"level": fresh.clue_level},
+            payload={},
             created_at=now,
         )
     )
     fresh.round_no += 1
     fresh.version += 1
-    if not ask:
-        fresh.clue_level = min(5, fresh.clue_level + 1)
     fresh.best_aggregate = max(fresh.best_aggregate or aggregate, aggregate)
     if won:
         fresh.status = "won"
@@ -638,7 +635,7 @@ def _result(
             score_parts=parts,
         ),
         clue=Clue(
-            level=session.clue_level if session.clue_level else 1,
+            level=1,
             dimension=focus_name(card),
             text=clue_text,
         ),

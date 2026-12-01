@@ -46,7 +46,7 @@ class CorpusArtifact(BaseModel):
     theme: str
     difficulty: Literal["easy", "hard"] = "hard"
     profile: dict[str, list[str]]
-    clue_ladder: list[str] = Field(min_length=5, max_length=5)
+    clue_ladder: list[str] = Field(min_length=1, max_length=5)
     calibration: list[Calibration] = Field(min_length=3)
     probe_hints: list[str]
     reveal: RevealDoc

@@ -262,7 +262,6 @@ class MockLLM:
         if schema is TutorReply:
             return TutorReply(
                 text="Look at how it is used, not only at what it is made from.",
-                level=1,
                 dimension="conceptual",
                 question="What would someone carry or cook with this?",
             )
@@ -314,13 +313,7 @@ def _artifact_draft() -> ArtifactDraft:
             "visual": ["a short lidded cylinder", "dents and a paper label"],
             "materials": ["tinplate", "paper label"],
         },
-        clue_ladder=[
-            "I stay in the shop and never leave with a customer.",
-            "Someone opens me, takes a scoop, and shuts me at once.",
-            "I am a short cylinder and my lid has to fit tight.",
-            "A paper label on my side names a blend, when the paper lasts.",
-            "I sit beside the kettle, dented from being opened all day.",
-        ],
+        opening_riddle="I stay in the shop and never leave with a customer.",
         calibration=[
             DraftCalibration(
                 item="glass jar",
