@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
 from app.core.ids import uuid7
+from app.db.models import Session as LearningSession
 from app.db.models import Turn
 
 
@@ -32,6 +33,14 @@ def claim_turn(
     """Reserve a turn. A stored envelope means the caller should replay it."""
     existing = db.scalar(select(Turn).where(Turn.user_id == user_id, Turn.idempotency_key == key))
     if existing is not None:
+        if (
+            existing.session_id
+            and db.scalar(
+                select(LearningSession.deleted_at).where(LearningSession.id == existing.session_id)
+            )
+            is not None
+        ):
+            raise APIError(404, "VALIDATION_ERROR", "That session was not found")
         if (
             existing.request_hash != digest
             or existing.kind != kind

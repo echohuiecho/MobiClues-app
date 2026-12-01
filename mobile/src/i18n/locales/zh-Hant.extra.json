@@ -179,5 +179,17 @@
   "Item exchange": "物件交換",
   "Guess": "猜測",
   "Session": "學習活動",
-  "Relevance tier {{0}}": "相關性級別 {{0}}"
+  "Relevance tier {{0}}": "相關性級別 {{0}}",
+  "Learning sessions": "學習活動列表",
+  "New learning session": "新增學習活動",
+  "Loading sessions…": "正在載入學習活動…",
+  "Your learning sessions will appear here.": "你的學習活動會顯示在這裡。",
+  "In progress": "進行中",
+  "Completed": "已完成",
+  "Session name": "學習活動名稱",
+  "Remove this session, its conversation, and its items from your workspace?": "要移除此學習活動及其對話和物件嗎？",
+  "Delete session": "刪除學習活動",
+  "Rename": "重新命名",
+  "Sessions": "學習活動",
+  "Learning session": "學習活動"
 }

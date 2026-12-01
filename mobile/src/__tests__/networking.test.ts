@@ -105,6 +105,22 @@ describe('mock server', () => {
     await expect(mock.submitFinal(id, one.item!.id, (await mock.session(id)).version, keyFrom('early'))).rejects.toMatchObject({status:409});
   });
 
+  it('manages separate learning chats and inventories', async () => {
+    const mock = new MockApiClient();
+    const first = await mock.startSession('food-culture', null, keyFrom('library1'), 'learning_v1');
+    const second = await mock.startSession('food-culture', null, keyFrom('library2'), 'learning_v1');
+    await mock.sendMessage(first.id, 'I notice the shape', null, keyFrom('only-first'), { action: 'probe_answer' });
+    expect((await mock.messages(second.id, null)).items).toHaveLength(1);
+    expect((await mock.messages(first.id, null)).items.some(m => m.text === 'I notice the shape')).toBe(true);
+    await mock.renameSession(first.id, 'First hypothesis');
+    expect((await mock.listSessions()).map(s => s.id)).toEqual([second.id, first.id]);
+    expect((await mock.session(first.id)).title).toBe('First hypothesis');
+    await mock.deleteSession(first.id);
+    await expect(mock.messages(first.id, null)).rejects.toMatchObject({ status: 404 });
+    expect((await mock.inventory(null, second.id)).items).toHaveLength(0);
+    expect((await mock.listSessions()).map(s => s.id)).toEqual([second.id]);
+  });
+
   it('answers SESSION_ACTIVE with the open session id', async () => {
     const mock = new MockApiClient();
     const session = await mock.startSession('food-culture', null, keyFrom('a'));
@@ -138,6 +154,25 @@ describe('mock server', () => {
 });
 
 describe('outbox and journal', () => {
+  it('keeps queued photos and identical clue text separate across sessions', async () => {
+    const file = new MemoryStateFile();
+    const outbox = await Outbox.open(file);
+    const clue = { level: 1, dimension: 'visual', text: 'Look at the shape.' };
+    for (const id of ['first', 'second']) {
+      await outbox.enqueue({ id, sessionId: id, version: 1, jpegUri: photo.uri, sha256: photo.sha256,
+        width: photo.width, height: photo.height, checks: photo.checks, createdAt: new Date().toISOString() });
+      await outbox.record(clue, null, null, id);
+    }
+    expect(outbox.pending('second')?.id).toBe('second');
+    expect(outbox.clues('second')).toHaveLength(1);
+    await outbox.forgetSession('first');
+    const restored = await Outbox.open(file);
+    expect(restored.pending('first')).toBeNull();
+    expect(restored.clues('first')).toHaveLength(0);
+    expect(restored.pending('second')?.id).toBe('second');
+    expect(restored.clues('second')).toHaveLength(1);
+  });
+
   it('survive a relaunch', async () => {
     const file = new MemoryStateFile();
     const first = await Outbox.open(file);

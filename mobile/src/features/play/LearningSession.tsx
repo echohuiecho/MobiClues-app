@@ -15,7 +15,7 @@ import type { TurnKind } from '../../state/play';
 import { alpha, usePalette } from '../../theme/colors';
 import { RetroType } from '../../theme/type';
 
-export function TrackPicker() {
+export function TrackPicker({ onStarted }: { onStarted: () => void }) {
   const app = useApp();
   const play = useObserved(app.play);
   const env = useObserved(app.env);
@@ -38,7 +38,7 @@ export function TrackPicker() {
           title={t(play.isStarting ? 'Starting the learning session' : 'Start learning session')}
           testID="play.start"
           disabled={!available.some(track => track.id === play.selectedTrack) || play.isStarting}
-          onPress={() => play.selectedTrack && void play.start(play.selectedTrack)}
+          onPress={async () => { if (play.selectedTrack && await play.start(play.selectedTrack)) onStarted(); }}
         />
       }>
       {env.accessBlock ? <ServerNotice message={env.accessBlock} /> : null}

@@ -1,4 +1,4 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { Sheet } from '../../../components/Sheet';
 import { CaptureFlow } from '../../../features/play/CaptureFlow';
 import { RoundHUD, TrackPicker, TurnProgress } from '../../../features/play/LearningSession';
 import { RoundDiscovery } from '../../../features/play/RoundDiscovery';
+import { SessionLibrary } from '../../../features/play/SessionLibrary';
 import { WaitingPhotoSheet } from '../../../features/play/WaitingPhotoSheet';
 import { useApp } from '../../../state/app';
 import type { ChatEntry } from '../../../state/chat';
@@ -24,10 +25,18 @@ export default function ChatScreen() {
   const inventory = useObserved(app.inventory);
   const p = usePalette();
   const t = useT();
+  const { discuss } = useLocalSearchParams<{ discuss?: string }>();
   const list = useRef<FlatList<ChatEntry>>(null);
   const [waiting, setWaiting] = useState(false);
-  const [desk, setDesk] = useState(false);
-  const session = play.session?.status === 'active' ? play.session : null;
+  const [view, setView] = useState<'library' | 'new' | 'chat' | 'desk'>('library');
+  const session = play.session;
+  const readOnly = !!session && session.status !== 'active';
+  const showChat = view === 'desk' || (view === 'chat' && !!session);
+  const opened = () => {
+    setPeers(false);
+    setReflection(false);
+    setView('chat');
+  };
   const learning = play.session?.learning;
   const [peers, setPeers] = useState(false);
   const [reflection, setReflection] = useState(false);
@@ -36,10 +45,18 @@ export default function ChatScreen() {
 
   const reload = useCallback(async () => {
     app.play.refreshOutbox();
-    await app.play.restoreActiveSession();
+    if (view === 'library' || view === 'new') return;
+    await app.play.refreshSelectedSession();
     if (app.inventory.items.length === 0) await app.inventory.reload();
     await app.reloadChat();
-  }, [app]);
+  }, [app, view]);
+
+  useFocusEffect(useCallback(() => {
+    if (discuss && app.chat.attachedItemId === discuss) {
+      setView('chat');
+      router.setParams({ discuss: undefined });
+    }
+  }, [app, discuss]));
 
   // Reload now and every 15 s while the tab is in front.
   useFocusEffect(
@@ -66,7 +83,7 @@ export default function ChatScreen() {
   const busy = play.sendsArePaused || chat.sending;
   const trimmed = chat.draft.trim();
 
-  const actions = session && <View style={{ gap: 6 }}>
+  const actions = session && !readOnly && <View style={{ gap: 6 }}>
     {learning && <RoundDiscovery key={session.id} session={session} closeRound={(text, pair) => send(text, null, 'close_round', pair)} />}
     {!learning && <TextButton title={t('Photograph an object')} disabled={busy} onPress={() => play.beginCapture()} />}
     {learning?.phase === 'discovery' && <>
@@ -95,7 +112,7 @@ export default function ChatScreen() {
       <FlatList
         ref={list}
         data={chat.entries}
-        ListFooterComponent={actions ?? undefined}
+        ListFooterComponent={actions || undefined}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(entry) => entry.id}
         contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}
@@ -117,17 +134,20 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ headerRight: () => session ? <Pressable hitSlop={10} accessibilityLabel={t('Session actions')} onPress={() =>
+      <Stack.Screen options={{ title: showChat && session?.title ? session.title : t('Chat'),
+        headerLeft: () => view !== 'library' ? <TextButton title={t('Sessions')} disabled={busy || play.isStarting} onPress={() => setView('library')} /> : null,
+        headerRight: () => showChat && session ? <Pressable hitSlop={10} accessibilityLabel={t('Session actions')} onPress={() =>
         Alert.alert(t('Session actions'), undefined, [
           { text: t('Clue history'), onPress: () => router.push('/journal') },
           ...(!learning ? [{ text: t('End session'), onPress: () => !busy && play.end() }] : []),
           { text: t('Cancel'), style: 'cancel' },
         ])}><Icon name="more" size={24} color={p.accent} /></Pressable>
-        : <TextButton title={t(desk ? 'Choose a learning track' : 'Message the tutor')} onPress={() => setDesk(!desk)} /> }} />
-      {!session && !desk ? <TrackPicker /> : <>
+        : view === 'library' && !session ? <TextButton title={t('Message the tutor')} onPress={() => setView('desk')} /> : null }} />
+      {view === 'new' ? <TrackPicker onStarted={opened} /> : !showChat ? <SessionLibrary create={() => setView('new')} opened={opened} /> : <>
       {session && <RoundHUD session={session} />}
+      {readOnly && <TextButton title={t('See the artifact')} disabled={play.isOpeningReveal} onPress={() => void play.showFinalReveal()} />}
       <View style={{ flex: 1 }}>{transcript}</View>
-      <View style={{ padding: 12, margin: 8, gap: 8, borderWidth: 2, borderColor: p.ink, backgroundColor: p.surface, maxWidth: 760, width: '96%', alignSelf: 'center' }}>
+      {!readOnly && <View style={{ padding: 12, margin: 8, gap: 8, borderWidth: 2, borderColor: p.ink, backgroundColor: p.surface, maxWidth: 760, width: '96%', alignSelf: 'center' }}>
         {chat.sendError ? (
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
             <Icon name="warning" color={p.danger} size={14} />
@@ -196,7 +216,7 @@ export default function ChatScreen() {
             <Icon name="send" color={p.accent} size={34} />
           </Pressable>
         </View>
-      </View>
+      </View>}
       <Sheet visible={picking} title={t('Attach an item')} onClose={() => setPicking(false)} closeTitle={t('Close')}>
         {inventory.items.length === 0 ? (
           <Unavailable icon="box" title={t('Nothing to attach')} />

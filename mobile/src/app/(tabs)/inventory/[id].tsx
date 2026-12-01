@@ -95,9 +95,9 @@ export default function ItemDetailScreen() {
       <Body>{detail.description}</Body>
       {detail.discovery && <>
         <Body>{detail.discovery.clue}</Body>
-        {play.session?.learning?.phase === 'final_submission' ?
+        {play.session?.id === detail.discovery.session_id && play.session.status === 'active' && (play.session.learning?.phase === 'final_submission' ?
           <TextButton disabled={play.sendsArePaused} title={t('Submit this item')} onPress={() => play.submitFinal(detail.id)} /> :
-          <TextButton title={t('Discuss in Chat')} onPress={() => { app.chat.set({ attachedItemId: detail.id }); router.push('/chat'); }} />}
+          <TextButton title={t('Discuss in Chat')} onPress={() => { app.chat.set({ attachedItemId: detail.id }); router.push({ pathname: '/chat', params: { discuss: detail.id } }); }} />)}
       </>}
       {detail.score ? (
         <>

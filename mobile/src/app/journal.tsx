@@ -12,7 +12,7 @@ export default function Journal() {
   const app = useApp();
   const t = useT();
   // The journal is already in memory once the outbox has opened, so it reads synchronously.
-  const [entries] = useState<JournalEntry[]>(() => app.env.outbox.clues());
+  const [entries] = useState<JournalEntry[]>(() => app.env.outbox.clues(app.play.session?.id));
 
   return (
     <Screen>

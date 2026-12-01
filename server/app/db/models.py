@@ -106,8 +106,8 @@ class Session(Base):
             "uq_sessions_active_owner",
             "user_id",
             unique=True,
-            sqlite_where=text("status = 'active'"),
-            postgresql_where=text("status = 'active'"),
+            sqlite_where=text("status = 'active' AND NOT multiple_sessions"),
+            postgresql_where=text("status = 'active' AND NOT multiple_sessions"),
         ),
         Index("uq_sessions_workflow_owner", "id", "user_id", "workflow_version", unique=True),
     )
@@ -135,6 +135,10 @@ class Session(Base):
     fusion_round: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    title: Mapped[str | None] = mapped_column(String(80))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    multiple_sessions: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
     # Every UPDATE carries "AND version = <old>"; the code still sets the new version itself.
     # Two turns racing on one session: the second gets a conflict instead of overwriting.

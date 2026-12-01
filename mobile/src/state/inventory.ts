@@ -13,7 +13,7 @@ export class InventoryModel extends Observable {
   detail: ItemDetail | null = null;
   detailState: ScreenState = Loading;
 
-  constructor(private readonly env: AppEnvironment) {
+  constructor(private readonly env: AppEnvironment, private readonly sessionId: () => string | undefined) {
     super();
   }
 
@@ -22,6 +22,7 @@ export class InventoryModel extends Observable {
   }
 
   async reload() {
+    const sessionId = this.sessionId();
     const block = this.env.accessBlock;
     if (block) {
       if (this.items.length === 0) this.state = failed(block);
@@ -36,13 +37,15 @@ export class InventoryModel extends Observable {
       const collected: Item[] = [];
       let cursor: string | null = null;
       do {
-        const page = await this.env.client.inventory(cursor);
+        const page = await this.env.client.inventory(cursor, sessionId);
         collected.push(...page.items);
         cursor = page.next;
       } while (cursor);
+      if (this.sessionId() !== sessionId) return;
       this.items = collected;
       this.state = collected.length === 0 ? Empty : Loaded;
     } catch (error) {
+      if (this.sessionId() !== sessionId) return;
       this.state = failed(t(describeError(error)));
     }
     this.changed();
@@ -104,6 +107,7 @@ export class InventoryModel extends Observable {
   }
 
   clear() {
+    this.detail = null;
     this.items = [];
     this.state = Loading;
     this.clearSelection();

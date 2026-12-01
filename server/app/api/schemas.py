@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, PlainSerializer
+from pydantic import BaseModel, Field, PlainSerializer, StringConstraints
 
 TierName = Literal["U", "N", "R", "SR", "SSR", "UR"]
 ItemOrigin = Literal["capture", "fusion", "trade", "starter"]
@@ -181,7 +181,24 @@ class LearningState(BaseModel):
     can_close: bool
 
 
+class SessionRename(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
+class SessionSummary(BaseModel):
+    id: str
+    title: str | None
+    started_at: datetime
+    theme: str | None
+    status: SessionStatus
+    round_no: int
+    max_rounds: int
+    version: int
+
+
 class Session(BaseModel):
+    title: str | None = None
+    started_at: datetime | None = None
     learning: LearningState | None = None
     id: str
     status: SessionStatus
@@ -350,6 +367,7 @@ class GuessRequest(BaseModel):
 
 
 class SessionStart(BaseModel):
+    multiple_sessions: bool = False
     workflow: Literal["learning_v1"] | None = None
     theme: str | None = Field(default=None, title="Learning track")
     difficulty: Difficulty | None = None

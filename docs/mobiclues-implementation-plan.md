@@ -16,7 +16,7 @@ After the opening probes, photograph one object to test an idea, one to explore 
 
 ## Session rules
 
-- Start one active session per participant, with one assigned artifact, an empty inventory, and a fresh learner model. Balance assignments across study participants within the selected track.
+- Learners can keep several learning sessions open in Chat. Each starts with one assigned artifact, an empty inventory, and a fresh learner model. Balance assignments across study participants within the selected track.
 - A turn is one learner action and its committed outcome. Each of the three rounds supports up to five accepted photos, one successful fusion, and three optional free-text questions. Required probe answers, item discussions, and debriefs are exempt from the optional-question allowance.
 - Round one opens with two or three probes and an initial assessment. Require at least three accepted photos. Round two requires a fusion. Every round requires a discovery action, clue debrief, and knowledge re-assessment before advancing. Later rounds use the prior assessment.
 - Round three ends in final item submission, reveal, and a closing reflection prompt. During play, a correct guess or high score is an opportunity for discussion. Only final submission unlocks the reveal.

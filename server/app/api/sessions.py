@@ -5,14 +5,23 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agents.tutoring import TutorRun
 from app.api.deps import get_db, require_user
 from app.api.errors import PROBLEM_RESPONSES, APIError
-from app.api.schemas import Clue, Difficulty, FinalSelection, Reveal, SessionStart
+from app.api.schemas import (
+    Clue,
+    Difficulty,
+    FinalSelection,
+    Reveal,
+    SessionRename,
+    SessionStart,
+    SessionSummary,
+)
 from app.api.schemas import Session as SessionBody
 from app.config import get_settings
 from app.core import curated, tutoring
@@ -86,6 +95,8 @@ def public_session(row: SessionRow, db: Session | None = None) -> SessionBody:
         else None
     )
     return SessionBody(
+        title=row.title,
+        started_at=row.started_at,
         learning=tutoring.public_progress(snapshot, db) if snapshot else None,
         id=row.id,
         status=row.status,  # type: ignore[arg-type]
@@ -125,7 +136,7 @@ def pick_artifact(
 
 def _require_owned(db: Session, user: User, session_id: str) -> SessionRow:
     row = db.get(SessionRow, session_id)
-    if row is None or row.user_id != user.id:
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     return row
 
@@ -174,6 +185,7 @@ async def start_session(
     digest = request_hash(
         body.model_dump(
             exclude={field for field in ("difficulty", "workflow") if getattr(body, field) is None}
+            | (set() if body.multiple_sessions else {"multiple_sessions"})
         )
     )
     turn, replay = claim_turn(
@@ -207,7 +219,14 @@ async def start_session(
     active_owner = select(SessionRow.id).where(
         SessionRow.user_id == user.id, SessionRow.status == "active"
     )
-    active = db.scalar(active_owner)
+    multiple = body.multiple_sessions and body.workflow == "learning_v1"
+    active = (
+        None
+        if multiple
+        else db.scalar(
+            active_owner.order_by(SessionRow.started_at.desc(), SessionRow.id.desc()).limit(1)
+        )
+    )
     if active is not None:
         return _reject_active(db, turn, active)
     study = body.workflow == "learning_v1"
@@ -283,6 +302,7 @@ async def start_session(
             fail_turn(db, turn, exc.code)
             raise
     row = SessionRow(
+        multiple_sessions=multiple,
         workflow_version="learning_v1" if study else "legacy",
         id=uuid7(),
         user_id=user.id,
@@ -302,9 +322,12 @@ async def start_session(
     if pin:
         payload.current_clue = Clue(level=1, dimension="conceptual", text=artifact.clue_ladder[0])
     try:
-        if study and db.get(Participant, user.id) is None:
-            db.add(Participant(user_id=user.id))
-            db.flush()
+        if study:
+            db.execute(
+                insert(Participant)
+                .values(user_id=user.id)
+                .on_conflict_do_nothing(index_elements=["user_id"])
+            )
         db.add(row)
         db.flush()
         turn.session_id = row.id
@@ -350,7 +373,7 @@ async def start_session(
     except IntegrityError:
         db.rollback()
         active = db.scalar(active_owner)
-        if active is None:
+        if multiple or active is None:
             raise
         if run:
             db.add_all(run.calls)
@@ -365,11 +388,75 @@ def active_session(
 ) -> SessionBody:
     """Return the open session, or 404 when none is open."""
     row = db.scalar(
-        select(SessionRow).where(SessionRow.user_id == user.id, SessionRow.status == "active")
+        select(SessionRow)
+        .where(
+            SessionRow.user_id == user.id,
+            SessionRow.status == "active",
+            SessionRow.deleted_at.is_(None),
+        )
+        .order_by(SessionRow.started_at.desc(), SessionRow.id.desc())
+        .limit(1)
     )
     if row is None:
         raise APIError(404, "VALIDATION_ERROR", "No session is open")
     return public_session(row, db)
+
+
+@router.get("/v1/sessions", response_model=list[SessionSummary])
+def list_sessions(
+    user: Annotated[User, Depends(require_user)], db: Annotated[Session, Depends(get_db)]
+) -> list[SessionSummary]:
+    """List this learner's learning sessions, newest first."""
+    rows = db.scalars(
+        select(SessionRow)
+        .where(
+            SessionRow.user_id == user.id,
+            SessionRow.deleted_at.is_(None),
+            SessionRow.workflow_version == "learning_v1",
+        )
+        .order_by(SessionRow.started_at.desc(), SessionRow.id.desc())
+    )
+    return [SessionSummary.model_validate(row, from_attributes=True) for row in rows]
+
+
+@router.patch("/v1/sessions/{id}", response_model=SessionSummary)
+def rename_session(
+    id: str,
+    body: SessionRename,
+    user: Annotated[User, Depends(require_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> SessionSummary:
+    """Rename a learning session."""
+    row = _require_owned(db, user, id)
+    if row.workflow_version != "learning_v1":
+        raise APIError(422, "VALIDATION_ERROR", "Choose a learning session")
+    row.title = body.title
+    db.commit()
+    return SessionSummary.model_validate(row, from_attributes=True)
+
+
+@router.delete("/v1/sessions/{id}", status_code=204)
+def delete_session(
+    id: str, user: Annotated[User, Depends(require_user)], db: Annotated[Session, Depends(get_db)]
+) -> Response:
+    """Remove a learning session and its discoveries from the learner's workspace."""
+    row = _require_owned(db, user, id)
+    if row.workflow_version != "learning_v1":
+        raise APIError(422, "VALIDATION_ERROR", "Choose a learning session")
+    now = datetime.now(UTC)
+    row.deleted_at = now
+    row.ended_at = row.ended_at or now
+    row.status = "ended"
+    db.execute(
+        update(Item)
+        .where(
+            Item.owner_id == user.id,
+            Item.id.in_(select(Discovery.item_id).where(Discovery.session_id == id)),
+        )
+        .values(discarded_at=now)
+    )
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/v1/sessions/{id}", response_model=SessionBody)

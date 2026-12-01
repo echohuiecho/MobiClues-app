@@ -263,7 +263,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List this learner's learning sessions, newest first. */
+        get: operations["list_sessions_v1_sessions_get"];
         put?: never;
         /** Start a learning session and return the opening riddle, without the artifact name. */
         post: operations["start_session_v1_sessions_post"];
@@ -301,10 +302,12 @@ export interface paths {
         get: operations["read_session_v1_sessions__id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove a learning session and its discoveries from the learner's workspace. */
+        delete: operations["delete_session_v1_sessions__id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename a learning session. */
+        patch: operations["rename_session_v1_sessions__id__patch"];
         trace?: never;
     };
     "/v1/artifacts/{id}/image": {
@@ -1195,6 +1198,10 @@ export interface components {
         };
         /** Session */
         Session: {
+            /** Title */
+            title?: string | null;
+            /** Started At */
+            started_at?: string | null;
             learning?: components["schemas"]["LearningState"] | null;
             /** Id */
             id: string;
@@ -1219,14 +1226,49 @@ export interface components {
             /** Difficulty */
             difficulty?: ("easy" | "hard") | null;
         };
+        /** SessionRename */
+        SessionRename: {
+            /** Title */
+            title: string;
+        };
         /** SessionStart */
         SessionStart: {
+            /**
+             * Multiple Sessions
+             * @default false
+             */
+            multiple_sessions: boolean;
             /** Workflow */
             workflow?: "learning_v1" | null;
             /** Learning track */
             theme?: string | null;
             /** Difficulty */
             difficulty?: ("easy" | "hard") | null;
+        };
+        /** SessionSummary */
+        SessionSummary: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Theme */
+            theme: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "won" | "ended";
+            /** Round No */
+            round_no: number;
+            /** Max Rounds */
+            max_rounds: number;
+            /** Version */
+            version: number;
         };
         /** SourceIn */
         SourceIn: {
@@ -2437,6 +2479,71 @@ export interface operations {
             };
         };
     };
+    list_sessions_v1_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummary"][];
+                };
+            };
+            /** @description Sign in again */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     start_session_v1_sessions_post: {
         parameters: {
             query?: never;
@@ -2591,6 +2698,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Sign in again */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_session_v1_sessions__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in again */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rename_session_v1_sessions__id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummary"];
                 };
             };
             /** @description Sign in again */
@@ -3150,6 +3393,7 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
+                session_id?: string | null;
             };
             header?: never;
             path?: never;

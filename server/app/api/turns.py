@@ -69,7 +69,7 @@ async def capture(
             )
         return TurnResult.model_validate(replay["body"])
     game = db.get(SessionRow, id)
-    if game is None or game.user_id != user.id:
+    if game is None or game.user_id != user.id or game.deleted_at is not None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     finder = getattr(request.app.state, "face_finder", EmptyFinder())
@@ -140,7 +140,7 @@ async def fuse(
     game = db.get(SessionRow, id)
     left = db.get(ItemRow, body.item_a_id)
     right = db.get(ItemRow, body.item_b_id)
-    if game is None or game.user_id != user.id:
+    if game is None or game.user_id != user.id or game.deleted_at is not None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     if (
@@ -232,7 +232,7 @@ async def evaluate(
         return TurnResult.model_validate(replay["body"])
     game = db.get(SessionRow, id)
     item = db.get(ItemRow, body.item_id)
-    if game is None or game.user_id != user.id or item is None:
+    if game is None or game.user_id != user.id or game.deleted_at is not None or item is None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That item was not found")
     if game.workflow_version == "learning_v1" or db.get(Discovery, item.id) is not None:
@@ -278,7 +278,7 @@ def guess(
         response.headers["Idempotent-Replay"] = "true"
         return GuessResult.model_validate(replay["body"])
     game = db.get(SessionRow, id)
-    if game is None or game.user_id != user.id:
+    if game is None or game.user_id != user.id or game.deleted_at is not None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     if game.workflow_version == "learning_v1":

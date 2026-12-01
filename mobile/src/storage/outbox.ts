@@ -15,6 +15,7 @@ export interface OutboxEntry {
 }
 
 export interface JournalEntry {
+  sessionId?: string;
   id: string;
   clue: Clue;
   itemId: string | null;
@@ -78,8 +79,8 @@ export class Outbox {
     });
   }
 
-  pending(): OutboxEntry | null {
-    return this.state.outbox[0] ?? null;
+  pending(sessionId?: string): OutboxEntry | null {
+    return this.state.outbox.find(entry => !sessionId || entry.sessionId === sessionId) ?? null;
   }
 
   remove(id: string): Promise<void> {
@@ -91,13 +92,23 @@ export class Outbox {
     });
   }
 
-  clues(): JournalEntry[] {
-    return [...this.state.journal].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+  forgetSession(sessionId: string): Promise<void> {
+    return this.serial(async () => {
+      const photos = this.state.outbox.filter(entry => entry.sessionId === sessionId);
+      this.state.outbox = this.state.outbox.filter(entry => entry.sessionId !== sessionId);
+      this.state.journal = this.state.journal.filter(entry => entry.sessionId !== sessionId);
+      await this.persist();
+      for (const entry of photos) await this.file.dropPhoto(entry.jpegUri);
+    });
   }
 
-  record(clue: Clue, itemId: string | null, itemTitle: string | null): Promise<void> {
+  clues(sessionId?: string): JournalEntry[] {
+    return this.state.journal.filter(entry => !sessionId || entry.sessionId === sessionId).sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+  }
+
+  record(clue: Clue, itemId: string | null, itemTitle: string | null, sessionId?: string): Promise<void> {
     return this.serial(async () => {
-      const matchesClue = (entry: JournalEntry) => entry.clue.dimension === clue.dimension && entry.clue.text === clue.text;
+      const matchesClue = (entry: JournalEntry) => entry.sessionId === sessionId && entry.clue.dimension === clue.dimension && entry.clue.text === clue.text;
       const matching = this.state.journal.filter(matchesClue);
       const existing = matching.find(entry => entry.itemId === itemId) ??
         (itemId === null ? matching.at(-1) : matching.find(entry => entry.itemId === null));
@@ -108,8 +119,8 @@ export class Outbox {
           itemTitle: itemTitle ?? existing.itemTitle,
         });
       } else {
-        const id = JSON.stringify([itemId, clue.dimension, clue.text]);
-        this.state.journal.push({ id, clue, itemId, itemTitle, note: '', recordedAt: new Date().toISOString() });
+        const id = JSON.stringify([sessionId, itemId, clue.dimension, clue.text]);
+        this.state.journal.push({ id, sessionId, clue, itemId, itemTitle, note: '', recordedAt: new Date().toISOString() });
       }
       await this.persist();
     });

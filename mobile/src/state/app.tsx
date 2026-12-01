@@ -24,9 +24,10 @@ export class AppModel {
 
   constructor(readonly env: AppEnvironment) {
     this.play = new PlayModel(env);
-    this.inventory = new InventoryModel(env);
+    this.inventory = new InventoryModel(env, () => this.play.session?.id);
     this.chat = new ChatModel(env);
     this.trades = new TradesModel(env);
+    this.play.onSessionChanged = () => { this.chat.clear(); this.inventory.clear(); };
     this.play.onTurnFinished = () => {
       void this.inventory.reload();
       void this.reloadChat();

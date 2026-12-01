@@ -4,7 +4,7 @@ The release has two steps. First deploy the FastAPI server from GitHub to Digita
 
 ## 1. Prepare the backing services
 
-- **Supabase.** Apply any pending files in [supabase/migrations](../supabase/migrations/) to the intended project using its existing migration workflow. The current server expects revision `011`, the `mobiclues_sql` RPC and the private `mobiclues-blobs` bucket. At startup it compares the database revision with the Alembic head shipped in the release. [Supabase setup and migrations](supabase.md#apply-the-migrations)
+- **Supabase.** Apply any pending files in [supabase/migrations](../supabase/migrations/) to the intended project using its existing migration workflow. The current server expects revision `012`, the `mobiclues_sql` RPC and the private `mobiclues-blobs` bucket. At startup it compares the database revision with the Alembic head shipped in the release. [Supabase setup and migrations](supabase.md#apply-the-migrations)
 - **Qdrant Cloud.** Use the cluster that holds the published History corpus. The API needs the cluster’s HTTPS endpoint and a database API key with collection read/write access for search and publication. When moving to a fresh environment, publish the corpus after the first deployment as described below. [History corpus setup](supabase.md#publish-the-history-corpus)
 
 ## 2. Configure the web service

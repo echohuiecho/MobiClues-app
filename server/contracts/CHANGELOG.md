@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Learning session library
+
+Learning clients can opt into concurrent sessions with `multiple_sessions` on start. GET /v1/sessions lists the learner’s sessions. PATCH and DELETE /v1/sessions/{id} rename and remove one. The inventory endpoint accepts an optional session_id. Existing start requests retain single-session behavior.
+
 ## Learning session terminology
 
 Endpoint descriptions, error messages and examples now refer to learners, learning sessions, tracks and item relevance. Paths, field names, enum values and error codes retain their existing wire format.

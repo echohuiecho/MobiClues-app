@@ -24,6 +24,7 @@ import type {
   SanitizedPhoto,
   ServerMeta,
   Session,
+  SessionSummary,
   TradableItem,
   Trade,
   TradeAction,
@@ -156,8 +157,20 @@ export class LiveApiClient implements ApiClient {
   }
 
   startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey, workflow?: 'learning_v1'): Promise<Session> {
-    const body: S['SessionStart'] = workflow ? { theme, workflow } : { theme, difficulty };
+    const body: S['SessionStart'] = workflow ? { theme, workflow, multiple_sessions: true } : { theme, difficulty, multiple_sessions: false };
     return this.send('/v1/sessions', { method: 'POST', json: body, key, timeoutMs: 180_000 });
+  }
+
+  listSessions(): Promise<SessionSummary[]> {
+    return this.send('/v1/sessions', { method: 'GET' });
+  }
+
+  renameSession(id: string, title: string): Promise<SessionSummary> {
+    return this.send(`/v1/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', json: { title } });
+  }
+
+  deleteSession(id: string): Promise<void> {
+    return this.sendEmpty(`/v1/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   async activeSession(): Promise<Session | null> {
@@ -255,8 +268,8 @@ export class LiveApiClient implements ApiClient {
     return this.send(`/v1/sessions/${encodeURIComponent(id)}/end`, { method: 'POST', key });
   }
 
-  async inventory(cursor: string | null): Promise<Page<Item>> {
-    const envelope = await this.send<S['ItemPage']>('/v1/inventory', { method: 'GET', query: { cursor } });
+  async inventory(cursor: string | null, sessionId?: string): Promise<Page<Item>> {
+    const envelope = await this.send<S['ItemPage']>('/v1/inventory', { method: 'GET', query: { cursor, session_id: sessionId ?? null } });
     return { items: envelope.items, next: envelope.next_cursor ?? null };
   }
 

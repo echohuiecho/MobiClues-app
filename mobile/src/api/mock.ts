@@ -28,6 +28,7 @@ import type {
   SanitizedPhoto,
   ServerMeta,
   Session,
+  SessionSummary,
   TradableItem,
   Trade,
   TradeAction,
@@ -82,17 +83,14 @@ export class MockApiClient implements ApiClient {
   readonly kind = 'mock' as const;
   private user: User;
   private token: string;
-  private sessionState: Session | null = null;
+  private sessions = new Map<string, { owner: string; state: Session; messages: Message[]; fusedRound: number | null; reveal: Reveal | null }>();
   private items: Item[];
-  private messageLog: Message[] = [];
   private deskLog: Message[] = [];
   private tradeLog: Trade[];
   private firstRoundPhotos = new Set<string>();
   private saved = new Map<string, { fingerprint: string; value: string }>();
   private scripted: ScriptedFailure | null = null;
   private delayMs = 0;
-  private finalReveal: Reveal | null = null;
-  private fusedRound: number | null = null;
   private clock = 0;
   private drafts: AdminArtifact[] = [];
   private accounts = new Map<string, { user: User; password: string }>();
@@ -184,21 +182,56 @@ export class MockApiClient implements ApiClient {
     }
   }
 
+  private record(id: string) {
+    const record = this.sessions.get(id);
+    if (!record || record.owner !== this.user.id) throw problem('VALIDATION_ERROR', 404);
+    return record;
+  }
+
+  private ownedSessions() {
+    return [...this.sessions.values()].reverse().filter(row => row.owner === this.user.id);
+  }
+
+  private summary(state: Session): SessionSummary {
+    return { id: state.id, status: state.status, title: state.title ?? null, theme: state.theme ?? null,
+      version: state.version, round_no: state.round_no, max_rounds: state.max_rounds, started_at: state.started_at! };
+  }
+
+  async listSessions(): Promise<SessionSummary[]> {
+    return this.ownedSessions().filter(row => row.state.learning).map(row => this.summary(row.state));
+  }
+
+  async renameSession(id: string, title: string): Promise<SessionSummary> {
+    const { state } = this.record(id);
+    if (!state.learning || !title.trim() || title.trim().length > 80) throw problem('VALIDATION_ERROR', 422);
+    state.title = title.trim();
+    state.version++;
+    return this.summary(state);
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    if (!this.record(id).state.learning) throw problem('VALIDATION_ERROR', 422);
+    this.sessions.delete(id);
+    this.items = this.items.filter(item => item.discovery?.session_id !== id);
+  }
+
   async activeSession(): Promise<Session | null> {
-    return this.sessionState?.status === 'active' ? clone(this.sessionState) : null;
+    return clone(this.ownedSessions().find(row => row.state.status === 'active')?.state ?? null);
   }
 
   async startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey, workflow?: 'learning_v1'): Promise<Session> {
     await this.pause();
     const fingerprint = `start:${theme ?? ''}:${difficulty ?? ''}:${workflow ?? ''}`;
     const replay = this.replay<Session>(key, fingerprint);
-    if (replay) return replay;
-    if (this.sessionState?.status === 'active') {
-      throw problem('SESSION_ACTIVE', 409, false, this.sessionState.id);
+    if (replay) { this.record(replay.id); return replay; }
+    const active = await this.activeSession();
+    if (!workflow && active) {
+      throw problem('SESSION_ACTIVE', 409, false, active.id);
     }
     this.throwScripted();
     const created: Session = {
       id: `session-${uuid()}`,
+      started_at: this.nextDate(),
       status: 'active',
       round_no: 1,
       max_rounds: 5,
@@ -208,29 +241,28 @@ export class MockApiClient implements ApiClient {
       theme,
       difficulty: difficulty ?? 'hard',
     };
-    this.messageLog = [];
+    const messages: Message[] = [];
     if (workflow === 'learning_v1') {
       created.max_rounds = 3;
       created.difficulty = null;
       created.learning = { ...learningFixture.learning, phase: 'opening_probes' };
       created.current_clue = clone(learningFixture.current_clue);
-      this.messageLog.push({ ...this.agentLine('tutor', 'What do you already know about this topic?'), entry_type: 'probe' });
+      messages.push({ ...this.agentLine('tutor', 'What do you already know about this topic?'), entry_type: 'probe' });
     }
-    this.sessionState = created;
-    this.fusedRound = null;
+    this.sessions.set(created.id, { owner: this.user.id, state: created, messages, fusedRound: null, reveal: null });
     return this.store(key, fingerprint, created);
   }
 
   async session(id: string): Promise<Session> {
     await this.pause();
     this.throwScripted();
-    if (!this.sessionState || this.sessionState.id !== id) throw problem('VALIDATION_ERROR', 404);
-    return clone(this.sessionState);
+    return clone(this.record(id).state);
   }
 
   async capture(sessionId: string, photo: SanitizedPhoto, version: number, key: IdempotencyKey): Promise<TurnResult> {
     await this.pause();
-    const fingerprint = `capture:${photo.sha256}`;
+    this.record(sessionId);
+    const fingerprint = `capture:${sessionId}:${photo.sha256}`;
     const replay = this.replay<TurnResult>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
@@ -261,8 +293,8 @@ export class MockApiClient implements ApiClient {
     };
     const advanced = session.learning ? this.learnDiscovery(session, created, clue) : this.advance(session, created.score?.aggregate ?? null);
     const messages = this.agentMessages(created, clue, 'curator', 'I see a ceramic mug with a tea-stained rim.');
-    this.messageLog.push(...messages);
-    this.sessionState = advanced;
+    this.record(session.id).messages.push(...messages);
+    this.record(session.id).state = advanced;
     return this.store(key, fingerprint, {
       turn_id: `turn-${uuid()}`,
       session: advanced,
@@ -275,7 +307,8 @@ export class MockApiClient implements ApiClient {
 
   async fuse(sessionId: string, itemA: string, itemB: string, version: number, key: IdempotencyKey): Promise<TurnResult> {
     await this.pause();
-    const fingerprint = `fuse:${itemA}:${itemB}`;
+    this.record(sessionId);
+    const fingerprint = `fuse:${sessionId}:${itemA}:${itemB}`;
     const replay = this.replay<TurnResult>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
@@ -287,8 +320,8 @@ export class MockApiClient implements ApiClient {
       left?.discovery?.session_id !== sessionId || right?.discovery?.session_id !== sessionId)) throw problem('VALIDATION_ERROR', 409);
     if (!session.learning && (left?.discovery || right?.discovery)) throw problem('ITEM_NOT_OWNED', 403);
     if (!left || !right) throw problem('ITEM_NOT_OWNED', 403);
-    if (this.fusedRound === session.round_no) throw problem('FUSION_LIMIT', 429);
-    this.fusedRound = session.round_no;
+    if (this.record(session.id).fusedRound === session.round_no) throw problem('FUSION_LIMIT', 429);
+    this.record(session.id).fusedRound = session.round_no;
     const created: Item = {
       id: `item-${uuid()}`,
       title: session.learning ? 'Handled Container' : 'Lantern-Lidded Steamer',
@@ -309,8 +342,8 @@ export class MockApiClient implements ApiClient {
     };
     const advanced = session.learning ? this.learnDiscovery(session, created, clue) : this.advance(session, created.score?.aggregate ?? null);
     const messages = this.agentMessages(created, clue, 'alchemist', session.learning ? 'What did each parent contribute?' : 'Combining your two objects into one steamer.');
-    this.messageLog.push(...messages);
-    this.sessionState = advanced;
+    this.record(session.id).messages.push(...messages);
+    this.record(session.id).state = advanced;
     return this.store(key, fingerprint, {
       turn_id: `turn-${uuid()}`,
       session: advanced,
@@ -323,7 +356,8 @@ export class MockApiClient implements ApiClient {
 
   async evaluate(sessionId: string, itemId: string, text: string | null, version: number, key: IdempotencyKey): Promise<TurnResult> {
     await this.pause();
-    const fingerprint = `evaluate:${itemId}:${text ?? ''}`;
+    this.record(sessionId);
+    const fingerprint = `evaluate:${sessionId}:${itemId}:${text ?? ''}`;
     const replay = this.replay<TurnResult>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
@@ -339,8 +373,8 @@ export class MockApiClient implements ApiClient {
     const advanced = this.advance(session, chosen.score?.aggregate ?? null);
     const messages = this.agentMessages(chosen, clue, 'assessor', text ?? 'Tell me what you notice about this.');
     if (text) messages.unshift(this.userMessage(text, itemId));
-    this.messageLog.push(...messages);
-    this.sessionState = advanced;
+    this.record(session.id).messages.push(...messages);
+    this.record(session.id).state = advanced;
     return this.store(key, fingerprint, {
       turn_id: `turn-${uuid()}`,
       session: advanced,
@@ -353,7 +387,8 @@ export class MockApiClient implements ApiClient {
 
   async guess(sessionId: string, text: string, reason: string | null, version: number, key: IdempotencyKey): Promise<GuessResult> {
     await this.pause();
-    const fingerprint = `guess:${text}:${reason ?? ''}`;
+    this.record(sessionId);
+    const fingerprint = `guess:${sessionId}:${text}:${reason ?? ''}`;
     const replay = this.replay<GuessResult>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
@@ -362,9 +397,9 @@ export class MockApiClient implements ApiClient {
     const correct = text.toLowerCase().includes('steamer') || text.includes('蒸籠');
     if (correct) {
       const won: Session = { ...session, status: 'won', version: session.version + 1 };
-      this.sessionState = won;
+      this.record(session.id).state = won;
       const message = this.agentLine('referee', 'Yes. That is the artifact.');
-      this.messageLog.push(message);
+      this.record(session.id).messages.push(message);
       return this.store(key, fingerprint, {
         correct: true,
         messages: [message],
@@ -373,12 +408,13 @@ export class MockApiClient implements ApiClient {
       });
     }
     const message = this.agentLine('referee', "Not quite — but you're close on its use.");
-    this.messageLog.push(message);
+    this.record(session.id).messages.push(message);
     return this.store(key, fingerprint, { correct: false, messages: [message], session, reveal: null });
   }
 
   async sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey, options?: TutoringOptions): Promise<Message[]> {
     await this.pause();
+    this.record(sessionId);
     const fingerprint = JSON.stringify([sessionId, text, itemId, options?.action, options?.peers, options?.reflection, options?.planned_pair_ids]);
     const replay = this.replay<Message[]>(key, fingerprint);
     if (replay) return replay;
@@ -386,11 +422,11 @@ export class MockApiClient implements ApiClient {
     const session = this.requireSession(sessionId, options?.session_version ?? null);
     if (session.learning) {
       const sent = this.learnMessage(session, text, itemId, options);
-      this.messageLog.push(...sent);
+      this.record(session.id).messages.push(...sent);
       return this.store(key, fingerprint, sent);
     }
     const sent = [this.userMessage(text, itemId), this.agentLine('tutor', 'What makes you think of that use?')];
-    this.messageLog.push(...sent);
+    this.record(session.id).messages.push(...sent);
     return this.store(key, fingerprint, sent);
   }
 
@@ -411,9 +447,9 @@ export class MockApiClient implements ApiClient {
 
   async messages(sessionId: string, after: string | null): Promise<Page<Message>> {
     await this.pause();
-    this.requireSession(sessionId, null, true);
-    const index = after ? this.messageLog.findIndex((m) => m.id === after) : -1;
-    const page = index >= 0 ? this.messageLog.slice(index + 1) : this.messageLog;
+    const messages = this.record(sessionId).messages;
+    const index = after ? messages.findIndex((m) => m.id === after) : -1;
+    const page = index >= 0 ? messages.slice(index + 1) : messages;
     return { items: clone(page), next: null };
   }
 
@@ -423,6 +459,7 @@ export class MockApiClient implements ApiClient {
   }
 
   async submitFinal(id: string, itemId: string, version: number, key: IdempotencyKey): Promise<Reveal> {
+    this.record(id);
     const fingerprint = JSON.stringify(['submit', id, itemId]);
     const replay = this.replay<Reveal>(key, fingerprint);
     if (replay) return replay;
@@ -435,31 +472,34 @@ export class MockApiClient implements ApiClient {
     reveal.rounds_used = 3;
     reveal.submitted_item_id = itemId;
     reveal.reflection_prompt = `From your first item to ${selected.title}, which clue changed how you understood the artifact?`;
-    this.sessionState = { ...session, status: 'ended', version: version + 1, learning: { ...session.learning, phase: 'revealed' } };
-    this.messageLog.push({ ...this.agentLine('tutor', reveal.reflection_prompt), entry_type: 'reflection' });
-    this.finalReveal = reveal;
+    this.record(session.id).state = { ...session, status: 'ended', version: version + 1, learning: { ...session.learning, phase: 'revealed' } };
+    this.record(session.id).messages.push({ ...this.agentLine('tutor', reveal.reflection_prompt), entry_type: 'reflection' });
+    this.record(id).reveal = reveal;
     return this.store(key, fingerprint, reveal);
   }
 
   async endSession(id: string, key: IdempotencyKey): Promise<Reveal> {
     await this.pause();
-    const replay = this.replay<Reveal>(key, 'end');
+    this.record(id);
+    const fingerprint = `end:${id}`;
+    const replay = this.replay<Reveal>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
-    if (!this.sessionState || this.sessionState.id !== id) throw problem('VALIDATION_ERROR', 404);
-    const session = this.sessionState;
+    const session = this.record(id).state;
     if (session.learning) {
-      if (session.status === 'ended' && this.finalReveal) return clone(this.finalReveal);
+      const reveal = this.record(id).reveal;
+      if (session.status === 'ended' && reveal) return clone(reveal);
       throw problem('VALIDATION_ERROR', 409);
     }
-    this.sessionState = { ...session, status: 'ended', version: session.version + 1 };
-    return this.store(key, 'end', this.makeReveal(session));
+    this.record(session.id).state = { ...session, status: 'ended', version: session.version + 1 };
+    return this.store(key, fingerprint, this.makeReveal(session));
   }
 
-  async inventory(cursor: string | null): Promise<Page<Item>> {
+  async inventory(cursor: string | null, sessionId?: string): Promise<Page<Item>> {
     await this.pause();
     if (cursor) return { items: [], next: null };
-    const active = this.sessionState?.status === 'active' && this.sessionState.learning ? this.sessionState.id : null;
+    const session = sessionId ? this.record(sessionId).state : await this.activeSession();
+    const active = session?.learning ? session.id : null;
     const items = this.items.filter(item => active ? item.discovery?.session_id === active : !item.discovery);
     return { items: clone(items), next: null };
   }
@@ -472,7 +512,7 @@ export class MockApiClient implements ApiClient {
       .map((parent) => this.items.find((i) => i.id === parent))
       .filter((i): i is Item => i !== undefined);
     const scores = found.score
-      ? [{ ...found.score, session_id: this.sessionState?.id ?? 'starter', scored_at: '2025-11-20T00:53:20Z' }]
+      ? [{ ...found.score, session_id: found.discovery?.session_id ?? 'starter', scored_at: '2025-11-20T00:53:20Z' }]
       : [];
     return clone({ ...found, scores, parent_items: parents });
   }
@@ -695,7 +735,7 @@ export class MockApiClient implements ApiClient {
     const emit = (entry_type: string, content: string, peer_number?: number) =>
       sent.push({ ...this.agentLine('tutor', content), entry_type, peer_number });
     if (learning.phase === 'opening_probes' && action === 'probe_answer') {
-      const answered = this.messageLog.filter(m => m.entry_type === 'probe_answer').length;
+      const answered = this.record(session.id).messages.filter(m => m.entry_type === 'probe_answer').length;
       if (answered >= 2) {
         learning.phase = 'discovery';
         emit('answer', 'Which everyday object could help you explore that idea?');
@@ -720,7 +760,7 @@ export class MockApiClient implements ApiClient {
       if (options?.peers) { emit('simulated_peer', 'Could its shape matter?', 1); emit('simulated_peer', 'What about its use?', 2); }
       if (options?.reflection) emit('reflection', 'What changed your thinking?');
     } else throw problem('VALIDATION_ERROR', 409);
-    this.sessionState = { ...session, round_no: round, version: session.version + 1, learning };
+    this.record(session.id).state = { ...session, round_no: round, version: session.version + 1, learning };
     return sent;
   }
 
@@ -751,7 +791,7 @@ export class MockApiClient implements ApiClient {
       case 'versionConflict':
         throw problem('VERSION_CONFLICT', 409);
       case 'sessionActive':
-        throw problem('SESSION_ACTIVE', 409, false, this.sessionState?.id ?? 'session-demo');
+        throw problem('SESSION_ACTIVE', 409, false, this.ownedSessions()[0]?.state.id ?? 'session-demo');
       case 'rateLimited':
         throw problem('RATE_LIMITED', 429);
       case 'budgetExceeded':
@@ -766,7 +806,7 @@ export class MockApiClient implements ApiClient {
   }
 
   private requireSession(id: string, version: number | null, allowEnded = false): Session {
-    const state = this.sessionState;
+    const state = this.record(id).state;
     if (!state || state.id !== id) throw problem('VALIDATION_ERROR', 404);
     if (state.status !== 'active' && !allowEnded) throw problem('SESSION_ENDED', 410);
     if (version !== null && state.version !== version) throw problem('VERSION_CONFLICT', 409);
@@ -828,14 +868,14 @@ export class MockApiClient implements ApiClient {
   }
 
   private replay<T>(key: IdempotencyKey, fingerprint: string): T | null {
-    const saved = this.saved.get(key);
+    const saved = this.saved.get(`${this.user.id}:${key}`);
     if (!saved) return null;
     if (saved.fingerprint !== fingerprint) throw problem('IDEMPOTENCY_KEY_REUSED', 422);
     return JSON.parse(saved.value) as T;
   }
 
   private store<T>(key: IdempotencyKey, fingerprint: string, value: T): T {
-    this.saved.set(key, { fingerprint, value: JSON.stringify(value) });
+    this.saved.set(`${this.user.id}:${key}`, { fingerprint, value: JSON.stringify(value) });
     return clone(value);
   }
 }

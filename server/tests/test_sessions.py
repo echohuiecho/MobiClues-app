@@ -220,3 +220,59 @@ def test_concurrent_starts_return_one_active_session(tmp_path, monkeypatch) -> N
     assert [r.status_code for r in responses] == [201, 409]
     assert rejected.json()["code"] == "SESSION_ACTIVE"
     assert rejected.json()["session_id"] == created.json()["id"]
+
+
+def test_manage_independent_learning_sessions(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    client = _client(tmp_path, monkeypatch)
+    assert client.post("/v1/consent").status_code == 204
+    start = {"workflow": "learning_v1", "theme": "food-culture", "multiple_sessions": True}
+    sessions = []
+    for key in ["first-library", "second-library"]:
+        response = client.post("/v1/sessions", json=start, headers={"Idempotency-Key": key})
+        assert response.status_code == 201, response.text
+        sessions.append(response.json()["id"])
+    first, second = sessions
+    assert [s["id"] for s in client.get("/v1/sessions").json()] == [second, first]
+    url = f"/v1/sessions/{first}"
+    assert client.patch(url, json={"title": "   "}).status_code == 422
+    assert client.patch(url, json={"title": " My hypothesis "}).json()["title"] == "My hypothesis"
+    assert client.get(url).json()["title"] == "My hypothesis"
+    from tests.test_discovery import capture
+
+    for n in range(3):
+        response = client.post(
+            url + "/messages",
+            json={"text": "My first investigation", "action": "probe_answer"},
+            headers={"Idempotency-Key": f"probe-library-{n}"},
+        )
+        assert response.status_code == 200, response.text
+    item = capture(
+        client, first, "first-library-photo", client.get(url).json()["version"], "shape"
+    )["item"]["id"]
+    assert [
+        i["id"] for i in client.get("/v1/inventory", params={"session_id": first}).json()["items"]
+    ] == [item]
+    assert client.get("/v1/inventory", params={"session_id": second}).json()["items"] == []
+    assert client.get(f"/v1/sessions/{second}").json()["learning"]["phase"] == "opening_probes"
+    headers = {
+        "Authorization": "Bearer "
+        + sign_in(client, json={"device_id": "other-library", "display_name": "Other"}).json()[
+            "token"
+        ]
+    }
+    assert client.get("/v1/sessions", headers=headers).json() == []
+    assert client.patch(url, headers=headers, json={"title": "Other"}).status_code == 404
+    assert client.delete(url, headers=headers).status_code == 404
+    assert client.delete(url).status_code == 204
+    assert client.get(f"/v1/items/{item}").status_code in {403, 404}
+    for suffix in ["", "/messages"]:
+        assert client.get(url + suffix).status_code == 404
+    assert client.get("/v1/inventory", params={"session_id": first}).status_code == 404
+    assert (
+        client.post(
+            "/v1/sessions", json=start, headers={"Idempotency-Key": "first-library"}
+        ).status_code
+        == 404
+    )
+    assert [s["id"] for s in client.get("/v1/sessions").json()] == [second]
+    assert client.get(f"/v1/sessions/{second}/messages").json()["messages"]

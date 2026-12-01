@@ -104,9 +104,20 @@ def inventory(
     user: Annotated[User, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
     cursor: str | None = None,
+    session_id: str | None = None,
 ) -> ItemPage:
     """List the signed-in learner's active inventory cards."""
-    game = db.scalar(select(Game).where(Game.user_id == user.id, Game.status == "active"))
+    if session_id:
+        game = db.get(Game, session_id)
+        if game is None or game.user_id != user.id or game.deleted_at is not None:
+            raise APIError(404, "VALIDATION_ERROR", "That session was not found")
+    else:
+        game = db.scalar(
+            select(Game)
+            .where(Game.user_id == user.id, Game.status == "active")
+            .order_by(Game.started_at.desc(), Game.id.desc())
+            .limit(1)
+        )
     discoveries = select(Discovery.item_id)
     scope = (
         ItemRow.id.in_(discoveries.where(Discovery.session_id == game.id))

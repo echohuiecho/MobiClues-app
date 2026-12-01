@@ -16,6 +16,7 @@ import type {
   SanitizedPhoto,
   ServerMeta,
   Session,
+  SessionSummary,
   TradableItem,
   Trade,
   TradeAction,
@@ -34,6 +35,9 @@ export interface ApiClient {
   createPlayer(name: string, email: string, password: string): Promise<User>;
   recordConsent(): Promise<void>;
   startSession(theme: string | null, difficulty: Difficulty | null, key: IdempotencyKey, workflow?: 'learning_v1'): Promise<Session>;
+  listSessions(): Promise<SessionSummary[]>;
+  renameSession(id: string, title: string): Promise<SessionSummary>;
+  deleteSession(id: string): Promise<void>;
   activeSession(): Promise<Session | null>;
   session(id: string): Promise<Session>;
   capture(sessionId: string, photo: SanitizedPhoto, version: number, key: IdempotencyKey): Promise<TurnResult>;
@@ -46,7 +50,7 @@ export interface ApiClient {
   deskMessages(): Promise<Page<Message>>;
   submitFinal(id: string, itemId: string, version: number, key: IdempotencyKey): Promise<Reveal>;
   endSession(id: string, key: IdempotencyKey): Promise<Reveal>;
-  inventory(cursor: string | null): Promise<Page<Item>>;
+  inventory(cursor: string | null, sessionId?: string): Promise<Page<Item>>;
   item(id: string): Promise<ItemDetail>;
   discardItem(id: string): Promise<void>;
   trades(status: TradeStatus | null): Promise<Trade[]>;

@@ -117,7 +117,7 @@ async def send_message(
         response.headers["Idempotent-Replay"] = "true"
         return MessageList.model_validate(replay["body"])
     game = db.get(SessionRow, id)
-    if game is None or game.user_id != user.id:
+    if game is None or game.user_id != user.id or game.deleted_at is not None:
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     if not _allow(user.id, settings.chat_per_minute):
@@ -362,7 +362,7 @@ def list_messages(
 ) -> MessagePage:
     """List chat messages for one session."""
     game = db.get(SessionRow, id)
-    if game is None or game.user_id != user.id:
+    if game is None or game.user_id != user.id or game.deleted_at is not None:
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     limit = max(1, min(limit, 100))
     rows = list(

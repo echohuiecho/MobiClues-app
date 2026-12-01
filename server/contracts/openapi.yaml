@@ -827,6 +827,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+    get:
+      summary: List this learner's learning sessions, newest first.
+      operationId: list_sessions_v1_sessions_get
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionSummary'
+                title: Response List Sessions V1 Sessions Get
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/sessions/active:
     get:
       summary: Return the open session, or 404 when none is open.
@@ -871,6 +916,106 @@ paths:
       security:
       - HTTPBearer: []
   /v1/sessions/{id}:
+    patch:
+      summary: Rename a learning session.
+      operationId: rename_session_v1_sessions__id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRename'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      summary: Remove a learning session and its discoveries from the learner's workspace.
+      operationId: delete_session_v1_sessions__id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     get:
       summary: Return one session owned by the signed-in learner.
       operationId: read_session_v1_sessions__id__get
@@ -1381,6 +1526,14 @@ paths:
           - type: string
           - type: 'null'
           title: Cursor
+      - name: session_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Session Id
       responses:
         '200':
           description: Successful Response
@@ -3355,6 +3508,17 @@ components:
       title: ServerMeta
     Session:
       properties:
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
         learning:
           anyOf:
           - $ref: '#/components/schemas/LearningState'
@@ -3412,8 +3576,23 @@ components:
       - clue_level
       - version
       title: Session
+    SessionRename:
+      properties:
+        title:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Title
+      type: object
+      required:
+      - title
+      title: SessionRename
     SessionStart:
       properties:
+        multiple_sessions:
+          type: boolean
+          title: Multiple Sessions
+          default: false
         workflow:
           anyOf:
           - type: string
@@ -3435,6 +3614,52 @@ components:
           title: Difficulty
       type: object
       title: SessionStart
+    SessionSummary:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        started_at:
+          type: string
+          format: date-time
+          title: Started At
+        theme:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Theme
+        status:
+          type: string
+          enum:
+          - active
+          - won
+          - ended
+          title: Status
+        round_no:
+          type: integer
+          title: Round No
+        max_rounds:
+          type: integer
+          title: Max Rounds
+        version:
+          type: integer
+          title: Version
+      type: object
+      required:
+      - id
+      - title
+      - started_at
+      - theme
+      - status
+      - round_no
+      - max_rounds
+      - version
+      title: SessionSummary
     SourceIn:
       properties:
         title:

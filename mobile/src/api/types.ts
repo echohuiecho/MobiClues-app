@@ -26,6 +26,7 @@ export type Score = S['Score'];
 export type ScorePart = S['ScorePart'];
 export type ServerMeta = S['ServerMeta'];
 export type Session = S['Session'];
+export type SessionSummary = S['SessionSummary'];
 export type SourceInput = S['SourceIn'];
 export type TradableItem = S['TradableItem'];
 export type Trade = S['Trade'];

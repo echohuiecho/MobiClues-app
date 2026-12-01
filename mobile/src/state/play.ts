@@ -57,6 +57,7 @@ export class PlayModel extends Observable {
   outboxPending = false;
   waitingPhotoUri: string | null = null;
   selectedTrack: string | null = null;
+  onSessionChanged: (() => void) | null = null;
   onTurnFinished: (() => void) | null = null;
   onFusionRejected: (() => void) | null = null;
 
@@ -96,23 +97,69 @@ export class PlayModel extends Observable {
       isOpeningReveal: false,
       guessNote: null,
       pending: null,
+      showJournal: false,
+      sendDisabledUntil: null,
+      outboxPending: false,
+      waitingPhotoUri: null,
       pendingPhoto: null,
     });
     this.changed();
   }
 
   async restoreActiveSession() {
-    if (this.session?.status === 'active') return;
+    if (this.session || this.isStarting) return;
     try {
       const existing = await this.env.client.activeSession();
-      if (existing) await this.adopt(existing, this.session?.id !== existing.id);
+      if (existing && !this.session && !this.isStarting) await this.adopt(existing, true);
     } catch {
       // No server yet; the home screen shows the access notice.
     }
   }
 
-  async start(theme: string) {
-    if (this.isStarting || this.blocked()) return;
+  async refreshSelectedSession() {
+    const selected = this.session;
+    if (!selected || this.inFlight || this.isStarting) return;
+    try {
+      const current = await this.env.client.session(selected.id);
+      if (this.session !== selected || this.inFlight || this.isStarting) return;
+      if (current.version !== selected.version) {
+        this.session = current;
+        this.changed();
+      }
+    } catch (error) {
+      if (this.session === selected && isProblem(error) && error.status === 404) {
+        this.leaveAccount();
+        this.onSessionChanged?.();
+        await this.env.outbox.forgetSession(selected.id);
+      }
+    }
+  }
+
+  async showFinalReveal() {
+    const session = this.session;
+    if (!session || session.status === 'active' || this.isOpeningReveal) return;
+    this.isOpeningReveal = true;
+    this.changed();
+    try {
+      const reveal = await this.env.client.endSession(session.id, newKey());
+      if (this.session?.id === session.id) this.artifactReveal = reveal;
+    } catch (error) {
+      this.phase = { kind: 'failed', error: this.failure(error) };
+    } finally {
+      this.isOpeningReveal = false;
+      this.changed();
+    }
+  }
+
+  async openSession(id: string) {
+    await this.waitUntilIdle();
+    const selected = await this.env.client.session(id);
+    await this.adopt(selected, true);
+    this.onTurnFinished?.();
+  }
+
+  async start(theme: string): Promise<boolean> {
+    if (this.isStarting || this.inFlight || this.blocked()) return false;
     this.isStarting = true;
     this.changed();
     try {
@@ -120,35 +167,10 @@ export class PlayModel extends Observable {
       await this.adopt(created, true);
       this.phase = IDLE;
       this.onTurnFinished?.();
+      return true;
     } catch (error) {
-      if (isProblem(error) && error.code === 'SESSION_ACTIVE') {
-        if (!error.sessionId) {
-          this.phase = { kind: 'failed', error: present(error) };
-        } else {
-          try {
-            const existing = await this.env.client.session(error.sessionId);
-            const sameTheme = existing.theme == null || existing.theme === theme;
-            if (sameTheme) {
-              await this.adopt(existing, this.session?.id !== existing.id);
-              this.phase = IDLE;
-            } else {
-              this.phase = {
-                kind: 'failed',
-                error: {
-                  message: t('A learning session is already open in another track.'),
-                  action: { kind: 'showDetails' },
-                  requestId: error.requestId,
-                  code: 'SESSION_ACTIVE',
-                },
-              };
-            }
-          } catch (inner) {
-            this.phase = { kind: 'failed', error: this.failure(inner) };
-          }
-        }
-      } else {
-        this.phase = { kind: 'failed', error: this.failure(error) };
-      }
+      this.phase = { kind: 'failed', error: this.failure(error) };
+      return false;
     } finally {
       this.isStarting = false;
       this.changed();
@@ -310,14 +332,14 @@ export class PlayModel extends Observable {
   }
 
   refreshOutbox() {
-    const entry = this.env.outbox.pending();
+    const entry = this.session ? this.env.outbox.pending(this.session.id) : null;
     this.outboxPending = entry !== null;
     this.waitingPhotoUri = entry?.jpegUri ?? null;
     this.changed();
   }
 
   async discardOutbox() {
-    const entry = this.env.outbox.pending();
+    const entry = this.session ? this.env.outbox.pending(this.session.id) : null;
     if (entry) await this.env.outbox.remove(entry.id);
     this.outboxPending = false;
     this.waitingPhotoUri = null;
@@ -325,7 +347,7 @@ export class PlayModel extends Observable {
   }
 
   async resumeOutbox() {
-    const entry = this.env.outbox.pending();
+    const entry = this.session ? this.env.outbox.pending(this.session.id) : null;
     if (!entry || !this.session) {
       this.outboxPending = entry !== null;
       this.changed();
@@ -362,7 +384,7 @@ export class PlayModel extends Observable {
   private async remember(clue: Clue | null | undefined) {
     if (!clue) return;
     try {
-      await this.env.outbox.record(clue, null, null);
+      await this.env.outbox.record(clue, null, null, this.session?.id);
     } catch {
       // The journal is local convenience; a write failure must not stop the turn.
     }
@@ -370,10 +392,16 @@ export class PlayModel extends Observable {
 
   private async adopt(session: Session, refreshBaseline: boolean) {
     const changedSession = this.session?.id !== session.id;
+    if (changedSession) {
+      this.leaveAccount();
+      this.onSessionChanged?.();
+    }
     this.session = session;
+    this.refreshOutbox();
     await this.remember(session.current_clue);
     if (this.sessionStartedAt === null || changedSession || refreshBaseline) {
-      this.sessionStartedAt = Date.now();
+      this.sessionStartedAt = session.started_at ? Date.parse(session.started_at) : Date.now();
+      if (session.learning) { this.changed(); return; }
       try {
         const trades = await this.env.client.trades(null);
         this.tradeIdsAtStart = new Set(trades.map((tr) => tr.id));
@@ -389,7 +417,7 @@ export class PlayModel extends Observable {
     await this.remember(result.session.current_clue);
     if (result.clue) {
       try {
-        await this.env.outbox.record(result.clue, result.item?.id ?? null, result.item?.title ?? null);
+        await this.env.outbox.record(result.clue, result.item?.id ?? null, result.item?.title ?? null, result.session.id);
       } catch {
         // See remember().
       }

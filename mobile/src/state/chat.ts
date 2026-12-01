@@ -19,6 +19,7 @@ export function timeline(messages: Message[], trades: Trade[]): ChatEntry[] {
 
 /** Session chat, or the tutor's desk when no session is open. Ports ChatModel.swift. */
 export class ChatModel extends Observable {
+  private revision = 0;
   messages: Message[] = [];
   entries: ChatEntry[] = [];
   state: ScreenState = Loading;
@@ -38,6 +39,8 @@ export class ChatModel extends Observable {
   }
 
   clear() {
+    this.revision++;
+    this.composerOpen = false;
     this.messages = [];
     this.entries = [];
     this.state = Empty;
@@ -48,6 +51,7 @@ export class ChatModel extends Observable {
   }
 
   async reload(session: Session | null, startedAt: number | null, baselineTradeIds: Set<string>) {
+    const revision = ++this.revision;
     const block = this.env.accessBlock;
     if (block) {
       if (this.messages.length === 0) this.state = failed(block);
@@ -63,7 +67,6 @@ export class ChatModel extends Observable {
         batch = await this.env.client.messages(session.id, batch.next);
         messages.push(...batch.items);
       }
-      this.messages = messages.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
       let trades: Trade[] = [];
       if (session && !session.learning) {
         try {
@@ -75,9 +78,12 @@ export class ChatModel extends Observable {
           trades = [];
         }
       }
+      if (revision !== this.revision) return;
+      this.messages = messages.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
       this.entries = timeline(this.messages, trades);
       this.state = this.entries.length === 0 ? Empty : Loaded;
     } catch (error) {
+      if (revision !== this.revision) return;
       this.state = this.messages.length === 0 ? failed(t(describeError(error))) : Loaded;
     }
     this.changed();
