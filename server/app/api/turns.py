@@ -18,13 +18,13 @@ from app.api.schemas import (
     TurnResult,
 )
 from app.config import get_settings
-from app.core.discovery import discover
 from app.core.evaluate import evaluate_turn
 from app.core.fusion import fusion_turn
 from app.core.idempotency import claim_turn, fail_turn, finish_turn, request_hash
 from app.core.orchestrator import EmptyFinder, EmptyReader, capture_turn
 from app.core.referee import judge_guess
 from app.core.reveal import build_reveal
+from app.core.round_graph import DiscoveryInput, run_round
 from app.db.models import Artifact, Discovery, User
 from app.db.models import Guess as GuessRow
 from app.db.models import Item as ItemRow
@@ -85,16 +85,12 @@ async def capture(
             note = metadata.get("learner_note")
             if note is not None and (not isinstance(note, str) or len(note) > 300):
                 raise APIError(422, "VALIDATION_ERROR", "Use a note of up to 300 characters")
-            return await discover(
+            return await run_round(
                 db,
                 get_settings(),
                 game,
                 turn,
-                if_match,
-                photo=raw,
-                note=note,
-                finder=finder,
-                reader=reader,
+                DiscoveryInput(if_match, photo=raw, note=note, finder=finder, reader=reader),
             )
         return await capture_turn(
             db,
@@ -162,16 +158,18 @@ async def fuse(
         raise APIError(422, "SAME_ITEM", "Choose two different items")
     if game.workflow_version == "learning_v1":
         try:
-            return await discover(
+            return await run_round(
                 db,
                 get_settings(),
                 game,
                 turn,
-                if_match,
-                parents=(left, right),
-                note=body.learner_note,
-                finder=getattr(request.app.state, "face_finder", EmptyFinder()),
-                reader=getattr(request.app.state, "text_reader", EmptyReader()),
+                DiscoveryInput(
+                    if_match,
+                    parents=(left, right),
+                    note=body.learner_note,
+                    finder=getattr(request.app.state, "face_finder", EmptyFinder()),
+                    reader=getattr(request.app.state, "text_reader", EmptyReader()),
+                ),
             )
         except APIError as exc:
             if turn.status == "pending":

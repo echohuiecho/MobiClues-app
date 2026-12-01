@@ -71,8 +71,8 @@ class LearningRoundTests(unittest.TestCase):
         state = state.diagnose(2, "NO_KNOWLEDGE")
         with self.assertRaisesRegex(ValueError, "Discover an item"):
             state.debrief()
-        state = state.capture().debrief()
-        with self.assertRaisesRegex(ValueError, "two photos"):
+        state = state.capture().capture().debrief()
+        with self.assertRaisesRegex(ValueError, "three photos"):
             state.close_round("SOME_KNOWLEDGE")
         state = state.capture()
         with self.assertRaisesRegex(ValueError, "latest clue"):

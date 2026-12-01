@@ -20,7 +20,7 @@ from app.api.sessions import current_clue
 from app.config import Settings, get_settings
 from app.core.idempotency import claim_turn, fail_turn, request_hash
 from app.core.ids import uuid7
-from app.core.tutoring import learning_chat
+from app.core.round_graph import run_round
 from app.db.models import AICall, Discovery, Turn, User
 from app.db.models import Item as ItemRow
 from app.db.models import Message as MessageRow
@@ -101,7 +101,7 @@ async def send_message(
     settings = get_settings()
     digest = request_hash(
         body.model_dump(
-            exclude=({"action", "peers", "reflection"} - body.model_fields_set)
+            exclude=({"action", "peers", "reflection", "planned_pair_ids"} - body.model_fields_set)
             | {"session_version"}
         )
     )
@@ -125,7 +125,7 @@ async def send_message(
         raise APIError(429, "RATE_LIMITED", "Slow down a moment")
     if game.workflow_version == "learning_v1":
         try:
-            return await learning_chat(db, settings, game, turn, body)
+            return await run_round(db, settings, game, turn, body)
         except APIError as exc:
             if turn.status == "pending":
                 fail_turn(db, turn, exc.code)
@@ -158,7 +158,7 @@ async def send_desk_message(
         raise APIError(429, "RATE_LIMITED", "Slow down a moment", retryable=False)
     digest = request_hash(
         body.model_dump(
-            exclude=({"action", "peers", "reflection"} - body.model_fields_set)
+            exclude=({"action", "peers", "reflection", "planned_pair_ids"} - body.model_fields_set)
             | {"session_version"}
         )
     )

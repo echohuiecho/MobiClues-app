@@ -71,7 +71,7 @@ uv run python -m scripts.publish_history
 
 The importer reads the three supplied Markdown files and PNGs, generates JPEGs for the private Storage bucket, and publishes the passages and reveal images. Repeating the command reuses existing revisions. The first run downloads the configured FastEmbed ONNX weights. Give the application process access to the model cache across restarts. The server computes multilingual passage embeddings and CLIP visual embeddings on CPU. Only vectors and opaque track/revision identifiers go to Qdrant. Supabase stores the source text, book credit, scoring profile, and session pins. The book chapter accompanies each retrieved excerpt. The example scoring anchors supplied with the seed are qualitative.
 
-In Profile → educator artifacts, create a draft, select History, enter the source citation, add the reading and reveal image, then publish. Edited readings become available to new sessions after a successful publication. The educator image search accepts a description and previews matching published images. In Play, the track picker lists the published tracks. The tutor searches pinned passages only when its gate requests fresh evidence. The learner sees the target image after final submission.
+In Profile → educator artifacts, create a draft, select History, enter the source citation, add the reading and reveal image, then publish. Edited readings become available to new sessions after a successful publication. The educator image search accepts a description and previews matching published images. In Chat, the track picker lists the published tracks. The tutor searches pinned passages only when its gate requests fresh evidence. The learner sees the target image after final submission.
 
 ## Apply the migrations
 

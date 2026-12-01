@@ -1,11 +1,15 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { MessageRow, TradeCard } from '../../../components/game';
 import { Icon } from '../../../components/Icon';
 import { Loading, PixelField, RetroButton, TextButton, Unavailable, useT } from '../../../components/retro';
 import { Sheet } from '../../../components/Sheet';
+import { CaptureFlow } from '../../../features/play/CaptureFlow';
+import { RoundHUD, ThemePicker, TurnProgress } from '../../../features/play/Expedition';
+import { RoundDiscovery } from '../../../features/play/RoundDiscovery';
+import { WaitingPhotoSheet } from '../../../features/play/WaitingPhotoSheet';
 import { useApp } from '../../../state/app';
 import type { ChatEntry } from '../../../state/chat';
 import { useObserved } from '../../../state/observable';
@@ -21,6 +25,9 @@ export default function ChatScreen() {
   const p = usePalette();
   const t = useT();
   const list = useRef<FlatList<ChatEntry>>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [desk, setDesk] = useState(false);
+  const session = play.session?.status === 'active' ? play.session : null;
   const learning = play.session?.learning;
   const [peers, setPeers] = useState(false);
   const [reflection, setReflection] = useState(false);
@@ -28,6 +35,7 @@ export default function ChatScreen() {
   const [guessing, setGuessing] = useState(false);
 
   const reload = useCallback(async () => {
+    app.play.refreshOutbox();
     await app.play.restoreActiveSession();
     if (app.inventory.items.length === 0) await app.inventory.reload();
     await app.reloadChat();
@@ -42,10 +50,10 @@ export default function ChatScreen() {
     }, [reload]),
   );
 
-  const send = (text: string, itemId: string | null, action?: "debrief" | "close_round") => {
+  const send = (text: string, itemId: string | null, action?: "debrief" | "close_round", plannedPair?: [string, string]) => {
     chat.set({ draft: '', attachedItemId: null });
     if (play.session) play.send(text, itemId, undefined, learning ? {
-      action, peers: learning.phase === 'discovery' && action !== 'close_round' && peers,
+      action, planned_pair_ids: plannedPair, peers: learning.phase === 'discovery' && action !== 'close_round' && peers,
       reflection: learning.phase === 'discovery' && action !== 'close_round' && reflection,
     } : undefined);
     else chat.sendDesk(text, itemId);
@@ -58,6 +66,22 @@ export default function ChatScreen() {
   const busy = play.sendsArePaused || chat.sending;
   const trimmed = chat.draft.trim();
 
+  const actions = session && <View style={{ gap: 6 }}>
+    {learning && <RoundDiscovery key={session.id} session={session} closeRound={(text, pair) => send(text, null, 'close_round', pair)} />}
+    {!learning && <TextButton title={t('Photograph an object')} disabled={busy} onPress={() => play.beginCapture()} />}
+    {learning?.phase === 'discovery' && <>
+      <Text style={[RetroType.caption, { color: p.secondary }]}>{t('Questions remaining {{0}}', { 0: 3 - learning.questions })}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {learning.photos + learning.fusions > 0 && <TextButton disabled={busy} title={t('Debrief latest clue')} onPress={() => send(trimmed || t('How does my latest clue relate to my idea?'), null, 'debrief')} />}
+        {learning.can_close && session?.round_no !== 1 && <TextButton disabled={busy} title={t('Finish round')} onPress={() => send(trimmed || t('Finish round'), null, 'close_round')} />}
+        {chat.composerOpen && <><TextButton title={t(peers ? 'Peers on' : 'Invite simulated peers')} onPress={() => setPeers(!peers)} />
+        <TextButton title={t(reflection ? 'Reflection on' : 'Invite reflection')} onPress={() => setReflection(!reflection)} /></>}
+      </View>
+    </>}
+    {learning?.phase === 'final_submission' && <TextButton title={t('Select a final item')} onPress={() => router.push('/inventory')} />}
+    {play.outboxPending && <TextButton title={t('Waiting photo')} onPress={() => setWaiting(true)} />}
+    {play.phase.kind === 'working' && <TurnProgress kind={play.phase.turn} startedAt={play.phase.startedAt} />}
+  </View>;
   let transcript;
   if (chat.state.kind === 'loading') transcript = <Loading title={t('Loading the conversation')} />;
   else if (chat.state.kind === 'failed')
@@ -65,12 +89,14 @@ export default function ChatScreen() {
       <Unavailable title={t("Chat didn't load")} description={chat.state.message} action={<TextButton title={t('Try again')} onPress={() => void reload()} />} />
     );
   else if (chat.state.kind === 'empty')
-    transcript = <Unavailable icon="bubble" title={t('No messages yet')} description={t('Photograph an object or ask the tutor.')} />;
+    transcript = <View style={{ padding: 12 }}>{actions}<Unavailable icon="bubble" title={t('No messages yet')} description={t('Photograph an object or ask the tutor.')} /></View>;
   else
     transcript = (
       <FlatList
         ref={list}
         data={chat.entries}
+        ListFooterComponent={actions ?? undefined}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(entry) => entry.id}
         contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
@@ -91,6 +117,15 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <Stack.Screen options={{ headerRight: () => session ? <Pressable hitSlop={10} accessibilityLabel={t('Expedition actions')} onPress={() =>
+        Alert.alert(t('Expedition actions'), undefined, [
+          { text: t('Clue journal'), onPress: () => router.push('/journal') },
+          ...(!learning ? [{ text: t('End expedition'), onPress: () => !busy && play.end() }] : []),
+          { text: t('Cancel'), style: 'cancel' },
+        ])}><Icon name="more" size={24} color={p.accent} /></Pressable>
+        : <TextButton title={t(desk ? 'Pick a quest' : 'Message the tutor')} onPress={() => setDesk(!desk)} /> }} />
+      {!session && !desk ? <ThemePicker /> : <>
+      {session && <RoundHUD session={session} />}
       <View style={{ flex: 1 }}>{transcript}</View>
       <View style={{ padding: 12, margin: 8, gap: 8, borderWidth: 2, borderColor: p.ink, backgroundColor: p.surface, maxWidth: 760, width: '96%', alignSelf: 'center' }}>
         {chat.sendError ? (
@@ -99,16 +134,6 @@ export default function ChatScreen() {
             <Text style={[RetroType.footnote, { color: p.danger, flex: 1 }]}>{chat.sendError}</Text>
           </View>
         ) : null}
-        {learning?.phase === 'discovery' && <>
-          <Text style={[RetroType.caption, { color: p.secondary }]}>{t('Questions remaining {{0}}', { 0: 3 - learning.questions })}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {learning.photos + learning.fusions > 0 && <TextButton disabled={busy} title={t('Debrief latest clue')} onPress={() => send(trimmed || t('How does my latest clue relate to my idea?'), null, 'debrief')} />}
-            {learning.can_close && <TextButton disabled={busy} title={t('Finish round')} onPress={() => send(trimmed || t('Finish round'), null, 'close_round')} />}
-            <TextButton title={t(peers ? 'Peers on' : 'Invite simulated peers')} onPress={() => setPeers(!peers)} />
-            <TextButton title={t(reflection ? 'Reflection on' : 'Invite reflection')} onPress={() => setReflection(!reflection)} />
-          </View>
-        </>}
-        {learning?.phase === 'final_submission' && <TextButton title={t('Select a final item')} onPress={() => router.push('/inventory')} />}
         {chat.composerOpen && (!learning || learning.phase === 'discovery') ? (
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <TextButton title={t('Attach an item')} onPress={() => setPicking(true)} testID="chat.attach" />
@@ -176,7 +201,7 @@ export default function ChatScreen() {
         {inventory.items.length === 0 ? (
           <Unavailable icon="box" title={t('Nothing to attach')} />
         ) : (
-          inventory.items.map((item) => (
+          inventory.items.filter(item => !learning || item.discovery?.session_id === session?.id).map((item) => (
             <TextButton
               key={item.id}
               title={item.title}
@@ -189,6 +214,9 @@ export default function ChatScreen() {
           ))
         )}
       </Sheet>
+      </>}
+      <CaptureFlow />
+      <WaitingPhotoSheet visible={waiting} onClose={() => setWaiting(false)} />
       <GuessSheet visible={guessing} onClose={() => setGuessing(false)} />
     </KeyboardAvoidingView>
   );

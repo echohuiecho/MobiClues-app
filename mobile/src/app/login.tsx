@@ -19,7 +19,7 @@ export default function Login() {
   const [signingIn, setSigningIn] = useState(false);
 
   if (!env.prefs.onboardingComplete) return <Redirect href="/onboarding" />;
-  if (env.user) return <Redirect href="/play" />;
+  if (env.user) return <Redirect href="/chat" />;
 
   const submit = async () => {
     setSigningIn(true);

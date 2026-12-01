@@ -140,5 +140,20 @@
   "Waiting photo": "等候中的相片",
   "What is this, and how is it used?": "這是甚麼？怎樣使用？",
   "What the artifact is, and what makes it recognisable": "這件文物是甚麼，有甚麼特徵令人認得",
-  "Working…": "處理中…"
+  "Working…": "處理中…",
+  "Which object nearby fits your first idea? Photograph it and see what clue it earns.": "附近哪件物件符合你最初的想法？拍下它，看看會得到甚麼線索。",
+  "Look at the first clue. Which different object could test another interpretation?": "看看第一條線索。你可以用哪件不同的物件測試另一種解釋？",
+  "What feature have your first two objects missed? Find a third object that adds it.": "首兩件物件還欠缺甚麼特徵？找一件能補足它的物件。",
+  "Try the pair you predicted. What does its clue tell you about your idea?": "試試你選好的組合。得到的線索如何幫你檢視原來的想法？",
+  "What would test your revised idea? Photograph another object or try a different pair.": "你可以怎樣測試修訂後的想法？再拍一件物件，或試試另一個組合。",
+  "My pair is {{0}} and {{1}}. My prediction is {{2}}": "我選擇組合{{0}}和{{1}}。我的預測是{{2}}",
+  "Plan my fusion": "規劃融合",
+  "Fuse two items": "融合兩件物件",
+  "What do you predict the pair will show?": "你預計這個組合會呈現甚麼？",
+  "Which two objects would work together? Choose a pair and predict what it will show.": "哪兩件物件適合組合？選擇一對，預測它們會呈現甚麼。",
+  "Compare your latest clue with the earlier ones. What would you keep or change?": "比較最新和之前的線索。你會保留或改變哪些想法？",
+  "Which two objects could you combine to test your idea?": "你可以組合哪兩件物件來測試你的想法？",
+  "Add an optional photo": "再拍一張（可選）",
+  "Choose a photo of a different object": "請選擇另一件物件的相片",
+  "Photos {{0}} / 5 · collect at least 3": "照片 {{0}} / 5 · 至少收集 3 件"
 }

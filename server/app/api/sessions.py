@@ -48,9 +48,14 @@ router = APIRouter(responses=PROBLEM_RESPONSES)
 def current_clue(db: Session, row: SessionRow) -> Clue | None:
     """The clue for the round that is about to be played."""
     if row.workflow_version == "learning_v1":
-        snapshot = db.get(SessionRound, (row.id, row.round_no))
-        if snapshot and snapshot.latest_clue_id:
-            clue = db.get_one(ClueRow, snapshot.latest_clue_id)
+        clue = db.scalar(
+            select(ClueRow)
+            .join(SessionRound, SessionRound.latest_clue_id == ClueRow.id)
+            .where(SessionRound.session_id == row.id, SessionRound.round_no <= row.round_no)
+            .order_by(SessionRound.round_no.desc())
+            .limit(1)
+        )
+        if clue:
             return Clue(level=clue.level, dimension=clue.dimension, text=clue.text)
     artifact = db.get(Artifact, row.artifact_id)
     if artifact is not None and row.workflow_version == "learning_v1" and row.id:
@@ -79,7 +84,7 @@ def public_session(row: SessionRow, db: Session | None = None) -> SessionBody:
         else None
     )
     return SessionBody(
-        learning=tutoring.public_progress(snapshot) if snapshot else None,
+        learning=tutoring.public_progress(snapshot, db) if snapshot else None,
         id=row.id,
         status=row.status,  # type: ignore[arg-type]
         round_no=row.round_no,
@@ -319,7 +324,7 @@ async def start_session(
                 debriefed=False,
                 turn_sequence=1,
             )
-            payload.learning = tutoring.public_progress(snapshot)
+            payload.learning = tutoring.public_progress(snapshot, db)
             db.add(snapshot)
             db.flush()
             db.add(LearningAction(session_id=row.id, round_no=1, turn_id=turn.id, action="opening"))

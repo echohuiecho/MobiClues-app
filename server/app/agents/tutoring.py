@@ -212,6 +212,8 @@ class TutorRun:
         if role == "knowledge":
             mode = {"opening": "PROBE", "diagnose": "ASSESS", "close_round": "UPDATE"}[action]
             instructions += f"\nMODE = {mode}"
+        if node in {"scaffold", "answer"}:
+            instructions += "\n" + PROMPTS["discovery_guidance"]
         if node in {"scaffold", "answer"} and ctx.get("peer_misconceptions"):
             instructions += (
                 "\nUse the dialogue to address unresolved misconceptions planted by peers "

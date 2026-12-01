@@ -11,9 +11,9 @@ from scripts.seed import seed
 from tests.auth_support import sign_in
 
 
-def _jpeg() -> bytes:
+def _jpeg(color: tuple[int, int, int] = (210, 180, 140)) -> bytes:
     buffer = io.BytesIO()
-    Image.new("RGB", (32, 32), (210, 180, 140)).save(buffer, format="JPEG")
+    Image.new("RGB", (32, 32), color).save(buffer, format="JPEG")
     return buffer.getvalue()
 
 

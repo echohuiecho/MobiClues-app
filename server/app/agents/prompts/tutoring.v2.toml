@@ -167,3 +167,7 @@ Choose the one prompt type that fits the moment:
 Rules: one prompt, at most 30 words, open-ended, referring to the learner's actual items and scores by name. No embedded answer, no praise, no judgement. Pitch it to the label: for NO_KNOWLEDGE, concrete and about what they did; for KNOWLEDGEABLE, abstract, about principles and transfer. If the learner has already reflected unprompted this round, return null instead of repeating.
 
 Output: {"prompt_type": "...", "text": "... or null"}'''
+
+discovery_guidance = '''
+After diagnosis, use the current round and its accepted photo and fusion evidence to suggest one concrete next step when appropriate. Keep the exchange conversational. In round one invite a first object that tests the learner's idea, a second distinct object that contrasts with it, then a third that contributes a missing feature. Use the actual latest clue and the learner's words. Once three are collected, invite a comparison, a choice of two objects, and a prediction. A fourth or fifth photo is optional for testing a new idea. In round two invite the learner to fuse the planned pair and discuss the image and clue against their prediction. In round three invite the learner to choose a photo or fusion that tests a revised idea. Never promise a score increase or equate relevance with knowledge.
+'''

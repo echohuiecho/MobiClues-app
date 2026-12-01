@@ -88,12 +88,19 @@ describe('mock server', () => {
     await mock.sendMessage(id, 'I could sort it.', null, keyFrom('second'));
     expect((await mock.session(id)).learning?.phase).toBe('discovery');
     const one = await mock.capture(id, photo, 4, keyFrom('one'));
-    await mock.capture(id, photo, one.session.version, keyFrom('two'));
+    await expect(mock.capture(id, photo, one.session.version, keyFrom('duplicate')))
+      .rejects.toMatchObject({ status: 409 });
+    const two = await mock.capture(id, { ...photo, sha256: 'second' }, one.session.version, keyFrom('two'));
+    await mock.capture(id, { ...photo, sha256: 'third' }, two.session.version, keyFrom('three'));
     const options = { action: 'debrief', peers: true, reflection: true } as const;
     const response = await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options);
     expect(response.filter(m => m.entry_type === 'simulated_peer').map(m => m.peer_number)).toEqual([1, 2]);
     expect(await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options)).toEqual(response);
-    await mock.sendMessage(id, 'Close round', null, keyFrom('close'), { action: 'close_round' });
+    const pair: [string, string] = [one.item!.id, two.item!.id];
+    await mock.sendMessage(id, 'I predict the pair could hold grain.', null, keyFrom('close'), {
+      action: 'close_round', planned_pair_ids: pair,
+    });
+    expect((await mock.session(id)).learning?.planned_pair_ids).toEqual(pair);
     expect((await mock.session(id)).round_no).toBe(2);
     await expect(mock.submitFinal(id, one.item!.id, (await mock.session(id)).version, keyFrom('early'))).rejects.toMatchObject({status:409});
   });

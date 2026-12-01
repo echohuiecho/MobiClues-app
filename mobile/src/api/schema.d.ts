@@ -825,6 +825,11 @@ export interface components {
         };
         /** ChatRequest */
         ChatRequest: {
+            /** Planned Pair Ids */
+            planned_pair_ids?: [
+                string,
+                string
+            ] | null;
             /** Action */
             action?: ("probe_answer" | "question" | "item_discussion" | "debrief" | "close_round") | null;
             /**
@@ -1036,6 +1041,11 @@ export interface components {
         };
         /** LearningState */
         LearningState: {
+            /** Planned Pair Ids */
+            planned_pair_ids?: [
+                string,
+                string
+            ] | null;
             /**
              * Phase
              * @enum {string}

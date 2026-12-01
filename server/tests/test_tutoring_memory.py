@@ -52,12 +52,18 @@ def test_three_round_tutoring_memory(tmp_path: Path, monkeypatch: pytest.MonkeyP
     ]
     assert chat("old", "debrief", item_id=a).status_code == 409
     assert chat("early", "close_round").status_code == 409
+    capture(client, game, "photo-extra", session()["version"], "Compare a different object.")
     debrief = chat("debrief1", "debrief", peers=True, reflection=True)
     assert debrief.status_code == 200, debrief.text
     messages = debrief.json()["messages"]
     assert [m["peer_number"] for m in messages if m["entry_type"] == "simulated_peer"] == [1, 2]
     assert messages[-1]["entry_type"] == "reflection" and session()["learning"]["can_close"]
-    assert chat("close1", "close_round").status_code == 200
+    latest_clue = session()["current_clue"]
+    assert chat("bad-pair", "close_round", planned_pair_ids=[a, a]).status_code == 422
+    assert chat("other-pair", "close_round", planned_pair_ids=[a, "foreign"]).status_code == 403
+    assert chat("close1", "close_round", planned_pair_ids=[a, b]).status_code == 200
+    assert session()["learning"]["planned_pair_ids"] == [a, b]
+    assert session()["current_clue"] == latest_clue
     assert session()["round_no"] == 2 and session()["learning"]["questions"] == 0
     fusion = client.post(
         root + "/turns/fusion",

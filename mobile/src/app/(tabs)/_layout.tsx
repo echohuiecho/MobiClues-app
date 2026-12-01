@@ -48,17 +48,13 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs tintColor={p.accent} backgroundColor={p.paper}>
-      <NativeTabs.Trigger name="play">
-        <NativeTabs.Trigger.Icon sf="camera.viewfinder" md="center_focus_strong" />
-        <NativeTabs.Trigger.Label>{t('Play')}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="chat">
+        <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" md="forum" />
+        <NativeTabs.Trigger.Label>{t('Chat')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
         <NativeTabs.Trigger.Icon sf="square.grid.2x2" md="grid_view" />
         <NativeTabs.Trigger.Label>{t('Inventory')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="chat">
-        <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" md="forum" />
-        <NativeTabs.Trigger.Label>{t('Chat')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />

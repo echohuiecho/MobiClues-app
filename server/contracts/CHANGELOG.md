@@ -1,5 +1,10 @@
 # Contract changelog
 
+## Three-photo discovery and fusion planning
+
+An optional pair of item IDs (`planned_pair_ids`) on a Round 1 close message records the learner's fusion plan. Round 2 session responses return that pair when supplied. Round 1 closure requires three accepted photos and a debrief of the latest clue.
+
+
 ## Full tutoring prompts
 
 New learning sessions open with three probes covering recall, concepts, and application. Existing openings retain their stored questions. Final submission returns the Reflection Agent's closing question in the existing `reflection_prompt` field and chat history. A retry returns the original reveal.

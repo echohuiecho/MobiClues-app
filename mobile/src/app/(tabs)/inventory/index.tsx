@@ -41,6 +41,7 @@ export default function InventoryScreen() {
     return newestFirst ? list : [...list].reverse();
   }, [inventory.items, tierFilter, newestFirst]);
 
+  const legacyFusion = !!play.session && !play.session.learning;
   const columns = Math.max(1, Math.floor((Math.min(width, 1100) - 32) / (width >= 700 ? 190 : 170)));
 
   const openFilter = () =>
@@ -56,8 +57,8 @@ export default function InventoryScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel={t('Filter and sort')} onPress={openFilter} hitSlop={10}>
         <Icon name="filter" color={p.accent} size={24} />
       </Pressable>
-      {play.session && (!play.session.learning || play.session.learning.phase === 'discovery') && <TextButton
-        disabled={!inventory.fuseMode && (play.session.learning?.fusions ?? 0) > 0}
+      {legacyFusion && <TextButton
+        disabled={play.sendsArePaused}
         testID="inventory.fuse"
         title={inventory.fuseMode ? t('Done') : t('Fuse')}
         onPress={() => inventory.setFuseMode(!inventory.fuseMode)}
@@ -113,8 +114,8 @@ export default function InventoryScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: inventory.fuseMode && selected }}
               accessibilityLabel={spokenCard(item, t)}
-              onPress={() => ((inventory.fuseMode && play.session && (!play.session.learning || play.session.learning.phase === 'discovery')) ? inventory.toggle(item.id) : setTarot(item))}>
-              <ItemCard item={item} selected={selected} />
+              onPress={() => ((inventory.fuseMode && legacyFusion) ? inventory.toggle(item.id) : setTarot(item))}>
+              <ItemCard item={item} selected={legacyFusion && selected} />
             </Pressable>
           );
         }}
@@ -126,11 +127,11 @@ export default function InventoryScreen() {
     <View style={{ flex: 1, backgroundColor: p.paper }}>
       <Stack.Screen options={{ headerRight: header }} />
       {body}
-      {inventory.fuseMode && play.session && (!play.session.learning || play.session.learning.phase === 'discovery') ? (
+      {inventory.fuseMode && legacyFusion ? (
         <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>
           <FusionTray
             items={inventory.selected.map((id) => inventory.item(id)).filter((i): i is Item => i !== undefined)}
-            canConfirm={inventory.canFuse && !play.sendsArePaused && (!play.session?.learning || (play.session.learning.phase === 'discovery' && play.session.learning.fusions < 1))}
+            canConfirm={inventory.canFuse && !play.sendsArePaused}
             hasExpedition={play.session?.status === 'active'}
             confirm={() => {
               if (inventory.selected.length !== 2) return;

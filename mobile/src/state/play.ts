@@ -399,10 +399,9 @@ export class PlayModel extends Observable {
     if (won) {
       this.winningTurn = result;
       appAudio.play('win');
-    } else if (presentation === 'turn') {
-      this.turnResult = result;
-    } else {
-      this.fusionResult = result;
+    } else if (!result.session.learning) {
+      if (presentation === 'turn') this.turnResult = result;
+      else this.fusionResult = result;
     }
     this.phase = IDLE;
     this.changed();
@@ -449,6 +448,12 @@ export class PlayModel extends Observable {
     if (!isProblem(error)) {
       this.phase = { kind: 'failed', error: this.failure(error) };
       if (turn === 'capture') this.refreshOutbox();
+      return;
+    }
+    if (this.pending?.kind === 'capture' && error.code === 'VALIDATION_ERROR' && error.status === 409) {
+      await this.env.outbox.remove(this.pending.key);
+      this.refreshOutbox();
+      this.phase = { kind: 'failed', error: uiError(t(error.title), error.code) };
       return;
     }
     const facing = present(error);

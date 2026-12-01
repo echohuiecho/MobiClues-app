@@ -87,6 +87,7 @@ export class MockApiClient implements ApiClient {
   private messageLog: Message[] = [];
   private deskLog: Message[] = [];
   private tradeLog: Trade[];
+  private firstRoundPhotos = new Set<string>();
   private saved = new Map<string, { fingerprint: string; value: string }>();
   private scripted: ScriptedFailure | null = null;
   private delayMs = 0;
@@ -235,6 +236,11 @@ export class MockApiClient implements ApiClient {
     this.throwScripted();
     const session = this.requireSession(sessionId, version);
     if (session.learning && (session.learning.phase !== 'discovery' || session.learning.photos >= 5)) throw problem('VALIDATION_ERROR', 409);
+    if (session.learning && session.round_no === 1) {
+      const digest = session.id + ':' + photo.sha256;
+      if (this.firstRoundPhotos.has(digest)) throw Problem.make('VALIDATION_ERROR', 409, 'Choose a photo of a different object');
+      this.firstRoundPhotos.add(digest);
+    }
     const created: Item = {
       id: `item-${uuid()}`,
       title: 'Ceramic Tea Mug',
@@ -373,7 +379,7 @@ export class MockApiClient implements ApiClient {
 
   async sendMessage(sessionId: string, text: string, itemId: string | null, key: IdempotencyKey, options?: TutoringOptions): Promise<Message[]> {
     await this.pause();
-    const fingerprint = JSON.stringify([sessionId, text, itemId, options?.action, options?.peers, options?.reflection]);
+    const fingerprint = JSON.stringify([sessionId, text, itemId, options?.action, options?.peers, options?.reflection, options?.planned_pair_ids]);
     const replay = this.replay<Message[]>(key, fingerprint);
     if (replay) return replay;
     this.throwScripted();
@@ -685,6 +691,11 @@ export class MockApiClient implements ApiClient {
     let round = session.round_no;
     const action = options?.action ?? (learning.phase === 'opening_probes' ? 'probe_answer' : itemId ? 'item_discussion' : 'question');
     if (itemId && !this.items.some(i => i.id === itemId && i.discovery?.session_id === session.id)) throw problem('ITEM_NOT_OWNED', 403);
+    const plan = options?.planned_pair_ids;
+    if (plan && (round !== 1 || action !== 'close_round' || new Set(plan).size !== 2 ||
+      !plan.every(id => this.items.some(i => i.id === id && i.origin === 'capture' && i.discovery?.session_id === session.id)))) {
+      throw problem('VALIDATION_ERROR', 422);
+    }
     const latest = this.items.find(i => i.discovery?.session_id === session.id && i.discovery.round_no === round);
     const sent: Message[] = [{ ...this.userMessage(text, action === 'debrief' ? latest?.id ?? null : itemId), entry_type: action }];
     const emit = (entry_type: string, content: string, peer_number?: number) =>
@@ -700,12 +711,12 @@ export class MockApiClient implements ApiClient {
     } else if (learning.phase === 'discovery') {
       if (action === 'close_round' && learning.can_close) {
         if (round === 3) learning.phase = 'final_submission';
-        else { round++; learning = { ...learning, photos: 0, fusions: 0, questions: 0, debriefed: false }; }
+        else { round++; learning = { ...learning, planned_pair_ids: plan ?? null, photos: 0, fusions: 0, questions: 0, debriefed: false }; }
         learning.can_close = false;
         emit('round_closed', round === 3 && learning.phase === 'final_submission' ? 'Choose your final discovery.' : 'What will you try next?');
       } else if (action === 'debrief' && latest && (!itemId || itemId === latest.id)) {
         learning.debriefed = true;
-        learning.can_close = round === 1 ? learning.photos >= 2 : round === 2 ? learning.fusions === 1 : true;
+        learning.can_close = round === 1 ? learning.photos >= 3 : round === 2 ? learning.fusions === 1 : true;
         emit('debrief', `${latest.discovery!.clue} Which feature might explain that clue?`);
       } else if (action === 'item_discussion' && itemId) emit('answer', 'Which feature supports your idea?');
       else if (action === 'question' && learning.questions < 3) {

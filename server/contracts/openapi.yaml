@@ -2572,6 +2572,16 @@ components:
       title: CalibrationIn
     ChatRequest:
       properties:
+        planned_pair_ids:
+          anyOf:
+          - prefixItems:
+            - type: string
+            - type: string
+            type: array
+            maxItems: 2
+            minItems: 2
+          - type: 'null'
+          title: Planned Pair Ids
         action:
           anyOf:
           - type: string
@@ -3018,6 +3028,16 @@ components:
       title: ItemPage
     LearningState:
       properties:
+        planned_pair_ids:
+          anyOf:
+          - prefixItems:
+            - type: string
+            - type: string
+            type: array
+            maxItems: 2
+            minItems: 2
+          - type: 'null'
+          title: Planned Pair Ids
         phase:
           type: string
           enum:

@@ -54,8 +54,8 @@ class LearningProgress:
     def close_round(self, level: KnowledgeLevel) -> "LearningProgress":
         """Apply the Knowledge Checker's completed re-assessment at the round boundary."""
         self._require_phase("discovery")
-        if self.round_no == 1 and self.photos < 2:
-            raise ValueError("Round one needs two photos")
+        if self.round_no == 1 and self.photos < 3:
+            raise ValueError("Round one needs three photos")
         if self.round_no == 2 and not self.fusions:
             raise ValueError("Round two needs a fusion")
         if not self.debriefed:

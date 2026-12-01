@@ -103,6 +103,7 @@ async def discover(
         "anchors": artifact.profile.get("anchors", []),
         "corpus_version": artifact.corpus_version,
     }
+    first_round_capture = photo is not None and game.round_no == 1
     profile_version = request_hash(profile)
     parent_inputs = [parent_data(db, item, game.id) for item in parents] if parents else []
     parent_ids = (parents[0].id, parents[1].id) if parents else (None, None)
@@ -125,6 +126,21 @@ async def discover(
             reject_faces(opened, finder, threshold=settings.face_score_threshold)
             reject_pii(reader.read(opened))
             clean = reencode_jpeg(opened, quality=settings.jpeg_quality)
+            if first_round_capture:
+                duplicate = db.scalar(
+                    select(Discovery.item_id)
+                    .join(Item, Item.id == Discovery.item_id)
+                    .where(
+                        Discovery.session_id == game_id,
+                        Discovery.round_no == 1,
+                        Item.origin == "capture",
+                        Item.image_sha256 == image_hash(clean),
+                    )
+                    .limit(1)
+                )
+                db.rollback()
+                if duplicate:
+                    raise APIError(409, "VALIDATION_ERROR", "Choose a photo of a different object")
             described = await create_photo(settings, draft, clean, note)
             if not described.valid:
                 raise APIError(422, "NOT_INANIMATE", "Choose a clear photo of a single object")

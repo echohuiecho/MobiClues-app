@@ -1,3 +1,4 @@
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,9 +22,10 @@ def headers(key: str, version: int) -> dict[str, str]:
 
 
 def capture(client: TestClient, game: str, key: str, version: int, note: str) -> dict:
+    r, g, b = hashlib.sha256(key.encode()).digest()[:3]
     response = client.post(
         f"/v1/sessions/{game}/turns/capture",
-        files={"image": ("object.jpg", _jpeg(), "image/jpeg")},
+        files={"image": ("object.jpg", _jpeg((r, g, b)), "image/jpeg")},
         data={"meta": json.dumps({"learner_note": note})},
         headers=headers(key, version),
     )
@@ -84,6 +86,15 @@ def test_learning_discovery_and_final_selection(
     assert client.get(root).json()["version"] == 1
     first = capture(client, "learning", "one", 1, "I see a pattern.")
     assert capture(client, "learning", "one", 1, "I see a pattern.") == first
+    r, g, b = hashlib.sha256(b"one").digest()[:3]
+    duplicate = client.post(
+        root + "/turns/capture",
+        files={"image": ("again.jpg", _jpeg((r, g, b)), "image/jpeg")},
+        data={"meta": "{}"},
+        headers=headers("duplicate", 2),
+    )
+    assert duplicate.status_code == 409
+    assert client.get(root).json()["learning"]["photos"] == 1
     second = capture(client, "learning", "two", 2, "Compare these marks.")
     assert first["item"]["score"]["aggregate"] == 5.8
     assert first["item"]["discovery"]["learner_note"] == "I see a pattern."

@@ -2,6 +2,8 @@
 
 Accepted for implementation on 30 November 2026.
 
+[ADR 018](018-discovery-in-chat.md) updates the mobile navigation and Round 1 discovery sequence.
+
 ## Session and interface
 
 A learning session has one participant, one assigned artifact, and three rounds. Each turn commits one learner action. The learner starts with an empty session inventory and an unassessed knowledge level. Supabase sign-in and consent continue under [ADR 015](015-supabase-auth.md). Research records identify the learner by a pseudonym.

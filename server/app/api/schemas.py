@@ -172,6 +172,7 @@ class ItemDetail(Item):
 
 
 class LearningState(BaseModel):
+    planned_pair_ids: tuple[str, str] | None = None
     phase: Literal["opening_probes", "discovery", "final_submission", "revealed"]
     photos: int
     fusions: int
@@ -317,6 +318,7 @@ class Problem(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    planned_pair_ids: tuple[str, str] | None = None
     action: (
         Literal["probe_answer", "question", "item_discussion", "debrief", "close_round"] | None
     ) = None

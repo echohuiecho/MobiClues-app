@@ -38,14 +38,20 @@ from app.storage.blobs import get_blob
 from app.storage.store import StorageError, get_blob_store
 
 
-def public_progress(row: SessionRound) -> LearningState:
+def public_progress(row: SessionRound, db: Session | None = None) -> LearningState:
     progress = row.progress()
     try:
         progress.close_round(progress.level or "NO_KNOWLEDGE")
         can_close = True
     except ValueError:
         can_close = False
+    planned_pair = None
+    if row.round_no == 2 and db is not None and row.assessment_turn_id:
+        assessment = db.get(Assessment, row.assessment_turn_id)
+        if assessment:
+            planned_pair = assessment.evidence.get("planned_pair_ids")
     return LearningState(
+        planned_pair_ids=planned_pair,
         phase=row.phase,
         photos=row.photos,
         fusions=row.fusions,
@@ -318,6 +324,11 @@ async def learning_chat(
     snapshot = db.get_one(SessionRound, (game_id, round_no))
     action, item_id, progress = learning_action(db, snapshot, body)
     cards, attachment, sha = inventory_evidence(db, game, item_id)
+    if pair := body.planned_pair_ids:
+        if action != "close_round" or round_no != 1 or pair[0] == pair[1]:
+            raise APIError(422, "VALIDATION_ERROR", "Plan two different objects at round one close")
+        if not set(pair) <= {c["id"] for c in cards if c["origin"] == "capture"}:
+            raise APIError(403, "ITEM_NOT_OWNED", "Choose photos from this expedition")
     artifact = db.get_one(Artifact, game.artifact_id)
     pin = db.get(SessionCorpus, game_id)
     rows = []
@@ -333,6 +344,8 @@ async def learning_chat(
     readings = curated.readings(rows) if pin else track_readings(db, artifact.theme)
     owner = game.user_id
     context, ids = conversation_context(db, artifact, snapshot, cards, body.text)
+    if body.planned_pair_ids:
+        ids["planned_pair_ids"] = list(body.planned_pair_ids)
     ids["learner_turn_id"] = turn_id
     decisions = (
         select(AgentDecision)
@@ -466,6 +479,8 @@ async def learning_chat(
             emit(
                 "Choose your final discovery."
                 if round_no == 3
+                else "Try your planned pair and compare its clue with your prediction."
+                if round_no == 1 and body.planned_pair_ids
                 else "What will you try in the next round?",
                 "round_closed",
             )
