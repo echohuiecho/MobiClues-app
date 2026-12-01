@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
@@ -8,6 +9,7 @@ import { Loading, PixelField, RetroButton, TextButton, Unavailable, useT } from 
 import { Sheet } from '../../../components/Sheet';
 import { CaptureFlow } from '../../../features/play/CaptureFlow';
 import { RoundHUD, TrackPicker, TurnProgress } from '../../../features/play/LearningSession';
+import { TeachingTags } from '../../../features/play/TeachingTags';
 import { RoundDiscovery } from '../../../features/play/RoundDiscovery';
 import { SessionLibrary } from '../../../features/play/SessionLibrary';
 import { WaitingPhotoSheet } from '../../../features/play/WaitingPhotoSheet';
@@ -20,6 +22,7 @@ import { RetroType } from '../../../theme/type';
 /** Tutoring exchange, item creation, item fusion and clue debrief within the active round. */
 export default function ChatScreen() {
   const app = useApp();
+  const env = useObserved(app.env);
   const chat = useObserved(app.chat);
   const play = useObserved(app.play);
   const inventory = useObserved(app.inventory);
@@ -32,6 +35,13 @@ export default function ChatScreen() {
   const session = play.session;
   const readOnly = !!session && session.status !== 'active';
   const showChat = view === 'desk' || (view === 'chat' && !!session);
+  const showTags = view === 'chat' && !!session?.learning && env.showTeachingAnnotations && !env.accessBlock;
+  const annotations = useQuery({
+    queryKey: ['teaching-annotations', env.client.kind, env.prefs.serverURL, env.user?.id, session?.id, session?.version],
+    enabled: showTags,
+    queryFn: () => env.client.teachingAnnotations(session!.id),
+    gcTime: 0,
+  });
   const opened = () => {
     setPeers(false);
     setReflection(false);
@@ -120,11 +130,14 @@ export default function ChatScreen() {
         keyboardDismissMode="interactive"
         renderItem={({ item: entry }) =>
           entry.kind === 'message' ? (
-            <MessageRow
-              message={entry.message}
-              attachedItem={entry.message.attachment ? inventory.item(entry.message.attachment.item_id) : undefined}
-              onOpenItem={openItem}
-            />
+            <View>
+              <MessageRow
+                message={entry.message}
+                attachedItem={entry.message.attachment ? inventory.item(entry.message.attachment.item_id) : undefined}
+                onOpenItem={openItem}
+              />
+              {showTags && annotations.data?.[entry.message.id] && <TeachingTags tags={annotations.data[entry.message.id]} />}
+            </View>
           ) : (
             <TradeCard trade={entry.trade} />
           )

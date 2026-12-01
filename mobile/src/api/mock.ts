@@ -11,6 +11,7 @@ import { Problem } from './problem';
 import type {
   TutoringOptions,
   TrackSettings,
+  TeachingAnnotations,
   AdminArtifact,
   ImageMatch,
   AgentName,
@@ -605,6 +606,31 @@ export class MockApiClient implements ApiClient {
 
   async learningTracks(): Promise<string[]> {
     return [...new Set([...this.publishedTargets.values()].map(target => target.card.theme))].sort();
+  }
+
+  async teachingAnnotations(sessionId: string): Promise<TeachingAnnotations> {
+    this.requireAdmin();
+    const record = this.record(sessionId);
+    if (!record.state.learning) throw problem('VALIDATION_ERROR', 404);
+    const tags: TeachingAnnotations = {};
+    let probes = 0;
+    let attached = false;
+    for (const msg of record.messages) {
+      if (msg.role === 'user') { attached = !!msg.attachment; continue; }
+      if (msg.entry_type === 'probe') {
+        tags[msg.id] = [{ role: 'Knowledge Checker', label: '{{0}} {{1}} of {{2}}', values: ['Opening probe', ++probes, 3] }];
+      } else if (msg.entry_type === 'answer' || msg.entry_type === 'debrief') {
+        tags[msg.id] = [{ role: 'Answer Generator', label: attached ? 'Attached item discussed' : 'Tutor reply' }];
+      } else if (msg.entry_type === 'simulated_peer' && msg.peer_number) {
+        tags[msg.id] = [{ role: 'Peer Collaboration Agent', label: 'Simulated peer {{0}}', values: [msg.peer_number] }];
+      } else if (msg.entry_type === 'reflection') {
+        tags[msg.id] = [{ role: 'Reflection Agent', label: msg.text === record.reveal?.reflection_prompt ? 'Closing reflection' : 'Self-explanation' }];
+      } else if (msg.attachment && (msg.agent === 'curator' || msg.agent === 'alchemist')) {
+        const item = this.items.find(row => row.id === msg.attachment?.item_id);
+        if (item?.score) tags[msg.id] = [{ role: item.origin === 'capture' ? 'Item creation' : 'Item fusion', label: item.score.tier }];
+      }
+    }
+    return tags;
   }
 
   async trackSettings(): Promise<TrackSettings[]> {

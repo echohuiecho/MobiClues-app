@@ -100,6 +100,19 @@ export class AppEnvironment extends Observable {
     this.updatePrefs({ language });
   }
 
+  private get annotationAccount() {
+    return JSON.stringify([this.client.kind, this.prefs.serverURL, this.user?.id]);
+  }
+
+  get showTeachingAnnotations() {
+    return this.user?.role === 'admin' && this.prefs.teachingAnnotationsByAccount?.[this.annotationAccount] === true;
+  }
+
+  setTeachingAnnotations(enabled: boolean) {
+    if (this.user?.role !== 'admin') return;
+    this.updatePrefs({ teachingAnnotationsByAccount: { ...this.prefs.teachingAnnotationsByAccount, [this.annotationAccount]: enabled } });
+  }
+
   setAudio(patch: Pick<Partial<Prefs>, 'soundEffects' | 'music'>) {
     this.updatePrefs(patch);
   }

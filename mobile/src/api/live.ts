@@ -10,6 +10,7 @@ import type { components } from './schema';
 import type {
   TutoringOptions,
   TrackSettings,
+  TeachingAnnotations,
   AdminArtifact,
   ImageMatch,
   ArtifactDraftRequest,
@@ -107,6 +108,10 @@ export class LiveApiClient implements ApiClient {
 
   async recordConsent(): Promise<void> {
     await this.sendEmpty('/v1/consent', { method: 'POST' });
+  }
+
+  teachingAnnotations(sessionId: string): Promise<TeachingAnnotations> {
+    return this.send(`/v1/admin/sessions/${encodeURIComponent(sessionId)}/teaching-annotations`, { method: 'GET' });
   }
 
   trackSettings(): Promise<TrackSettings[]> {

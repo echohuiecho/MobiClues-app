@@ -209,6 +209,63 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - HTTPBearer: []
+  /v1/admin/sessions/{session_id}/teaching-annotations:
+    get:
+      summary: Inline teaching tags keyed by chat message ID for an educator's own
+        learning session.
+      operationId: session_teaching_annotations_v1_admin_sessions__session_id__teaching_annotations_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Session Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TeachingTag'
+                title: Response Session Teaching Annotations V1 Admin Sessions  Session
+                  Id  Teaching Annotations Get
+        '401':
+          description: Sign in again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/admin/learning-tracks:
     get:
       summary: Published target choices and the effective assignment policy for each
@@ -3800,6 +3857,26 @@ components:
       - title
       - url
       title: SourceIn
+    TeachingTag:
+      properties:
+        role:
+          type: string
+          title: Role
+        label:
+          type: string
+          title: Label
+        values:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Values
+      type: object
+      required:
+      - role
+      - label
+      title: TeachingTag
     TrackSettings:
       properties:
         fixed_artifact_id:

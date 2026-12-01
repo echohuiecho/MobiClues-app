@@ -211,6 +211,17 @@ def test_learning_discovery_and_final_selection(
         assert reveal.json()["submitted_item_id"] == item["id"]
         assert reveal.json()["rounds_used"] == 3 and reveal.json()["reflection_prompt"]
     assert client.post(root + "/end", headers=headers("reveal", 7)).json() == reveal.json()
+    from app.core.teaching_annotations import teaching_annotations
+
+    with Session(get_engine()) as db:
+        tags = teaching_annotations(db, "learning")
+        assert tags[first["messages"][0]["id"]][0].role == "Item creation"
+        fusion_tag = tags[fused.json()["messages"][0]["id"]][0]
+        assert (fusion_tag.role, fusion_tag.label) == ("Item fusion", item["score"]["tier"])
+        assert any(
+            tag.label == "Attached item discussed" for group in tags.values() for tag in group
+        )
+        assert any(tag.label == "Closing reflection" for group in tags.values() for tag in group)
     with Session(get_engine()) as db:
         assert db.get_one(FinalSubmission, "learning").item_id == item["id"]
         assert db.get_one(SessionRound, ("learning", 3)).phase == "revealed"

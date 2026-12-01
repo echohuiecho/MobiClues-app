@@ -22,6 +22,7 @@ from app.core.image_link import fetch_public_image
 from app.core.orchestrator import EmptyFinder
 from app.core.players import provision_player, public_user
 from app.core.supabase_auth import AuthClaims, get_auth
+from app.core.teaching_annotations import TeachingTag, teaching_annotations
 from app.corpus import folded
 from app.db.models import (
     AICall,
@@ -47,6 +48,24 @@ from app.storage.artifact_images import (
 from app.storage.store import get_blob_store
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
+
+
+@router.get("/v1/admin/sessions/{session_id}/teaching-annotations")
+def session_teaching_annotations(
+    session_id: str,
+    user: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, list[TeachingTag]]:
+    """Inline teaching tags keyed by chat message ID for an educator's own learning session."""
+    game = db.get(SessionRow, session_id)
+    if (
+        game is None
+        or game.user_id != user.id
+        or game.workflow_version != "learning_v1"
+        or game.deleted_at
+    ):
+        raise APIError(404, "VALIDATION_ERROR", "Learning session not found")
+    return teaching_annotations(db, session_id)
 
 
 class AssignmentTarget(BaseModel):

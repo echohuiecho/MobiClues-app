@@ -21,7 +21,7 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
   const env = useObserved(app.env);
   const p = usePalette();
   const t = useT();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const tracks = useQuery({
     queryKey: ['learning-tracks', env.client.kind, env.prefs.serverURL],
     queryFn: () => env.client.learningTracks(),
@@ -30,6 +30,7 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
   const available = (tracks.data ?? []).map(id => LEARNING_TRACKS.find(track => track.id === id) ?? { id, title: id, detail: '', art: undefined });
   const selectedTrack = available.length === 1 ? available[0] : available.find(track => track.id === play.selectedTrack);
   const wide = width >= 700;
+  const stacked = width / fontScale < 340;
   const side = wide ? 96 : 64;
   return (
     <Screen
@@ -47,7 +48,7 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
       <Body secondary size="subheadline">
         {t('Each learning session begins with a riddle. Create and fuse items, then discuss their relevance scores with the tutor.')}
       </Body>
-      <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap', gap: 14 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap', width: '100%', gap: 14 }}>
         {tracks.isLoading ? <ActivityIndicator /> : null}
         {tracks.isError ? <ServerNotice message={t('Could not load learning tracks')} /> : null}
         {tracks.isSuccess && !available.length ? <Caption>{t('No published learning tracks yet')}</Caption> : null}
@@ -63,11 +64,11 @@ export function TrackPicker({ onStarted }: { onStarted: () => void }) {
                 appAudio.play('tap');
                 play.set({ selectedTrack: track.id });
               }}
-              style={wide ? { width: '48%' } : undefined}>
+              style={{ width: wide ? '48%' : '100%', minWidth: 0 }}>
               <PixelFrame fill={selected ? alpha(p.mustard, 0.25) : p.surface} stroke={selected ? p.accent : p.ink} padding={12}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: wide ? 104 : undefined }}>
+                <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', gap: 12 }}>
                   {track.art != null && <Image source={track.art} style={{ width: side, height: side }} contentFit="cover" accessible={false} />}
-                  <View style={{ flex: 1, gap: 4 }}>
+                  <View style={{ flex: stacked ? undefined : 1, minWidth: 0, maxWidth: '100%', gap: 4 }}>
                     <Text style={[RetroType.headline, { color: p.ink }]}>{t(track.title)}</Text>
                     {!!track.detail && <Text style={[RetroType.subheadline, { color: p.secondary }]}>{t(track.detail)}</Text>}
                   </View>

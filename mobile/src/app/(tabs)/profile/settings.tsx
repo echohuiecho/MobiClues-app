@@ -35,6 +35,7 @@ export default function Settings() {
       {user && isAdmin(user) && <PixelFrame>
         <View style={{ gap: 12 }}>
           <Title size="headline">{t('Educator tools')}</Title>
+          <Toggle label={t('Show teaching annotations')} value={env.showTeachingAnnotations} onValueChange={value => env.setTeachingAnnotations(value)} />
           <PixelDestination title={t('Learning tracks')} icon="book" href="/profile/learning-tracks" />
         </View>
       </PixelFrame>}

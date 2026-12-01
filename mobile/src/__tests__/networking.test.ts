@@ -128,6 +128,19 @@ describe('mock server', () => {
     expect(JSON.stringify(await mock.listSessions())).not.toContain('Demo kettle');
   });
 
+  it('limits teaching tags to the educator and the selected chat', async () => {
+    const mock = new MockApiClient();
+    const start = (key: string) => mock.startSession('food-culture', null, keyFrom(key), 'learning_v1');
+    const session = await start('tagged');
+    const other = await start('untagged');
+    await expect(mock.teachingAnnotations(session.id)).rejects.toMatchObject({ status: 403 });
+    mock.grantAdmin();
+    const opening = (await mock.messages(session.id, null)).items[0];
+    const tags = await mock.teachingAnnotations(session.id);
+    expect(tags[opening.id][0]).toMatchObject({ role: 'Knowledge Checker', values: ['Opening probe', 1, 3] });
+    expect((await mock.teachingAnnotations(other.id))[opening.id]).toBeUndefined();
+  });
+
   it('manages separate learning chats and inventories', async () => {
     const mock = new MockApiClient();
     const first = await mock.startSession('food-culture', null, keyFrom('library1'), 'learning_v1');

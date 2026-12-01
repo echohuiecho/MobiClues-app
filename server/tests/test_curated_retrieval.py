@@ -109,6 +109,27 @@ def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest
             list(db.scalars(select(CorpusRevision).where(CorpusRevision.id.in_(ids))))
         )
         assert calls[0].evidence_ids and set(calls[0].evidence_ids) <= set(allowed)
+    annotations = f"/v1/admin/sessions/{sid}/teaching-annotations"
+    tags = client.get(annotations)
+    assert tags.status_code == 200, tags.text
+    by_message = tags.json()
+    flat = [tag for group in by_message.values() for tag in group]
+    assert [tag["values"] for tag in flat if tag["label"] == "{{0}} {{1}} of {{2}}"] == [
+        ["Recall probe", 1, 3],
+        ["Conceptual probe", 2, 3],
+        ["Applied probe", 3, 3],
+    ]
+    assert {tag["label"] for tag in flat if tag["role"] == "Gating Agent"} == {
+        "Retrieval skipped",
+        "Fresh retrieval",
+        "Earlier evidence reused",
+    }
+    assert any(
+        [tag["role"] for tag in group]
+        == ["Scaffolding Agent", "Gating Agent", "Query Refiner", "Retriever", "Answer Generator"]
+        for group in by_message.values()
+    )
+    assert all(value not in tags.text for value in [aid, revision, "rationale", "expected_points"])
     admin_path = "/v1/admin/learning-tracks"
     assignment = admin_path + "/history/assignment"
     settings = client.get(admin_path).json()
@@ -126,6 +147,7 @@ def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest
     )
     signed = sign_in(client, json={"device_id": "track-learner", "display_name": "Learner"})
     learner = {"Authorization": f"Bearer {signed.json()['token']}"}
+    assert client.get(annotations, headers=learner).status_code == 403
     assert client.get(admin_path, headers=learner).status_code == 403
     assert (
         client.put(assignment, headers=learner, json={"fixed_artifact_id": aid}).status_code == 403
@@ -150,6 +172,7 @@ def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest
     assert client.put(assignment, json={"fixed_artifact_id": aid}).status_code == 204
     assert client.get(admin_path).json()[0]["fixed_artifact_id"] == aid
     fixed_session, first = start("fixed-target")
+    assert client.get(f"/v1/admin/sessions/{fixed_session}/teaching-annotations").status_code == 404
     assert first == aid
     assert client.put(assignment, json={"fixed_artifact_id": None}).status_code == 204
     second_session, second = start("automatic-1")

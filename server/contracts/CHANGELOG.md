@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Teaching annotations
+
+Educators can read message-keyed inline tags for a learning session in their library with `GET /v1/admin/sessions/{session_id}/teaching-annotations`. The response contains short display labels and interpolation values.
+
 ## Track assignment settings
 
 Admins can list published target choices with `GET /v1/admin/learning-tracks` and set a track-wide policy with `PUT /v1/admin/learning-tracks/{track}/assignment`. Send a published `fixed_artifact_id` or null for automatic assignment. The learner continues to start sessions with only a track.

@@ -7,6 +7,7 @@ export interface Prefs {
   consentAccepted: boolean;
   useMockServer: boolean;
   serverURL: string;
+  teachingAnnotationsByAccount: Record<string, boolean>;
   soundEffects: boolean;
   music: boolean;
   language: Language | null;
@@ -17,6 +18,7 @@ export const defaultPrefs: Prefs = {
   consentAccepted: false,
   useMockServer: false,
   serverURL: process.env.EXPO_PUBLIC_API_URL ?? '',
+  teachingAnnotationsByAccount: {},
   soundEffects: true,
   music: true,
   language: DEFAULT_LANGUAGE,
