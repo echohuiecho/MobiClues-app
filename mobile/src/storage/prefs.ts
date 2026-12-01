@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEFAULT_LANGUAGE, type Language } from '../i18n';
 
 /** Non-secret preferences, like UserDefaults in the Swift app. Tokens live in SecureStore instead. */
 export interface Prefs {
@@ -8,7 +9,7 @@ export interface Prefs {
   serverURL: string;
   soundEffects: boolean;
   music: boolean;
-  language: string | null;
+  language: Language | null;
 }
 
 export const defaultPrefs: Prefs = {
@@ -18,7 +19,7 @@ export const defaultPrefs: Prefs = {
   serverURL: process.env.EXPO_PUBLIC_API_URL ?? '',
   soundEffects: true,
   music: true,
-  language: null,
+  language: DEFAULT_LANGUAGE,
 };
 
 const KEY = 'mobiclues.prefs';

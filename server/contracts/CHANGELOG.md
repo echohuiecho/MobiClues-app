@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Learning session terminology
+
+Endpoint descriptions, error messages and examples now refer to learners, learning sessions, tracks and item relevance. Paths, field names, enum values and error codes retain their existing wire format.
+
 ## Opening riddle and discovery clues
 
 New artifact drafts use one opening riddle in `clue_ladder[0]`. The admin API still accepts historical multi-entry arrays. New turn and session responses use a fixed compatibility value of 1 for `Clue.level` and `Session.clue_level`. Use `round_no` for round progress and the item score and tier for relevance.

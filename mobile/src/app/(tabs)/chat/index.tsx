@@ -7,7 +7,7 @@ import { Icon } from '../../../components/Icon';
 import { Loading, PixelField, RetroButton, TextButton, Unavailable, useT } from '../../../components/retro';
 import { Sheet } from '../../../components/Sheet';
 import { CaptureFlow } from '../../../features/play/CaptureFlow';
-import { RoundHUD, ThemePicker, TurnProgress } from '../../../features/play/Expedition';
+import { RoundHUD, TrackPicker, TurnProgress } from '../../../features/play/LearningSession';
 import { RoundDiscovery } from '../../../features/play/RoundDiscovery';
 import { WaitingPhotoSheet } from '../../../features/play/WaitingPhotoSheet';
 import { useApp } from '../../../state/app';
@@ -16,7 +16,7 @@ import { useObserved } from '../../../state/observable';
 import { alpha, usePalette } from '../../../theme/colors';
 import { RetroType } from '../../../theme/type';
 
-/** Talk to the tutor, attach items, ask the assessor, or guess. Ports ChatView.swift. */
+/** Tutoring exchange, item creation, item fusion and clue debrief within the active round. */
 export default function ChatScreen() {
   const app = useApp();
   const chat = useObserved(app.chat);
@@ -117,14 +117,14 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ headerRight: () => session ? <Pressable hitSlop={10} accessibilityLabel={t('Expedition actions')} onPress={() =>
-        Alert.alert(t('Expedition actions'), undefined, [
-          { text: t('Clue journal'), onPress: () => router.push('/journal') },
-          ...(!learning ? [{ text: t('End expedition'), onPress: () => !busy && play.end() }] : []),
+      <Stack.Screen options={{ headerRight: () => session ? <Pressable hitSlop={10} accessibilityLabel={t('Session actions')} onPress={() =>
+        Alert.alert(t('Session actions'), undefined, [
+          { text: t('Clue history'), onPress: () => router.push('/journal') },
+          ...(!learning ? [{ text: t('End session'), onPress: () => !busy && play.end() }] : []),
           { text: t('Cancel'), style: 'cancel' },
         ])}><Icon name="more" size={24} color={p.accent} /></Pressable>
-        : <TextButton title={t(desk ? 'Pick a quest' : 'Message the tutor')} onPress={() => setDesk(!desk)} /> }} />
-      {!session && !desk ? <ThemePicker /> : <>
+        : <TextButton title={t(desk ? 'Choose a learning track' : 'Message the tutor')} onPress={() => setDesk(!desk)} /> }} />
+      {!session && !desk ? <TrackPicker /> : <>
       {session && <RoundHUD session={session} />}
       <View style={{ flex: 1 }}>{transcript}</View>
       <View style={{ padding: 12, margin: 8, gap: 8, borderWidth: 2, borderColor: p.ink, backgroundColor: p.surface, maxWidth: 760, width: '96%', alignSelf: 'center' }}>
@@ -158,7 +158,7 @@ export default function ChatScreen() {
               />
               {play.session && !learning ? (
                 <TextButton
-                  title={t('Ask the assessor')}
+                  title={t('Get a relevance score')}
                   disabled={play.sendsArePaused}
                   onPress={() => {
                     play.evaluate(attached.id, chat.draft ? chat.draft : null);

@@ -373,7 +373,7 @@ export class LiveApiClient implements ApiClient {
       if (response.status === 401 && authorize) {
         this.cachedToken = null;
         this.onUnauthorized?.();
-        // Keep the server's reason, e.g. "This account is not a MobiClues player".
+        // Keep the server's reason, e.g. "This account is not a MobiClues learner".
         let reason: unknown = null;
         try {
           reason = text ? JSON.parse(text) : null;

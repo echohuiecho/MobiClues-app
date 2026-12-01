@@ -50,7 +50,7 @@ def offer_trade(
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> Trade:
-    """Offer an owned item to another player, as a swap or a gift."""
+    """Offer an owned item to another learner, as a swap or a gift."""
     digest = request_hash(body.model_dump())
     turn, replay = claim_turn(
         db, user_id=user.id, session_id=None, key=idempotency_key, kind="chat", digest=digest
@@ -60,11 +60,11 @@ def offer_trade(
     other = db.scalar(select(User).where(User.friend_code == body.to_friend_code))
     if other is None:
         fail_turn(db, turn, "USER_NOT_FOUND")
-        raise APIError(404, "USER_NOT_FOUND", "No player has that friend code")
+        raise APIError(404, "USER_NOT_FOUND", "No learner has that friend code")
     ids = [i for i in (body.offered_item_id, body.requested_item_id) if i]
     if db.scalar(select(Discovery.item_id).where(Discovery.item_id.in_(ids))):
         fail_turn(db, turn, "ITEM_NOT_OWNED")
-        raise APIError(403, "ITEM_NOT_OWNED", "Learning items belong to their expedition")
+        raise APIError(403, "ITEM_NOT_OWNED", "Learning items belong to their session")
     _owned(db, user, body.offered_item_id)
     if body.requested_item_id:
         requested = db.get(ItemRow, body.requested_item_id)
@@ -99,7 +99,7 @@ def list_trades(
     db: Annotated[Session, Depends(get_db)],
     status: str | None = None,
 ) -> TradeList:
-    """List trades sent or received by the signed-in player."""
+    """List trades sent or received by the signed-in learner."""
     query = select(TradeRow).where(
         or_(TradeRow.from_user_id == user.id, TradeRow.to_user_id == user.id)
     )
@@ -115,15 +115,15 @@ def player_items(
     user: Annotated[User, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> TradableItemList:
-    """Active items another player can give back. Titles only, no scores."""
+    """Active items another learner can give back. Titles only, no scores."""
     code = friend_code.strip().upper()
     if code == user.friend_code:
         raise APIError(
-            422, "VALIDATION_ERROR", "That is your friend code", "Ask a different player."
+            422, "VALIDATION_ERROR", "That is your friend code", "Ask a different learner."
         )
     other = db.scalar(select(User).where(User.friend_code == code))
     if other is None:
-        raise APIError(404, "USER_NOT_FOUND", "No player has that friend code")
+        raise APIError(404, "USER_NOT_FOUND", "No learner has that friend code")
     rows = db.scalars(
         select(ItemRow)
         .where(
@@ -205,6 +205,6 @@ def cancel_trade(
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> Trade:
-    """Cancel an offer the signed-in player sent."""
+    """Cancel an offer the signed-in learner sent."""
     del idempotency_key
     return _close(db, id, user, "cancelled", recipient=False)

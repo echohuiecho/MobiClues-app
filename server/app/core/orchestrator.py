@@ -346,7 +346,7 @@ async def capture_turn(
         assessment = ImageAssessment.model_validate(cached)
         remember = False
     if not isinstance(assessment, ImageAssessment):
-        raise APIError(502, "AI_UNAVAILABLE", "The assessor could not answer")
+        raise APIError(502, "AI_UNAVAILABLE", "The item could not be scored")
     raw_assessment = assessment
     assessment, similarity = apply_similarity(
         assessment, item_description, target, settings.scoring.similarity
@@ -404,7 +404,7 @@ async def capture_turn(
     fresh = db.get(SessionRow, session.id)
     if fresh is None or fresh.version != expected_version:
         db.rollback()
-        raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+        raise APIError(409, "VERSION_CONFLICT", "The session moved on")
     commit_started = time.perf_counter()
     if remember:
         model_id = "mock-text" if provider_name == "mock" else settings.active_models()["text"]

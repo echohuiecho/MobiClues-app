@@ -9,16 +9,8 @@ import { useApp } from '../state/app';
 import { agentColor, alpha, tierColor, usePalette } from '../theme/colors';
 import { RetroType } from '../theme/type';
 import { Icon, type IconName } from './Icon';
+import { AGENT_LABEL } from './messageLabels';
 import { PixelFrame, PixelMeter, TextButton, useT } from './retro';
-
-export const TIER_TITLE: Record<Tier, string> = {
-  U: 'Uncertain',
-  N: 'Common',
-  R: 'Uncommon',
-  SR: 'Rare',
-  SSR: 'Epic',
-  UR: 'Unique',
-};
 
 const TIER_ICON: Record<Tier, IconName> = {
   U: 'question',
@@ -53,7 +45,7 @@ export function formatScore(value: number): string {
 export function spokenCard(item: Item, t: (k: string, v?: Record<string, unknown>) => string): string {
   const tier = item.score?.tier ?? t('unscored');
   const aggregate = item.score ? formatScore(item.score.aggregate) : t('none');
-  return t('{{0}}, tier {{1}}, aggregate {{2}}, {{3}}', { 0: item.title, 1: tier, 2: aggregate, 3: t(ORIGIN_SPOKEN[item.origin]) });
+  return t('{{0}}, tier {{1}}, relevance score {{2}}, {{3}}', { 0: item.title, 1: tier, 2: aggregate, 3: t(ORIGIN_SPOKEN[item.origin]) });
 }
 
 export function TierBadge({ tier }: { tier: Tier }) {
@@ -63,7 +55,7 @@ export function TierBadge({ tier }: { tier: Tier }) {
   return (
     <View
       accessible
-      accessibilityLabel={`${tier}, ${t(TIER_TITLE[tier])}`}
+      accessibilityLabel={tier === 'U' ? t('Uncertain') : t('Relevance tier {{0}}', { 0: tier })}
       style={{
         flexDirection: 'row',
         alignSelf: 'flex-start',
@@ -78,15 +70,15 @@ export function TierBadge({ tier }: { tier: Tier }) {
       }}>
       <Icon name={TIER_ICON[tier]} color={color} size={14} />
       <Text style={[RetroType.captionBold, { color: p.ink }]}>{tier === 'U' ? '?' : tier}</Text>
-      <Text style={[RetroType.caption, { color: p.ink }]}>{t(TIER_TITLE[tier])}</Text>
     </View>
   );
 }
 
-export function AgentTag({ agent }: { agent: AgentName }) {
+export function AgentTag({ agent, label = AGENT_LABEL[agent] }: { agent: AgentName; label?: string }) {
   const p = usePalette();
   const color = agentColor(p, agent);
-  const title = agent[0].toUpperCase() + agent.slice(1);
+  const t = useT();
+  const title = t(label);
   return (
     <View
       accessible
@@ -105,7 +97,7 @@ export function ScoreBars({ score }: { score: Score }) {
     ['Conceptual', score.conceptual],
     ['Cultural', score.cultural],
     ['Visual', score.visual],
-    ['Aggregate', score.aggregate],
+    ['Relevance score', score.aggregate],
   ];
   return (
     <Animated.View entering={FadeIn.duration(600)} style={{ gap: 8 }}>
@@ -216,7 +208,7 @@ export function MessageRow({ message, attachedItem, onOpenItem }: { message: Mes
   const itemId = message.attachment?.item_id;
   return (
     <View style={{ alignItems: fromUser ? 'flex-end' : 'flex-start', gap: 6 }}>
-      {message.peer_number ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('Simulated peer {{0}}', { 0: message.peer_number })}</Text> : message.agent ? <AgentTag agent={message.agent} /> : fromUser ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('You')}</Text> : null}
+      {message.peer_number ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('Simulated peer {{0}}', { 0: message.peer_number })}</Text> : message.agent ? <AgentTag agent={message.agent} label={message.entry_type === 'clue' ? 'Clue' : undefined} /> : fromUser ? <Text style={[RetroType.captionBold, { color: p.secondary }]}>{t('You')}</Text> : null}
       <View style={{ maxWidth: 540 }}>
         <PixelFrame shadow={false} padding={12} fill={fromUser ? alpha(p.mustard, 0.3) : p.surface}>
           <Text style={[RetroType.body, { color: p.ink }]} selectable>
@@ -255,7 +247,7 @@ export function Stars({ aggregate }: { aggregate: number }) {
   const t = useT();
   const count = Math.round(Math.min(Math.max(aggregate, 0), 10) / 2);
   return (
-    <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={t('Aggregate {{0}}', { 0: formatScore(aggregate) })}>
+    <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={t('Relevance score {{0}}', { 0: formatScore(aggregate) })}>
       {Array.from({ length: 5 }, (_, i) => (
         <Icon key={i} name={i < count ? 'star' : 'starEmpty'} color={i < count ? p.mustard : alpha(p.ink, 0.35)} size={18} />
       ))}

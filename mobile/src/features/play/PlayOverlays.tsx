@@ -14,7 +14,7 @@ import { useApp } from '../../state/app';
 import { useObserved } from '../../state/observable';
 import { usePalette } from '../../theme/colors';
 import { RetroType } from '../../theme/type';
-import { DIFFICULTY_TITLE } from './themes';
+import { trackTitle } from './tracks';
 
 /** Delays a modal so it never presents while another one is still dismissing (iOS refuses that). */
 function useSettled(value: boolean, delayMs = 450): boolean {
@@ -99,7 +99,7 @@ export function PlayOverlays() {
       if (error.action.kind === 'offerMockMode') {
         buttons.push({ text: t('Practice with the mock server'), onPress: () => void env.setUseMock(true) });
       }
-      if (error.action.kind === 'showReveal') buttons.push({ text: t('Open the journal'), onPress: () => router.push('/journal') });
+      if (error.action.kind === 'showReveal') buttons.push({ text: t('Open clue history'), onPress: () => router.push('/journal') });
       buttons.push({ text: t('OK'), style: 'cancel', onPress: () => play.dismissFailure() });
       const title = error.message ? t('MobiClues') : t('Something went wrong');
       const details = error.requestId && error.action.kind === 'showDetails' ? `\n\n${error.requestId}` : '';
@@ -274,7 +274,7 @@ function RevealContent({ reveal }: { reveal: Reveal }) {
       <Text style={{ fontSize: 32, fontWeight: '700', color: p.ink }} testID="reveal.name">
         {artifact.name}
       </Text>
-      <Body secondary>{artifact.difficulty ? `${t(DIFFICULTY_TITLE[artifact.difficulty])} · ${artifact.theme}` : artifact.theme}</Body>
+      <Body secondary>{t(trackTitle(artifact.theme))}</Body>
       <Body>{artifact.summary}</Body>
       {reveal.reflection_prompt && <Body>{reveal.reflection_prompt}</Body>}
       <Body>{t('Rounds used: {{0}}', { 0: reveal.rounds_used })}</Body>

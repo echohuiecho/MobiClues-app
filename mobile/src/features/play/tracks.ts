@@ -1,13 +1,11 @@
-import type { Difficulty } from '../../api/types';
-
-export interface ExpeditionTheme {
+export interface LearningTrack {
   id: string;
   title: string;
   detail: string;
   art: number;
 }
 
-export const THEMES: ExpeditionTheme[] = [
+export const LEARNING_TRACKS: LearningTrack[] = [
   {
     id: 'history',
     title: 'History',
@@ -40,6 +38,8 @@ export const THEMES: ExpeditionTheme[] = [
   },
 ];
 
-export const ARTIFACT_THEMES = ['food-culture', 'street-life', 'festivals-and-rituals', 'craft-and-trade', 'history'];
+export const ARTIFACT_TRACKS = ['food-culture', 'street-life', 'festivals-and-rituals', 'craft-and-trade', 'history'];
 
-export const DIFFICULTY_TITLE: Record<Difficulty, string> = { easy: 'Easy', hard: 'Hard' };
+export function trackTitle(id: string): string {
+  return LEARNING_TRACKS.find(track => track.id === id)?.title ?? id;
+}

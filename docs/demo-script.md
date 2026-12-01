@@ -4,14 +4,13 @@ Rehearse this on the network you will use, against the hosted App Platform serve
 
 ## Three rounds
 
-1. Open the app and sign in with an admin-made account.
-2. Accept the consent screen.
-3. Start a session on food culture. The hidden target for the rehearsal is the bamboo dim sum steamer. Do not say the name.
-4. Round 1. Photograph a basket or a pot lid. Read the curator line, the three scores, and the tutor clue. The clue must not contain the artifact name.
-5. Round 2. Photograph something closer, such as a dumpling or a tea cup, or fuse two owned items.
-6. Round 3. Attach an earlier item in chat, or take one more photo. Then guess "bamboo steamer". The reveal shows the name, the short history, and the sources.
+1. Complete onboarding and the consent choice, then sign in with a provisioned account.
+2. In Chat, choose the History track and start a learning session. Read the opening riddle and answer the tutor's probing questions.
+3. **Round 1.** Photograph three different objects that express different ideas about the riddle. Compare their conceptual, cultural and visual relevance scores. Discuss the latest clue with the tutor, select two inventory items and predict what their fusion will show.
+4. **Round 2.** Fuse the planned pair. Attach the fused item in multimodal chat and ask which detail supports the hypothesis. Invite the simulated peers if desired, then debrief the clue.
+5. **Round 3.** Test a revised idea by creating or fusing an item. Discuss the result, close the round and submit a final inventory item. Read the hidden artifact reveal and the Reflection Agent's closing question.
 
-From `server/`, `uv run python -m scripts.play_session --email … --password … --answer "Bamboo dim sum steamer"` plays the same three captures from the terminal when the server is already running.
+The legacy command-line rehearsal in `server/scripts/play_session.py` exercises the older capture-and-guess flow.
 
 ## Selfie
 

@@ -137,7 +137,7 @@ class Session(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Every UPDATE carries "AND version = <old>"; the code still sets the new version itself.
-    # Two turns racing on one expedition: the second gets a conflict instead of overwriting.
+    # Two turns racing on one session: the second gets a conflict instead of overwriting.
     __mapper_args__ = {"version_id_col": version, "version_id_generator": False}
 
 

@@ -6,6 +6,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-
 import { describeError } from '../../../../api/problem';
 import { isAdmin, type ImageMatch } from '../../../../api/types';
 import { Body, Caption, PixelField, PixelDestination, PixelFrame, ServerNotice, TextButton, Unavailable, useT } from '../../../../components/retro';
+import { trackTitle } from '../../../../features/play/tracks';
 import { ArtifactThumb } from '../../../../features/admin/shared';
 import { useApp } from '../../../../state/app';
 import { useObserved } from '../../../../state/observable';
@@ -44,7 +45,7 @@ export default function AdminArtifacts() {
   if (!isAdmin(env.user)) return <Unavailable icon="lock" title={t('Admins only')} description={t('This account cannot edit artifacts.')} />;
 
   const remove = (id: string, name: string) =>
-    Alert.alert(t('Delete this artifact?'), name || t('It will leave the playable list.'), [
+    Alert.alert(t('Delete this artifact?'), name || t('Future learning sessions will skip this artifact.'), [
       { text: t('Cancel'), style: 'cancel' },
       {
         text: t('Delete'),
@@ -89,7 +90,7 @@ export default function AdminArtifacts() {
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={[RetroType.headline, { color: p.ink }]}>{artifact.name_en}</Text>
                   <Caption>
-                    {artifact.status} · {artifact.theme}
+                    {artifact.status} · {t(trackTitle(artifact.theme))}
                   </Caption>
                 </View>
               </Pressable>

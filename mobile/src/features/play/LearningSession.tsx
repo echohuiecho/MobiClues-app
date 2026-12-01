@@ -8,14 +8,14 @@ import { appAudio } from '../../audio/audio';
 import { AgentTag } from '../../components/game';
 import { Icon } from '../../components/Icon';
 import { Body, Caption, PixelFrame, RetroButton, Screen, ServerNotice, Title, useT } from '../../components/retro';
-import { THEMES } from './themes';
+import { LEARNING_TRACKS } from './tracks';
 import { useApp } from '../../state/app';
 import { useObserved } from '../../state/observable';
 import type { TurnKind } from '../../state/play';
 import { alpha, usePalette } from '../../theme/colors';
 import { RetroType } from '../../theme/type';
 
-export function ThemePicker() {
+export function TrackPicker() {
   const app = useApp();
   const play = useObserved(app.play);
   const env = useObserved(app.env);
@@ -27,7 +27,7 @@ export function ThemePicker() {
     queryFn: () => env.client.learningTracks(),
     enabled: !env.accessBlock,
   });
-  const available = THEMES.filter(theme => tracks.data?.includes(theme.id));
+  const available = LEARNING_TRACKS.filter(track => tracks.data?.includes(track.id));
   const wide = width >= 700;
   const side = wide ? 96 : 64;
   return (
@@ -35,40 +35,40 @@ export function ThemePicker() {
       maxWidth={900}
       footer={
         <RetroButton
-          title={t(play.isStarting ? 'Starting the expedition' : 'Start expedition')}
+          title={t(play.isStarting ? 'Starting the learning session' : 'Start learning session')}
           testID="play.start"
-          disabled={!available.some(theme => theme.id === play.selectedTheme) || play.isStarting}
-          onPress={() => play.selectedTheme && void play.start(play.selectedTheme)}
+          disabled={!available.some(track => track.id === play.selectedTrack) || play.isStarting}
+          onPress={() => play.selectedTrack && void play.start(play.selectedTrack)}
         />
       }>
       {env.accessBlock ? <ServerNotice message={env.accessBlock} /> : null}
-      <Title>{t('Pick a quest')}</Title>
+      <Title>{t('Choose a learning track')}</Title>
       <Body secondary size="subheadline">
-        {t('Each expedition hides one artifact. Photograph objects, earn clues, and learn what it is.')}
+        {t('Each learning session begins with a riddle. Create and fuse items, then discuss their relevance scores with the tutor.')}
       </Body>
       <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap', gap: 14 }}>
         {tracks.isLoading ? <ActivityIndicator /> : null}
         {tracks.isError ? <ServerNotice message={t('Could not load learning tracks')} /> : null}
         {tracks.isSuccess && !available.length ? <Caption>{t('No published learning tracks yet')}</Caption> : null}
-        {available.map((theme) => {
-          const selected = play.selectedTheme === theme.id;
+        {available.map((track) => {
+          const selected = play.selectedTrack === track.id;
           return (
             <Pressable
-              key={theme.id}
-              testID={`theme.${theme.id}`}
+              key={track.id}
+              testID={`theme.${track.id}`}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => {
                 appAudio.play('tap');
-                play.set({ selectedTheme: theme.id });
+                play.set({ selectedTrack: track.id });
               }}
               style={wide ? { width: '48%' } : undefined}>
               <PixelFrame fill={selected ? alpha(p.mustard, 0.25) : p.surface} stroke={selected ? p.accent : p.ink} padding={12}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: wide ? 104 : undefined }}>
-                  <Image source={theme.art} style={{ width: side, height: side }} contentFit="cover" accessible={false} />
+                  <Image source={track.art} style={{ width: side, height: side }} contentFit="cover" accessible={false} />
                   <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={[RetroType.headline, { color: p.ink }]}>{t(theme.title)}</Text>
-                    <Text style={[RetroType.subheadline, { color: p.secondary }]}>{t(theme.detail)}</Text>
+                    <Text style={[RetroType.headline, { color: p.ink }]}>{t(track.title)}</Text>
+                    <Text style={[RetroType.subheadline, { color: p.secondary }]}>{t(track.detail)}</Text>
                   </View>
                   {selected ? <Icon name="checked" color={p.accent} size={26} /> : null}
                 </View>
@@ -85,11 +85,12 @@ export function RoundHUD({ session }: { session: Session }) {
   const p = usePalette();
   const t = useT();
   const [expanded, setExpanded] = useState(false);
+  const openingRiddle = session.round_no === 1 && session.learning?.photos === 0 && session.learning.fusions === 0;
   return <View style={{ paddingHorizontal: 16, paddingVertical: 6, backgroundColor: p.surface, borderBottomWidth: 1, borderColor: p.ink }}>
     <Text style={[RetroType.headline, { color: p.ink }]}>{t('Round {{0}} of {{1}}', { 0: session.round_no, 1: session.max_rounds })}</Text>
     {session.current_clue && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}>
       <Text numberOfLines={expanded ? undefined : 2} style={[RetroType.subheadline, { color: p.ink }]}>
-        {t('Clue')} · {session.current_clue.text}
+        {t(openingRiddle ? 'Opening riddle' : 'Clue')} · {session.current_clue.text}
       </Text>
     </Pressable>}
   </View>;
@@ -105,12 +106,12 @@ const TURN_AGENT = {
 } as const;
 
 const TURN_TITLE: Record<TurnKind, string> = {
-  capture: 'The curator is looking…',
-  fuse: 'The alchemist is combining…',
-  evaluate: 'The assessor is scoring…',
-  guess: 'The referee is judging…',
-  message: 'The tutor is reading…',
-  end: 'Closing the expedition…',
+  capture: 'Creating item from photo…',
+  fuse: 'Fusing items…',
+  evaluate: 'Scoring item relevance…',
+  guess: 'Checking your guess…',
+  message: 'Preparing the tutor’s reply…',
+  end: 'Closing the session…',
 };
 
 export function TurnProgress({ kind, startedAt }: { kind: TurnKind; startedAt: number }) {

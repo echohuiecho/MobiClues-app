@@ -61,7 +61,7 @@ async def score_once(
             timeout_s=timeout_s,
         )
 
-    return await read_once(_ask, "The assessor could not answer")
+    return await read_once(_ask, "The item could not be scored")
 
 
 def _median(values: list[float]) -> float:

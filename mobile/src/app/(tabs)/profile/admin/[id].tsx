@@ -8,7 +8,7 @@ import { describeError } from '../../../../api/problem';
 import type { AdminArtifact, ArtifactPatch } from '../../../../api/types';
 import { ChoiceList, PixelField, RetroButton, Screen, ServerNotice, TextButton, useT } from '../../../../components/retro';
 import { ArtifactThumb, PixelGroup } from '../../../../features/admin/shared';
-import { ARTIFACT_THEMES } from '../../../../features/play/themes';
+import { ARTIFACT_TRACKS, trackTitle } from '../../../../features/play/tracks';
 import { preparePhoto } from '../../../../privacy/sanitize';
 import { useApp } from '../../../../state/app';
 import { usePalette } from '../../../../theme/colors';
@@ -25,7 +25,7 @@ export default function ArtifactDraft() {
   const [nameEn, setNameEn] = useState('');
   const [nameZh, setNameZh] = useState('');
   const [aliases, setAliases] = useState('');
-  const [theme, setTheme] = useState(ARTIFACT_THEMES[0]);
+  const [track, setTrack] = useState(ARTIFACT_TRACKS[0]);
   const [sourceTitle, setSourceTitle] = useState('');
   const [sourceURL, setSourceURL] = useState('');
   const [reading, setReading] = useState('');
@@ -41,7 +41,7 @@ export default function ArtifactDraft() {
     setNameEn(loaded.name_en);
     setNameZh(loaded.name_zh_hant);
     setAliases(loaded.aliases.join(', '));
-    setTheme(ARTIFACT_THEMES.includes(loaded.theme) ? loaded.theme : ARTIFACT_THEMES[0]);
+    setTrack(ARTIFACT_TRACKS.includes(loaded.theme) ? loaded.theme : ARTIFACT_TRACKS[0]);
     setSummary(loaded.summary);
     setReading(loaded.reading_text ?? '');
     setSourceTitle(loaded.sources[0]?.title ?? '');
@@ -68,7 +68,7 @@ export default function ArtifactDraft() {
       name_en: nameEn,
       name_zh_hant: nameZh,
       aliases: names.length ? names : null,
-      theme,
+      theme: track,
       clue_ladder: [riddle.trim(), ...(artifact?.clue_ladder.slice(1) ?? [])],
       summary,
       reading_text: reading,
@@ -107,7 +107,7 @@ export default function ArtifactDraft() {
         <PixelField title={t('English')} value={nameEn} onChangeText={setNameEn} autoCapitalize="words" />
         <PixelField title="中文" value={nameZh} onChangeText={setNameZh} />
         <PixelField title={t('Aliases, separated by commas')} value={aliases} onChangeText={setAliases} />
-        <ChoiceList options={ARTIFACT_THEMES.map((name) => ({ key: name, value: name, label: name }))} selected={theme} onSelect={setTheme} />
+        <ChoiceList options={ARTIFACT_TRACKS.map((name) => ({ key: name, value: name, label: t(trackTitle(name)) }))} selected={track} onSelect={setTrack} />
       </PixelGroup>
       <PixelGroup title={t('Corpus reading')}>
         <PixelField title={t('Title')} value={sourceTitle} onChangeText={setSourceTitle} />
@@ -153,7 +153,7 @@ export default function ArtifactDraft() {
           void run(async () => {
             apply(await client.updateArtifact(id, patch()));
             apply(await client.publishArtifact(id));
-            return 'Published. New expeditions can draw this artifact.';
+            return 'Published. This hidden artifact is available for new sessions.';
           })
         }
       />

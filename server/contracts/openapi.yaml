@@ -28,7 +28,7 @@ paths:
                 $ref: '#/components/schemas/ServerMeta'
   /v1/auth/device:
     post:
-      summary: Retired. Device accounts are gone; players sign in with Supabase Auth.
+      summary: Retired. Device accounts are gone; learners sign in with Supabase Auth.
       operationId: authenticate_v1_auth_device_post
       requestBody:
         content:
@@ -78,8 +78,8 @@ paths:
       deprecated: true
   /v1/auth/login:
     post:
-      summary: Retired. Players sign in with email and password through Supabase Auth
-        on the phone.
+      summary: Retired. Learners sign in with email and password through Supabase
+        Auth on the phone.
       operationId: login_v1_auth_login_post
       requestBody:
         content:
@@ -129,7 +129,7 @@ paths:
       deprecated: true
   /v1/auth/me:
     get:
-      summary: Return the player for the Supabase access token.
+      summary: Return the learner for the Supabase access token.
       operationId: current_user_v1_auth_me_get
       responses:
         '200':
@@ -172,7 +172,7 @@ paths:
       - HTTPBearer: []
   /v1/consent:
     post:
-      summary: Record that this player accepted research consent.
+      summary: Record that this learner accepted research consent.
       operationId: record_consent_v1_consent_post
       responses:
         '204':
@@ -211,10 +211,10 @@ paths:
       - HTTPBearer: []
   /v1/admin/users:
     post:
-      summary: Create a player in Supabase Auth (email confirmed) and in MobiClues.
-        Admins only.
-      description: 'Create a player in Supabase Auth (email confirmed) and in MobiClues.
-        Admins only.
+      summary: Create a learner account in Supabase Auth (email confirmed) and in
+        MobiClues. Admins only.
+      description: 'Create a learner account in Supabase Auth (email confirmed) and
+        in MobiClues. Admins only.
 
 
         A taken email is rejected. The player then signs in on the phone with that
@@ -675,7 +675,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/admin/artifacts/{artifact_id}/publish:
     post:
-      summary: Publish an artifact into the expedition pool. Admins only.
+      summary: Publish a hidden artifact for use in learning sessions. Admins only.
       operationId: publish_artifact_v1_admin_artifacts__artifact_id__publish_post
       security:
       - HTTPBearer: []
@@ -772,8 +772,8 @@ paths:
       - HTTPBearer: []
   /v1/sessions:
     post:
-      summary: Start an expedition and return the first clue, without the artifact
-        name.
+      summary: Start a learning session and return the opening riddle, without the
+        artifact name.
       operationId: start_session_v1_sessions_post
       security:
       - HTTPBearer: []
@@ -829,7 +829,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/sessions/active:
     get:
-      summary: Return the open expedition, or 404 when none is open.
+      summary: Return the open session, or 404 when none is open.
       operationId: active_session_v1_sessions_active_get
       responses:
         '200':
@@ -872,7 +872,7 @@ paths:
       - HTTPBearer: []
   /v1/sessions/{id}:
     get:
-      summary: Return one expedition owned by the signed-in player.
+      summary: Return one session owned by the signed-in learner.
       operationId: read_session_v1_sessions__id__get
       security:
       - HTTPBearer: []
@@ -971,7 +971,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/sessions/{id}/end:
     post:
-      summary: End the expedition and return the reveal.
+      summary: End the session and return the reveal.
       operationId: end_session_v1_sessions__id__end_post
       security:
       - HTTPBearer: []
@@ -1232,7 +1232,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/sessions/{id}/turns/evaluate:
     post:
-      summary: Ask the assessor to score an item the player already owns.
+      summary: Get a relevance score for an item the learner already owns.
       operationId: evaluate_v1_sessions__id__turns_evaluate_post
       security:
       - HTTPBearer: []
@@ -1368,7 +1368,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/inventory:
     get:
-      summary: List the signed-in player's active inventory cards.
+      summary: List the signed-in learner's active inventory cards.
       operationId: inventory_v1_inventory_get
       security:
       - HTTPBearer: []
@@ -1564,8 +1564,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/sessions/{id}/messages:
     post:
-      summary: Send a chat message in an expedition, optionally about an attached
-        item.
+      summary: Send a chat message in a session, optionally about an attached item.
       operationId: send_message_v1_sessions__id__messages_post
       security:
       - HTTPBearer: []
@@ -1626,7 +1625,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
     get:
-      summary: List chat messages for one expedition.
+      summary: List chat messages for one session.
       operationId: list_messages_v1_sessions__id__messages_get
       security:
       - HTTPBearer: []
@@ -1691,7 +1690,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/messages:
     post:
-      summary: Ask the tutor about an inventory item when no expedition is open.
+      summary: Ask the tutor about an inventory item when no session is open.
       operationId: send_desk_message_v1_messages_post
       security:
       - HTTPBearer: []
@@ -1746,7 +1745,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
     get:
-      summary: Messages asked outside an expedition.
+      summary: Messages asked outside a session.
       operationId: list_desk_messages_v1_messages_get
       security:
       - HTTPBearer: []
@@ -1805,7 +1804,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/trades:
     post:
-      summary: Offer an owned item to another player, as a swap or a gift.
+      summary: Offer an owned item to another learner, as a swap or a gift.
       operationId: offer_trade_v1_trades_post
       security:
       - HTTPBearer: []
@@ -1860,7 +1859,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
     get:
-      summary: List trades sent or received by the signed-in player.
+      summary: List trades sent or received by the signed-in learner.
       operationId: list_trades_v1_trades_get
       security:
       - HTTPBearer: []
@@ -1912,7 +1911,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/players/{friend_code}/items:
     get:
-      summary: Active items another player can give back. Titles only, no scores.
+      summary: Active items another learner can give back. Titles only, no scores.
       operationId: player_items_v1_players__friend_code__items_get
       security:
       - HTTPBearer: []
@@ -2074,7 +2073,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
   /v1/trades/{id}/cancel:
     post:
-      summary: Cancel an offer the signed-in player sent.
+      summary: Cancel an offer the signed-in learner sent.
       operationId: cancel_trade_v1_trades__id__cancel_post
       security:
       - HTTPBearer: []
@@ -2267,7 +2266,7 @@ components:
           title: Aliases
         theme:
           type: string
-          title: Theme
+          title: Learning track
         difficulty:
           type: string
           enum:
@@ -2342,7 +2341,7 @@ components:
           title: Name
         theme:
           type: string
-          title: Theme
+          title: Learning track
         summary:
           type: string
           title: Summary
@@ -2382,7 +2381,7 @@ components:
           - type: string
             maxLength: 40
           - type: 'null'
-          title: Theme
+          title: Learning track
         difficulty:
           type: string
           enum:
@@ -2432,7 +2431,7 @@ components:
           - type: string
             maxLength: 40
           - type: 'null'
-          title: Theme
+          title: Learning track
         difficulty:
           anyOf:
           - type: string
@@ -3391,7 +3390,7 @@ components:
           anyOf:
           - type: string
           - type: 'null'
-          title: Theme
+          title: Learning track
         current_clue:
           anyOf:
           - $ref: '#/components/schemas/Clue'
@@ -3425,7 +3424,7 @@ components:
           anyOf:
           - type: string
           - type: 'null'
-          title: Theme
+          title: Learning track
         difficulty:
           anyOf:
           - type: string

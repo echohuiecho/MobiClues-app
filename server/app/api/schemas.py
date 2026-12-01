@@ -190,7 +190,7 @@ class Session(BaseModel):
     clue_level: int
     best_aggregate: float | None = None
     version: int
-    theme: str | None = None
+    theme: str | None = Field(default=None, title="Learning track")
     current_clue: Clue | None = None
     difficulty: Difficulty | None = None
 
@@ -242,7 +242,7 @@ class Citation(BaseModel):
 
 class ArtifactCard(BaseModel):
     name: str
-    theme: str
+    theme: str = Field(title="Learning track")
     summary: str
     image_url: str
     sources: list[Citation]
@@ -351,5 +351,5 @@ class GuessRequest(BaseModel):
 
 class SessionStart(BaseModel):
     workflow: Literal["learning_v1"] | None = None
-    theme: str | None = None
+    theme: str | None = Field(default=None, title="Learning track")
     difficulty: Difficulty | None = None

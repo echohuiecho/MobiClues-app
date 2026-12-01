@@ -76,7 +76,7 @@ async def evaluate_turn(
         spread_limit=settings.assessor_spread,
     )
     if not isinstance(assessment, ImageAssessment):
-        raise APIError(502, "AI_UNAVAILABLE", "The assessor could not answer")
+        raise APIError(502, "AI_UNAVAILABLE", "The item could not be scored")
     assessment, similarity = apply_similarity(
         assessment, described, target, settings.scoring.similarity
     )
@@ -114,7 +114,7 @@ async def evaluate_turn(
     clue_text, passed = choose_clue(reply.text, riddle, name, aliases)
     fresh = db.get(SessionRow, session.id)
     if fresh is None or fresh.version != expected:
-        raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+        raise APIError(409, "VERSION_CONFLICT", "The session moved on")
     now = datetime.now(UTC)
     db.add(
         ItemScore(

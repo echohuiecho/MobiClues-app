@@ -240,9 +240,9 @@ describe('live client', () => {
       retryPolicy: immediateRetry,
       onUnauthorized,
       fetchImpl: (async () =>
-        response(401, { type: 't', title: 'This account is not a MobiClues player', status: 401, code: 'UNAUTHORIZED', retryable: false })) as unknown as typeof fetch,
+        response(401, { type: 't', title: 'This account is not a MobiClues learner', status: 401, code: 'UNAUTHORIZED', retryable: false })) as unknown as typeof fetch,
     });
-    await expect(client.currentUser()).rejects.toMatchObject({ code: 'UNAUTHORIZED', title: 'This account is not a MobiClues player' });
+    await expect(client.currentUser()).rejects.toMatchObject({ code: 'UNAUTHORIZED', title: 'This account is not a MobiClues learner' });
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 

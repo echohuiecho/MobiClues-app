@@ -143,7 +143,7 @@ export class MockApiClient implements ApiClient {
       if (account.password !== password) throw problem('UNAUTHORIZED', 401);
       this.user = account.user;
     } else {
-      this.user = { ...this.user, display_name: key.split('@')[0] || 'Player' };
+      this.user = { ...this.user, display_name: key.split('@')[0] || 'Learner' };
     }
     return { token: this.token, user: clone(this.user) };
   }

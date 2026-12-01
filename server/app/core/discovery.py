@@ -53,7 +53,7 @@ from app.storage.store import get_blob_store
 def parent_data(db: Session, item: Item, session_id: str) -> dict[str, object]:
     record = db.get(Discovery, item.id)
     if record is None or record.session_id != session_id:
-        raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
+        raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this session")
     return {"title": item.title, "description": item.description, "attributes": record.attributes}
 
 

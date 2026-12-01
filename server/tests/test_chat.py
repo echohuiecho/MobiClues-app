@@ -105,8 +105,8 @@ def test_a_later_turn_includes_the_earlier_player_line(tmp_path, monkeypatch) ->
     )
     assert second.status_code == 200, second.text
     sent = "\n".join(part.text for part in tutor.parts if isinstance(part, TextPart))
-    assert f"Player: {first}" in sent
-    assert "Player: What else should I look for?" in sent
+    assert f"Learner: {first}" in sent
+    assert "Learner: What else should I look for?" in sent
 
 
 def test_an_inventory_item_can_be_discussed_without_an_expedition(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]

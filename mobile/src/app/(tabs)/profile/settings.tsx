@@ -24,7 +24,7 @@ export default function Settings() {
         <>
           <PixelFrame>
             <View style={{ gap: 8 }}>
-              <Caption>{isAdmin(user) ? t('Admin') : t('Player')}</Caption>
+              <Caption>{isAdmin(user) ? t('Admin') : t('Learner')}</Caption>
               <FriendCodeLine code={user.friend_code} />
               <Caption>{t('Share this code to trade.')}</Caption>
             </View>

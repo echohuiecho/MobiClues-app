@@ -48,7 +48,7 @@ export default function InventoryScreen() {
     Alert.alert(t('Filter and sort'), undefined, [
       { text: newestFirst ? t('Sort: oldest first') : t('Sort: newest first'), onPress: () => setNewestFirst(!newestFirst) },
       { text: t('All tiers'), onPress: () => setTierFilter(null) },
-      ...TIERS.map((tier) => ({ text: tier, onPress: () => setTierFilter(tier) })),
+      ...TIERS.filter(tier => tier !== 'U' || !play.session?.learning).map((tier) => ({ text: tier, onPress: () => setTierFilter(tier) })),
       { text: t('Cancel'), style: 'cancel' as const },
     ]);
 
@@ -132,7 +132,7 @@ export default function InventoryScreen() {
           <FusionTray
             items={inventory.selected.map((id) => inventory.item(id)).filter((i): i is Item => i !== undefined)}
             canConfirm={inventory.canFuse && !play.sendsArePaused}
-            hasExpedition={play.session?.status === 'active'}
+            hasSession={play.session?.status === 'active'}
             confirm={() => {
               if (inventory.selected.length !== 2) return;
               const [a, b] = inventory.selected;
@@ -157,11 +157,11 @@ export default function InventoryScreen() {
   );
 }
 
-function FusionTray({ items, canConfirm, hasExpedition, confirm }: { items: Item[]; canConfirm: boolean; hasExpedition: boolean; confirm: () => void }) {
+function FusionTray({ items, canConfirm, hasSession, confirm }: { items: Item[]; canConfirm: boolean; hasSession: boolean; confirm: () => void }) {
   const p = usePalette();
   const t = useT();
-  const prompt = !hasExpedition
-    ? t('Fusing these starts an expedition.')
+  const prompt = !hasSession
+    ? t('Fusing these starts a session.')
     : items.length === 2
       ? t('Two items selected')
       : t('Choose two different items');

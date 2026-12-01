@@ -105,7 +105,7 @@ def inventory(
     db: Annotated[Session, Depends(get_db)],
     cursor: str | None = None,
 ) -> ItemPage:
-    """List the signed-in player's active inventory cards."""
+    """List the signed-in learner's active inventory cards."""
     game = db.scalar(select(Game).where(Game.user_id == user.id, Game.status == "active"))
     discoveries = select(Discovery.item_id)
     scope = (
@@ -183,7 +183,7 @@ def discard_item(
     if row.owner_id != user.id:
         raise APIError(403, "ITEM_NOT_OWNED", "That item isn't in your inventory")
     if db.get(Discovery, row.id) is not None:
-        raise APIError(409, "VALIDATION_ERROR", "Keep this item for the expedition debrief")
+        raise APIError(409, "VALIDATION_ERROR", "Keep this item for the session debrief")
     if row.discarded_at is not None:
         return
     now = datetime.now(UTC)

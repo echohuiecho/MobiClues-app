@@ -24,7 +24,7 @@ def require_user(
     db: Annotated[Session, Depends(get_db)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)] = None,
 ) -> User:
-    """The player for the Supabase Auth access token in the Authorization header."""
+    """The learner for the Supabase Auth access token in the Authorization header."""
     from app.core.players import provision_player
     from app.core.supabase_auth import get_auth
 

@@ -12,4 +12,4 @@ Development and production rows live in Supabase Postgres. Images use the privat
 
 Cloud calls should use a paid tier or a setting that excludes prompts from training. Check each provider's current data-use terms before a study. This note was written on 20 November 2026 and does not replace reading those terms on the day of the demo. The mock provider makes no network call.
 
-Research rows start only after `POST /v1/consent`. Players are Supabase Auth accounts that an admin creates (email and display name), plus a friend code.
+Research rows start only after `POST /v1/consent`. Learners use Supabase Auth accounts that an admin creates (email and display name), plus a friend code.

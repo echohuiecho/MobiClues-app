@@ -182,7 +182,7 @@ def learning_action(
             raise APIError(409, "VALIDATION_ERROR", "Debrief the latest discovery")
         item_id = latest.item_id
     if action == "item_discussion" and not item_id:
-        raise APIError(422, "VALIDATION_ERROR", "Attach a discovery from this expedition")
+        raise APIError(422, "VALIDATION_ERROR", "Attach a discovery from this session")
     if action == "close_round" and (item_id or body.peers or body.reflection):
         raise APIError(422, "VALIDATION_ERROR", "Use the debrief for attachments and opt-ins")
     try:
@@ -225,7 +225,7 @@ def inventory_evidence(
             attachment = card.model_dump_json(exclude_none=True)
             sha = item.image_sha256
     if item_id and attachment is None:
-        raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
+        raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this session")
     return cards, attachment, sha
 
 
@@ -320,7 +320,7 @@ async def learning_chat(
     if game.status != "active" or (
         body.session_version is not None and body.session_version != version
     ):
-        raise APIError(409, "VERSION_CONFLICT", "Refresh the expedition before continuing")
+        raise APIError(409, "VERSION_CONFLICT", "Refresh the session before continuing")
     snapshot = db.get_one(SessionRound, (game_id, round_no))
     action, item_id, progress = learning_action(db, snapshot, body)
     cards, attachment, sha = inventory_evidence(db, game, item_id)
@@ -328,7 +328,7 @@ async def learning_chat(
         if action != "close_round" or round_no != 1 or pair[0] == pair[1]:
             raise APIError(422, "VALIDATION_ERROR", "Plan two different objects at round one close")
         if not set(pair) <= {c["id"] for c in cards if c["origin"] == "capture"}:
-            raise APIError(403, "ITEM_NOT_OWNED", "Choose photos from this expedition")
+            raise APIError(403, "ITEM_NOT_OWNED", "Choose photos from this session")
     artifact = db.get_one(Artifact, game.artifact_id)
     pin = db.get(SessionCorpus, game_id)
     rows = []
@@ -430,7 +430,7 @@ async def learning_chat(
     try:
         game = db.get_one(Game, game_id)
         if game.version != version or game.status != "active":
-            raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+            raise APIError(409, "VERSION_CONFLICT", "The session moved on")
         snapshot = db.get_one(SessionRound, (game_id, round_no))
         artifact = curated.assigned(db, game_id, db.get_one(Artifact, game.artifact_id))
         turn = db.get_one(Turn, turn_id)

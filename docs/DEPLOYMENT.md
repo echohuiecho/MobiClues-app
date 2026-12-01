@@ -1,6 +1,6 @@
 # Deploy the MobiClues API and release the mobile app
 
-The release has two steps. First deploy the FastAPI server from GitHub to DigitalOcean App Platform. Once its public HTTPS address is available, use that address to build signed iOS and Android apps. Players install the app, complete onboarding and sign in. The release operator handles the infrastructure checks.
+The release has two steps. First deploy the FastAPI server from GitHub to DigitalOcean App Platform. Once its public HTTPS address is available, use that address to build signed iOS and Android apps. Learners install the app, complete onboarding and sign in. The release operator handles the infrastructure checks.
 
 ## 1. Prepare the backing services
 
@@ -101,4 +101,4 @@ If deployment reports a schema mismatch, compare the revisions printed in the ru
    npx --yes eas-cli@27.11.0 build --platform all --profile production
    ```
 
-5. **Release acceptance.** On a fresh install of each signed build, complete onboarding and consent, sign in with a provisioned player account, and start a History session. The app reads the bundled URL and connects automatically. Entering a server address, switching to live mode or tapping **Test connection** during this flow is a release issue for the operator to investigate. For upgrade testing, also check a device that previously used a development server. The current app retains saved connection preferences across upgrades, and its sign-in screen still exposes an optional **Server** link. [Connection defaults](../mobile/src/storage/prefs.ts) · [App startup](../mobile/src/state/app.tsx) · [Sign-in screen](../mobile/src/app/login.tsx)
+5. **Release acceptance.** On a fresh install of each signed build, complete onboarding and consent, sign in with a provisioned learner account, and start a History session. The app reads the bundled URL and connects automatically. Entering a server address, switching to live mode or tapping **Test connection** during this flow is a release issue for the operator to investigate. For upgrade testing, also check a device that previously used a development server. The current app retains saved connection preferences across upgrades, and its sign-in screen still exposes an optional **Server** link. [Connection defaults](../mobile/src/storage/prefs.ts) · [App startup](../mobile/src/state/app.tsx) · [Sign-in screen](../mobile/src/app/login.tsx)

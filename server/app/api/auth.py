@@ -35,21 +35,21 @@ def _retired() -> APIError:
 
 @router.post("/v1/auth/device", response_model=AuthResponse, deprecated=True, responses=_GONE)
 def authenticate(body: AuthRequest) -> AuthResponse:
-    """Retired. Device accounts are gone; players sign in with Supabase Auth."""
+    """Retired. Device accounts are gone; learners sign in with Supabase Auth."""
     del body
     raise _retired()
 
 
 @router.post("/v1/auth/login", response_model=AuthResponse, deprecated=True, responses=_GONE)
 def login(body: LoginRequest) -> AuthResponse:
-    """Retired. Players sign in with email and password through Supabase Auth on the phone."""
+    """Retired. Learners sign in with email and password through Supabase Auth on the phone."""
     del body
     raise _retired()
 
 
 @router.get("/v1/auth/me", response_model=User)
 def current_user(user: Annotated[UserRow, Depends(require_user)]) -> User:
-    """Return the player for the Supabase access token."""
+    """Return the learner for the Supabase access token."""
     return public_user(user)
 
 
@@ -58,7 +58,7 @@ def record_consent(
     user: Annotated[UserRow, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Response:
-    """Record that this player accepted research consent."""
+    """Record that this learner accepted research consent."""
     user.consented_at = datetime.now(UTC)
     db.add(user)
     db.commit()

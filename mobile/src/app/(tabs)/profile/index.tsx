@@ -27,12 +27,12 @@ export default function Profile() {
           <PixelFrame>
             <View style={{ gap: 10 }}>
               <Title>{user.display_name}</Title>
-              <Caption>{admin ? t('Admin') : t('Player')}</Caption>
+              <Caption>{admin ? t('Admin') : t('Learner')}</Caption>
               <FriendCodeLine code={user.friend_code} />
-              <Caption>{t('Trades use this code. Another player enters it when they offer an item.')}</Caption>
+              <Caption>{t('Trades use this code. Another learner enters it when they offer an item.')}</Caption>
             </View>
           </PixelFrame>
-          {admin ? <NewPlayerForm /> : null}
+          {admin ? <NewLearnerForm /> : null}
           <RetroButton title={t('Sign out')} fill={p.ink} labelColor={p.paper} onPress={() => void app.signOut()} testID="profile.signOut" />
         </>
       ) : null}
@@ -42,7 +42,7 @@ export default function Profile() {
         detail={t('Offer an item to another friend code')}
         href="/profile/trades"
       />
-      <PixelDestination title={t('Clue journal')} icon="book" href="/journal" />
+      <PixelDestination title={t('Clue history')} icon="book" href="/journal" />
       <PixelDestination title={t('Settings')} icon="gear" detail={t('Server, sound, and connection')} href="/profile/settings" />
       {admin ? (
         <>
@@ -54,7 +54,7 @@ export default function Profile() {
   );
 }
 
-function NewPlayerForm() {
+function NewLearnerForm() {
   const app = useApp();
   const t = useT();
   const [name, setName] = useState('');
@@ -65,8 +65,8 @@ function NewPlayerForm() {
   return (
     <PixelFrame>
       <View style={{ gap: 12 }}>
-        <Title size="headline">{t('New player')}</Title>
-        <Caption>{t('Only an admin can add a player. They sign in with this email and password on any phone.')}</Caption>
+        <Title size="headline">{t('New learner account')}</Title>
+        <Caption>{t('Only an admin can add a learner. They sign in with this email and password on any phone.')}</Caption>
         <PixelField title={t('Name')} value={name} onChangeText={setName} testID="admin.player.name" autoCapitalize="words" />
         <PixelField
           title={t('Email')}
@@ -78,7 +78,7 @@ function NewPlayerForm() {
         />
         <PixelField title={t('Password (at least 6 characters)')} value={password} onChangeText={setPassword} secure testID="admin.player.password" />
         <RetroButton
-          title={working ? t('Creating…') : t('Create player')}
+          title={working ? t('Creating…') : t('Create learner account')}
           testID="admin.player.create"
           disabled={working || !name.trim() || !email.trim() || password.length < 6}
           onPress={async () => {

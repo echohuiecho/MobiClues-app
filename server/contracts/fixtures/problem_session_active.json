@@ -3,7 +3,7 @@
   "title": "Session active",
   "status": 409,
   "code": "SESSION_ACTIVE",
-  "detail": "An expedition is already open.",
+  "detail": "A session is already open.",
   "retryable": false,
   "request_id": "req-active",
   "session_id": "session-demo"

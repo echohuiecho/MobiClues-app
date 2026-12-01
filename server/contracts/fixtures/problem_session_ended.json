@@ -3,7 +3,7 @@
   "title": "Session ended",
   "status": 410,
   "code": "SESSION_ENDED",
-  "detail": "This expedition is over.",
+  "detail": "This session is over.",
   "retryable": false,
   "request_id": "req-ended"
 }

@@ -34,7 +34,7 @@ def quiz(
         raise APIError(404, "VALIDATION_ERROR", "The quiz is not enabled")
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id:
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     db.add(
         Event(
             id=uuid7(),
@@ -60,7 +60,7 @@ def progress(
         raise APIError(404, "VALIDATION_ERROR", "Progress streaming is off")
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id:
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     turn = db.scalar(select(Turn).where(Turn.session_id == id).order_by(Turn.created_at.desc()))
     stages = list(turn.timings_ms) if turn is not None and isinstance(turn.timings_ms, dict) else []
     body = "".join(f"data: {stage}\n\n" for stage in stages)

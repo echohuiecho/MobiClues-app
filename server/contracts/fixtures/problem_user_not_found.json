@@ -3,7 +3,7 @@
   "title": "Friend not found",
   "status": 404,
   "code": "USER_NOT_FOUND",
-  "detail": "No player has that friend code.",
+  "detail": "No learner has that friend code.",
   "retryable": false,
   "request_id": "req-friend"
 }

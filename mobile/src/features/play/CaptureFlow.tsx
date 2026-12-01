@@ -33,7 +33,7 @@ export function CaptureFlow() {
       footer={
         step?.kind === 'reviewing' ? (
           <RetroButton
-            title={t('Send to the curator')}
+            title={t('Create item')}
             testID="capture.send"
             disabled={play.sendsArePaused}
             onPress={() => play.submit(step.photo)}

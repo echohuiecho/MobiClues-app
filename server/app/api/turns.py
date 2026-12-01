@@ -71,7 +71,7 @@ async def capture(
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id:
         fail_turn(db, turn, "VALIDATION_ERROR")
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     finder = getattr(request.app.state, "face_finder", EmptyFinder())
     reader = getattr(request.app.state, "text_reader", EmptyReader())
     try:
@@ -142,7 +142,7 @@ async def fuse(
     right = db.get(ItemRow, body.item_b_id)
     if game is None or game.user_id != user.id:
         fail_turn(db, turn, "VALIDATION_ERROR")
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     if (
         left is None
         or right is None
@@ -177,7 +177,7 @@ async def fuse(
             raise
     if any(db.get(Discovery, item.id) is not None for item in (left, right)):
         fail_turn(db, turn, "ITEM_NOT_OWNED")
-        raise APIError(403, "ITEM_NOT_OWNED", "Choose items from this expedition")
+        raise APIError(403, "ITEM_NOT_OWNED", "Choose items from this session")
     if game.fusion_round == game.round_no:
         finish_turn(
             db,
@@ -217,7 +217,7 @@ async def evaluate(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
     if_match: Annotated[str, Header(alias="If-Match")],
 ) -> TurnResult:
-    """Ask the assessor to score an item the player already owns."""
+    """Get a relevance score for an item the learner already owns."""
     digest = request_hash(body.model_dump())
     turn, replay = claim_turn(
         db,
@@ -280,7 +280,7 @@ def guess(
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id:
         fail_turn(db, turn, "VALIDATION_ERROR")
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     if game.workflow_version == "learning_v1":
         fail_turn(db, turn, "VALIDATION_ERROR")
         raise APIError(409, "VALIDATION_ERROR", "Discuss your guess with the tutor")

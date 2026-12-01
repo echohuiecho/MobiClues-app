@@ -53,7 +53,7 @@ def create_player(
     admin: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
 ) -> PublicUser:
-    """Create a player in Supabase Auth (email confirmed) and in MobiClues. Admins only.
+    """Create a learner account in Supabase Auth (email confirmed) and in MobiClues. Admins only.
 
     A taken email is rejected. The player then signs in on the phone with that email and password.
     """
@@ -84,7 +84,7 @@ class CalibrationIn(BaseModel):
 
 class ArtifactCreate(BaseModel):
     criteria: str = Field(min_length=1, max_length=600)
-    theme: str | None = Field(default=None, max_length=40)
+    theme: str | None = Field(default=None, max_length=40, title="Learning track")
     difficulty: Difficulty = "hard"
     sources: list[SourceIn] = Field(default_factory=list, max_length=6)
 
@@ -96,7 +96,7 @@ class AdminArtifact(BaseModel):
     name_en: str
     name_zh_hant: str
     aliases: list[str]
-    theme: str
+    theme: str = Field(title="Learning track")
     difficulty: Difficulty = "hard"
     profile: dict[str, list[str]]
     clue_ladder: list[str]
@@ -114,7 +114,7 @@ class ArtifactPatch(BaseModel):
     name_en: str | None = Field(default=None, max_length=120)
     name_zh_hant: str | None = Field(default=None, max_length=120)
     aliases: list[str] | None = None
-    theme: str | None = Field(default=None, max_length=40)
+    theme: str | None = Field(default=None, max_length=40, title="Learning track")
     difficulty: Difficulty | None = None
     profile: dict[str, list[str]] | None = None
     clue_ladder: list[str] | None = None
@@ -228,7 +228,7 @@ def _theme(value: str | None) -> str | None:
     if value is None:
         return None
     if value not in THEMES:
-        raise APIError(422, "VALIDATION_ERROR", "Choose a known theme")
+        raise APIError(422, "VALIDATION_ERROR", "Choose a known learning track")
     return value
 
 
@@ -594,7 +594,7 @@ def publish_artifact(
     user: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
 ) -> AdminArtifact:
-    """Publish an artifact into the expedition pool. Admins only."""
+    """Publish a hidden artifact for use in learning sessions. Admins only."""
     del user
     row = _require(db, artifact_id)
     aliases = [str(alias) for alias in row.aliases] if isinstance(row.aliases, list) else []
@@ -636,7 +636,7 @@ def delete_artifact(
             409,
             "VALIDATION_ERROR",
             "That artifact is in use",
-            detail="End the expeditions that use it before deleting it.",
+            detail="End the sessions that use it before deleting it.",
         )
     db.execute(delete(ScoreCache).where(ScoreCache.artifact_id == row.id))
     db.delete(row)

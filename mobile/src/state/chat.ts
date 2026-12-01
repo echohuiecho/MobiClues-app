@@ -17,7 +17,7 @@ export function timeline(messages: Message[], trades: Trade[]): ChatEntry[] {
   return entries.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 }
 
-/** Expedition chat, or the tutor's desk when no expedition is open. Ports ChatModel.swift. */
+/** Session chat, or the tutor's desk when no session is open. Ports ChatModel.swift. */
 export class ChatModel extends Observable {
   messages: Message[] = [];
   entries: ChatEntry[] = [];

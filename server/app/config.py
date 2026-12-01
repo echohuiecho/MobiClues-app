@@ -192,7 +192,7 @@ def load_settings(root: Path | None = None) -> Settings:
     if blob_store == "supabase" and not (supabase_url and service_key):
         raise RuntimeError("Supabase storage needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
     if env != "dev" and not (supabase_url and service_key):
-        # Players sign in with Supabase Auth; without it nobody can use a hosted server.
+        # Learners sign in with Supabase Auth; without it nobody can use a hosted server.
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required outside dev")
     if database_url == "supabase://" and not (supabase_url and service_key):
         raise RuntimeError("DATABASE_URL=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")

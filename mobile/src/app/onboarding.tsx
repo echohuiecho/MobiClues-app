@@ -12,7 +12,7 @@ const PAGES = [
   {
     art: require('../../assets/images/ArtOnboardingLook.png'),
     title: 'Look closer',
-    message: "Photograph objects around you. The server's agents score them, give clues, and you guess the artifact.",
+    message: "Photograph objects, fuse items, and discuss each clue with the tutor to discover the hidden artifact.",
   },
   {
     art: require('../../assets/images/ArtOnboardingObjects.png'),
@@ -24,7 +24,7 @@ const PAGES = [
     art: require('../../assets/images/ArtOnboardingConsent.png'),
     title: 'Research consent',
     message:
-      'Your expedition can be included in the course study. You can play either way. Declining does not start a research record.',
+      'Your learning session can be included in the course study. You can take part in the learning activity either way. Declining does not start a research record.',
   },
 ] as const;
 

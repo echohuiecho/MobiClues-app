@@ -48,7 +48,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Retired. Device accounts are gone; players sign in with Supabase Auth.
+         * Retired. Device accounts are gone; learners sign in with Supabase Auth.
          * @deprecated
          */
         post: operations["authenticate_v1_auth_device_post"];
@@ -68,7 +68,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Retired. Players sign in with email and password through Supabase Auth on the phone.
+         * Retired. Learners sign in with email and password through Supabase Auth on the phone.
          * @deprecated
          */
         post: operations["login_v1_auth_login_post"];
@@ -85,7 +85,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Return the player for the Supabase access token. */
+        /** Return the learner for the Supabase access token. */
         get: operations["current_user_v1_auth_me_get"];
         put?: never;
         post?: never;
@@ -104,7 +104,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record that this player accepted research consent. */
+        /** Record that this learner accepted research consent. */
         post: operations["record_consent_v1_consent_post"];
         delete?: never;
         options?: never;
@@ -122,8 +122,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create a player in Supabase Auth (email confirmed) and in MobiClues. Admins only.
-         * @description Create a player in Supabase Auth (email confirmed) and in MobiClues. Admins only.
+         * Create a learner account in Supabase Auth (email confirmed) and in MobiClues. Admins only.
+         * @description Create a learner account in Supabase Auth (email confirmed) and in MobiClues. Admins only.
          *
          *     A taken email is rejected. The player then signs in on the phone with that email and password.
          */
@@ -231,7 +231,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish an artifact into the expedition pool. Admins only. */
+        /** Publish a hidden artifact for use in learning sessions. Admins only. */
         post: operations["publish_artifact_v1_admin_artifacts__artifact_id__publish_post"];
         delete?: never;
         options?: never;
@@ -265,7 +265,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start an expedition and return the first clue, without the artifact name. */
+        /** Start a learning session and return the opening riddle, without the artifact name. */
         post: operations["start_session_v1_sessions_post"];
         delete?: never;
         options?: never;
@@ -280,7 +280,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Return the open expedition, or 404 when none is open. */
+        /** Return the open session, or 404 when none is open. */
         get: operations["active_session_v1_sessions_active_get"];
         put?: never;
         post?: never;
@@ -297,7 +297,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Return one expedition owned by the signed-in player. */
+        /** Return one session owned by the signed-in learner. */
         get: operations["read_session_v1_sessions__id__get"];
         put?: never;
         post?: never;
@@ -333,7 +333,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** End the expedition and return the reveal. */
+        /** End the session and return the reveal. */
         post: operations["end_session_v1_sessions__id__end_post"];
         delete?: never;
         options?: never;
@@ -401,7 +401,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask the assessor to score an item the player already owns. */
+        /** Get a relevance score for an item the learner already owns. */
         post: operations["evaluate_v1_sessions__id__turns_evaluate_post"];
         delete?: never;
         options?: never;
@@ -433,7 +433,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the signed-in player's active inventory cards. */
+        /** List the signed-in learner's active inventory cards. */
         get: operations["inventory_v1_inventory_get"];
         put?: never;
         post?: never;
@@ -485,10 +485,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List chat messages for one expedition. */
+        /** List chat messages for one session. */
         get: operations["list_messages_v1_sessions__id__messages_get"];
         put?: never;
-        /** Send a chat message in an expedition, optionally about an attached item. */
+        /** Send a chat message in a session, optionally about an attached item. */
         post: operations["send_message_v1_sessions__id__messages_post"];
         delete?: never;
         options?: never;
@@ -503,10 +503,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Messages asked outside an expedition. */
+        /** Messages asked outside a session. */
         get: operations["list_desk_messages_v1_messages_get"];
         put?: never;
-        /** Ask the tutor about an inventory item when no expedition is open. */
+        /** Ask the tutor about an inventory item when no session is open. */
         post: operations["send_desk_message_v1_messages_post"];
         delete?: never;
         options?: never;
@@ -521,10 +521,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List trades sent or received by the signed-in player. */
+        /** List trades sent or received by the signed-in learner. */
         get: operations["list_trades_v1_trades_get"];
         put?: never;
-        /** Offer an owned item to another player, as a swap or a gift. */
+        /** Offer an owned item to another learner, as a swap or a gift. */
         post: operations["offer_trade_v1_trades_post"];
         delete?: never;
         options?: never;
@@ -539,7 +539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Active items another player can give back. Titles only, no scores. */
+        /** Active items another learner can give back. Titles only, no scores. */
         get: operations["player_items_v1_players__friend_code__items_get"];
         put?: never;
         post?: never;
@@ -592,7 +592,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel an offer the signed-in player sent. */
+        /** Cancel an offer the signed-in learner sent. */
         post: operations["cancel_trade_v1_trades__id__cancel_post"];
         delete?: never;
         options?: never;
@@ -689,7 +689,7 @@ export interface components {
             name_zh_hant: string;
             /** Aliases */
             aliases: string[];
-            /** Theme */
+            /** Learning track */
             theme: string;
             /**
              * Difficulty
@@ -725,7 +725,7 @@ export interface components {
         ArtifactCard: {
             /** Name */
             name: string;
-            /** Theme */
+            /** Learning track */
             theme: string;
             /** Summary */
             summary: string;
@@ -740,7 +740,7 @@ export interface components {
         ArtifactCreate: {
             /** Criteria */
             criteria: string;
-            /** Theme */
+            /** Learning track */
             theme?: string | null;
             /**
              * Difficulty
@@ -761,7 +761,7 @@ export interface components {
             name_zh_hant?: string | null;
             /** Aliases */
             aliases?: string[] | null;
-            /** Theme */
+            /** Learning track */
             theme?: string | null;
             /** Difficulty */
             difficulty?: ("easy" | "hard") | null;
@@ -1213,7 +1213,7 @@ export interface components {
             best_aggregate?: number | null;
             /** Version */
             version: number;
-            /** Theme */
+            /** Learning track */
             theme?: string | null;
             current_clue?: components["schemas"]["Clue"] | null;
             /** Difficulty */
@@ -1223,7 +1223,7 @@ export interface components {
         SessionStart: {
             /** Workflow */
             workflow?: "learning_v1" | null;
-            /** Theme */
+            /** Learning track */
             theme?: string | null;
             /** Difficulty */
             difficulty?: ("easy" | "hard") | null;

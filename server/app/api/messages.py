@@ -30,7 +30,7 @@ from app.providers.registry import llm_for
 from app.storage.blobs import get_blob
 from app.storage.store import StorageError, get_blob_store
 
-_CHAT_PROMPT = Path(__file__).resolve().parents[1] / "agents" / "prompts" / "chat.v1.md"
+_CHAT_PROMPT = Path(__file__).resolve().parents[1] / "agents" / "prompts" / "chat.v2.md"
 _HISTORY = 20
 
 router = APIRouter(responses=PROBLEM_RESPONSES)
@@ -45,23 +45,23 @@ def history_parts(
     clue: str | None = None,
     image: bytes | None = None,
 ) -> list[TextPart | ImagePart]:
-    """Earlier turns, the item being asked about, then the new player line."""
+    """Earlier turns, the item being asked about, then the new learner message."""
     parts: list[TextPart | ImagePart] = []
     for role, agent, text, about in rows:
         if agent == "merchant":
             continue
-        speaker = "Player" if role == "user" else "Tutor"
+        speaker = "Learner" if role == "user" else "Tutor"
         line = f"{speaker}: {text}"
         if about:
             line = f"{line}\nItem discussed: {about}"
         parts.append(TextPart(text=line))
     if clue:
-        parts.append(TextPart(text=f"Clue already shown to the player: {clue}"))
+        parts.append(TextPart(text=f"Clue already shown to the learner: {clue}"))
     if item_note:
         parts.append(TextPart(text=f"Attached item: {item_note}"))
     if image:
         parts.append(ImagePart(data=image))
-    parts.append(TextPart(text=f"Player: {latest}"))
+    parts.append(TextPart(text=f"Learner: {latest}"))
     return parts
 
 
@@ -97,7 +97,7 @@ async def send_message(
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> MessageList:
-    """Send a chat message in an expedition, optionally about an attached item."""
+    """Send a chat message in a session, optionally about an attached item."""
     settings = get_settings()
     digest = request_hash(
         body.model_dump(
@@ -119,7 +119,7 @@ async def send_message(
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id:
         fail_turn(db, turn, "VALIDATION_ERROR")
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     if not _allow(user.id, settings.chat_per_minute):
         fail_turn(db, turn, "RATE_LIMITED")
         raise APIError(429, "RATE_LIMITED", "Slow down a moment")
@@ -152,7 +152,7 @@ async def send_desk_message(
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> MessageList:
-    """Ask the tutor about an inventory item when no expedition is open."""
+    """Ask the tutor about an inventory item when no session is open."""
     settings = get_settings()
     if not _allow(user.id, settings.chat_per_minute):
         raise APIError(429, "RATE_LIMITED", "Slow down a moment", retryable=False)
@@ -206,7 +206,7 @@ async def _converse(
             learning and not discovery
         ):
             fail_turn(db, turn, "ITEM_NOT_OWNED")
-            raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
+            raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this session")
         if discovery is not None:
             note = scored_item(db, row, None).model_dump_json(exclude_none=True)
     image_sha = row.image_sha256 if row else None
@@ -270,7 +270,7 @@ async def _converse(
         fresh = db.get_one(SessionRow, session_id)
         if fresh.version != expected_version:
             fail_turn(db, turn, "VERSION_CONFLICT")
-            raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+            raise APIError(409, "VERSION_CONFLICT", "The session moved on")
     for message in messages:
         db.add(
             MessageRow(
@@ -292,7 +292,7 @@ async def _converse(
             agent="tutor",
             provider=settings.provider("tutor"),
             model_id=result.model_id,
-            prompt_version="v1",
+            prompt_version="v2",
             temperature=temperature,
             latency_ms=result.latency_ms,
             input_tokens=result.input_tokens,
@@ -360,10 +360,10 @@ def list_messages(
     after: str | None = None,
     limit: int = 50,
 ) -> MessagePage:
-    """List chat messages for one expedition."""
+    """List chat messages for one session."""
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id:
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     limit = max(1, min(limit, 100))
     rows = list(
         db.scalars(
@@ -388,7 +388,7 @@ def list_desk_messages(
     after: str | None = None,
     limit: int = 50,
 ) -> MessagePage:
-    """Messages asked outside an expedition."""
+    """Messages asked outside a session."""
     limit = max(1, min(limit, 100))
     rows = list(
         db.scalars(

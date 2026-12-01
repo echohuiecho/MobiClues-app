@@ -6,7 +6,7 @@ import { describeError } from '../../../../api/problem';
 import type { SourceInput } from '../../../../api/types';
 import { ChoiceList, PixelField, RetroButton, Screen, ServerNotice, useT } from '../../../../components/retro';
 import { PixelGroup } from '../../../../features/admin/shared';
-import { ARTIFACT_THEMES } from '../../../../features/play/themes';
+import { ARTIFACT_TRACKS, trackTitle } from '../../../../features/play/tracks';
 import { useApp } from '../../../../state/app';
 
 /** Ask the server to draft an artifact from criteria. Ports NewArtifactView. */
@@ -15,7 +15,7 @@ export default function NewArtifact() {
   const t = useT();
   const queryClient = useQueryClient();
   const [criteria, setCriteria] = useState('');
-  const [theme, setTheme] = useState(ARTIFACT_THEMES[0]);
+  const [track, setTrack] = useState(ARTIFACT_TRACKS[0]);
   const [sourceTitle, setSourceTitle] = useState('');
   const [sourceURL, setSourceURL] = useState('');
   const [working, setWorking] = useState(false);
@@ -27,7 +27,7 @@ export default function NewArtifact() {
     const url = sourceURL.trim();
     const sources: SourceInput[] = title && url ? [{ title, url }] : [];
     try {
-      const created = await app.env.client.createArtifact({ criteria, theme, sources });
+      const created = await app.env.client.createArtifact({ criteria, theme: track, sources });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'artifacts'] });
       router.replace({ pathname: '/profile/admin/[id]', params: { id: created.id } });
     } catch (error) {
@@ -48,8 +48,8 @@ export default function NewArtifact() {
           autoCapitalize="sentences"
         />
       </PixelGroup>
-      <PixelGroup title={t('Theme')}>
-        <ChoiceList options={ARTIFACT_THEMES.map((name) => ({ key: name, value: name, label: name }))} selected={theme} onSelect={setTheme} />
+      <PixelGroup title={t('Learning track')}>
+        <ChoiceList options={ARTIFACT_TRACKS.map((name) => ({ key: name, value: name, label: t(trackTitle(name)) }))} selected={track} onSelect={setTrack} />
       </PixelGroup>
       <PixelGroup title={t('Source, optional')}>
         <PixelField title={t('Title')} value={sourceTitle} onChangeText={setSourceTitle} autoCapitalize="sentences" />

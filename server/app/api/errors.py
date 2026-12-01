@@ -79,7 +79,7 @@ def install_error_handlers(app: FastAPI) -> None:
             request,
             APIError(409, "TRADE_STALE", "That offer changed")
             if trade
-            else APIError(409, "VERSION_CONFLICT", "The expedition moved on"),
+            else APIError(409, "VERSION_CONFLICT", "The session moved on"),
         )
 
     @app.exception_handler(RequestValidationError)

@@ -37,7 +37,7 @@ export function uiError(message: string, code: string | null = null): UserFacing
   return { message, action: { kind: 'showDetails' }, requestId: null, code };
 }
 
-/** The turn state machine for one expedition. Ports PlayModel.swift. */
+/** The turn state machine for one session. Ports PlayModel.swift. */
 export class PlayModel extends Observable {
   session: Session | null = null;
   sessionStartedAt: number | null = null;
@@ -56,7 +56,7 @@ export class PlayModel extends Observable {
   sendDisabledUntil: number | null = null;
   outboxPending = false;
   waitingPhotoUri: string | null = null;
-  selectedTheme: string | null = null;
+  selectedTrack: string | null = null;
   onTurnFinished: (() => void) | null = null;
   onFusionRejected: (() => void) | null = null;
 
@@ -77,7 +77,7 @@ export class PlayModel extends Observable {
     return this.sendDisabledUntil !== null && this.sendDisabledUntil > Date.now();
   }
 
-  set(patch: Partial<Pick<PlayModel, 'captureStep' | 'turnResult' | 'fusionResult' | 'artifactReveal' | 'showJournal' | 'guessNote' | 'selectedTheme' | 'phase'>>) {
+  set(patch: Partial<Pick<PlayModel, 'captureStep' | 'turnResult' | 'fusionResult' | 'artifactReveal' | 'showJournal' | 'guessNote' | 'selectedTrack' | 'phase'>>) {
     Object.assign(this, patch);
     this.changed();
   }
@@ -135,7 +135,7 @@ export class PlayModel extends Observable {
               this.phase = {
                 kind: 'failed',
                 error: {
-                  message: t('An expedition is already open in another theme.'),
+                  message: t('A learning session is already open in another track.'),
                   action: { kind: 'showDetails' },
                   requestId: error.requestId,
                   code: 'SESSION_ACTIVE',
@@ -251,7 +251,7 @@ export class PlayModel extends Observable {
       const result = await this.env.client.guess(session.id, text, reason, session.version, key);
       this.session = result.session;
       if (result.reveal) {
-        this.closeExpedition(result.reveal);
+        this.closeSession(result.reveal);
       } else {
         appAudio.play('wrongAnswer');
         this.guessNote = result.messages.at(-1)?.text ?? t('Not this time.');
@@ -266,7 +266,7 @@ export class PlayModel extends Observable {
     if (session?.learning?.phase !== 'final_submission') return;
     this.launch('end', { kind: 'final', itemId, key }, async () => {
       const reveal = await this.env.client.submitFinal(session.id, itemId, session.version, key);
-      this.closeExpedition(reveal);
+      this.closeSession(reveal);
       this.onTurnFinished?.();
     });
   }
@@ -276,7 +276,7 @@ export class PlayModel extends Observable {
       const session = this.session;
       if (!session) return;
       const reveal = await this.env.client.endSession(session.id, key);
-      this.closeExpedition(reveal);
+      this.closeSession(reveal);
     });
   }
 
@@ -409,7 +409,7 @@ export class PlayModel extends Observable {
     if (!won && ended) await this.finishBecauseEnded();
   }
 
-  private closeExpedition(reveal: Reveal) {
+  private closeSession(reveal: Reveal) {
     this.artifactReveal = reveal;
     this.session = null;
     this.sessionStartedAt = null;
@@ -474,7 +474,7 @@ export class PlayModel extends Observable {
             // Keep the old copy; the resend will fail again with a clearer reason.
           }
         }
-        this.phase = { kind: 'needsResubmit', message: message || t('The expedition moved on. Send it again?') };
+        this.phase = { kind: 'needsResubmit', message: message || t('The session moved on. Send it again?') };
         return;
       }
       case 'keepWaiting':
@@ -484,7 +484,7 @@ export class PlayModel extends Observable {
         await this.finishBecauseEnded();
         return;
       case 'reauthenticate':
-        this.phase = { kind: 'failed', error: uiError(t('Sign in again to keep playing.'), 'UNAUTHORIZED') };
+        this.phase = { kind: 'failed', error: uiError(t('Sign in again to continue your session.'), 'UNAUTHORIZED') };
         return;
       case 'clearFusion':
         this.onFusionRejected?.();
@@ -511,13 +511,13 @@ export class PlayModel extends Observable {
     this.session = null;
     this.sessionStartedAt = null;
     try {
-      this.closeExpedition(await this.env.client.endSession(session.id, newKey()));
+      this.closeSession(await this.env.client.endSession(session.id, newKey()));
     } catch {
       this.showJournal = true;
       this.phase = {
         kind: 'failed',
         error: {
-          message: t('This expedition has ended. Your clues are still on this phone.'),
+          message: t('This session has ended. Your clues are still on this phone.'),
           action: { kind: 'showReveal' },
           requestId: null,
           code: 'SESSION_ENDED',

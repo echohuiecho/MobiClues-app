@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { AGENT_LABEL } from '../components/messageLabels';
 import { isProblemBody, present, Problem } from '../api/problem';
 import { delayFor, immediateRetry, shouldRetry, standardRetry, TransportError } from '../api/retry';
 import type { Message, Trade, User } from '../api/types';
@@ -57,6 +58,13 @@ describe('contract fixtures', () => {
     const trade = fixture<Trade>('payload_trade.json');
     expect(trade.offered_title).toBeUndefined();
     expect(trade.requested_item_id).toBe('item-lantern');
+  });
+
+  it('labels stored discovery messages by their function in the learning session', () => {
+    const { messages } = fixture<{ messages: Message[] }>('payload_messages.json');
+    const fusion = fixture<{ messages: Message[] }>('payload_turn_fusion.json');
+    const labels = [...messages, ...fusion.messages].flatMap(message => message.agent ? [AGENT_LABEL[message.agent]] : []);
+    expect(labels).toEqual(expect.arrayContaining(['Item creation', 'Item fusion', 'Relevance scoring', 'MobiClues Tutor']));
   });
 
   it('orders tiers U < N < R < SR < SSR < UR', () => {

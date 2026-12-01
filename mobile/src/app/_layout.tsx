@@ -79,7 +79,7 @@ export default function RootLayout() {
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="login" options={{ headerShown: false, gestureEnabled: false }} />
-                  <Stack.Screen name="journal" options={{ presentation: 'modal', title: t('Clue journal') }} />
+                  <Stack.Screen name="journal" options={{ presentation: 'modal', title: t('Clue history') }} />
                   <Stack.Screen name="server" options={{ presentation: 'modal', title: t('Choose a server') }} />
                 </Stack>
                 <PlayOverlays />

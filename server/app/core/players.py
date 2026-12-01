@@ -51,7 +51,7 @@ def role_for(claims: AuthClaims, friend: str | None) -> str:
 
 
 def provision_player(db: Session, claims: AuthClaims) -> User:
-    """The player for a verified token, created on first use."""
+    """The learner for a verified token, created on first use."""
     row = db.get(User, claims.user_id)
     if row is None:
         if claims.app_role is None and role_for(claims, None) != "admin":
@@ -60,7 +60,7 @@ def provision_player(db: Session, claims: AuthClaims) -> User:
             raise APIError(
                 401,
                 "UNAUTHORIZED",
-                "This account is not a MobiClues player",
+                "This account is not a MobiClues learner",
                 detail="Ask an admin to create your account.",
             )
         row = User(

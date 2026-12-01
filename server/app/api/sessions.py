@@ -126,17 +126,17 @@ def pick_artifact(
 def _require_owned(db: Session, user: User, session_id: str) -> SessionRow:
     row = db.get(SessionRow, session_id)
     if row is None or row.user_id != user.id:
-        raise APIError(404, "VALIDATION_ERROR", "That expedition was not found")
+        raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     return row
 
 
 def _reject_active(db: Session, turn: Turn, active_id: str) -> JSONResponse:
     problem = {
         "type": "https://mobiclues.app/errors/SESSION_ACTIVE",
-        "title": "An expedition is already open",
+        "title": "A session is already open",
         "status": 409,
         "code": "SESSION_ACTIVE",
-        "detail": "Finish the open expedition before starting another.",
+        "detail": "Finish the open session before starting another.",
         "retryable": False,
         "session_id": active_id,
     }
@@ -170,7 +170,7 @@ async def start_session(
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> SessionBody | Response:
-    """Start an expedition and return the first clue, without the artifact name."""
+    """Start a learning session and return the opening riddle, without the artifact name."""
     digest = request_hash(
         body.model_dump(
             exclude={field for field in ("difficulty", "workflow") if getattr(body, field) is None}
@@ -363,12 +363,12 @@ def active_session(
     user: Annotated[User, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> SessionBody:
-    """Return the open expedition, or 404 when none is open."""
+    """Return the open session, or 404 when none is open."""
     row = db.scalar(
         select(SessionRow).where(SessionRow.user_id == user.id, SessionRow.status == "active")
     )
     if row is None:
-        raise APIError(404, "VALIDATION_ERROR", "No expedition is open")
+        raise APIError(404, "VALIDATION_ERROR", "No session is open")
     return public_session(row, db)
 
 
@@ -378,7 +378,7 @@ def read_session(
     user: Annotated[User, Depends(require_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> SessionBody:
-    """Return one expedition owned by the signed-in player."""
+    """Return one session owned by the signed-in learner."""
     return public_session(_require_owned(db, user, id), db)
 
 
@@ -432,7 +432,7 @@ def end_session(
     db: Annotated[Session, Depends(get_db)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> Reveal:
-    """End the expedition and return the reveal."""
+    """End the session and return the reveal."""
     digest = request_hash({"action": "end", "session_id": id})
     turn, replay = claim_turn(
         db, user_id=user.id, session_id=id, key=idempotency_key, kind="chat", digest=digest
@@ -506,7 +506,7 @@ async def submit_final(
             or item.owner_id != user.id
             or item.discarded_at
         ):
-            raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this expedition")
+            raise APIError(403, "ITEM_NOT_OWNED", "Choose an item from this session")
         artifact = db.get_one(Artifact, game.artifact_id)
         reveal = build_reveal(db, game, artifact)
         cards, selected, _ = tutoring.inventory_evidence(db, game, item.id)
@@ -530,7 +530,7 @@ async def submit_final(
         snapshot = db.get_one(SessionRound, (id, game.round_no))
         question = result["reflection_text"]
         if not question or snapshot.phase != "final_submission":
-            raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+            raise APIError(409, "VERSION_CONFLICT", "The session moved on")
         reveal.submitted_item_id, reveal.reflection_prompt = item_id, question
         now = datetime.now(UTC)
         game.status, game.ended_at, game.version = "ended", now, game.version + 1

@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { appAudio } from '../audio/audio';
 import { type AuthSession, supabaseConfig } from '../auth/session';
-import { setLanguage, type Language } from '../i18n';
+import { setLanguage } from '../i18n';
 import { DeviceStateFile } from '../storage/deviceFiles';
 import { KeyValueStateFile, Outbox } from '../storage/outbox';
 import { loadPrefs } from '../storage/prefs';
@@ -67,7 +67,7 @@ export function launchConfiguration(): LaunchConfiguration {
 /** Builds the app the way MobiCluesApp.boot() does: prefs, keychain, outbox, then a short connect. */
 export async function bootApp(): Promise<AppModel> {
   const prefs = await loadPrefs();
-  setLanguage((prefs.language as Language | null) ?? null);
+  setLanguage(prefs.language);
   appAudio.configure(prefs.soundEffects, prefs.music);
   const outbox = await Outbox.open(Platform.OS === 'web' ? new KeyValueStateFile(AsyncStorage) : new DeviceStateFile());
   const env = new AppEnvironment(launchConfiguration(), makeSession(), outbox, prefs);

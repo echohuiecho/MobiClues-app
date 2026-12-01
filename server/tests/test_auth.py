@@ -56,7 +56,7 @@ def test_a_self_signed_up_account_is_not_a_player(tmp_path, monkeypatch) -> None
     stranger = FAKE_AUTH.add_user("stranger@example.com", "Stranger", role=None)
     response = client.get("/v1/auth/me", headers=_bearer(FAKE_AUTH.token_for(stranger)))
     assert response.status_code == 401
-    assert response.json()["title"] == "This account is not a MobiClues player"
+    assert response.json()["title"] == "This account is not a MobiClues learner"
     # An email the server lists as admin is let in even without the claim.
     monkeypatch.setenv("MOBICLUES_ADMIN_EMAILS", "stranger@example.com")
     reset_settings()

@@ -96,7 +96,7 @@ export class AppEnvironment extends Observable {
     this.updatePrefs({ serverURL: value.trim() });
   }
 
-  setLanguage(language: string | null) {
+  setLanguage(language: Prefs['language']) {
     this.updatePrefs({ language });
   }
 

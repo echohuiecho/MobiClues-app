@@ -34,7 +34,7 @@ async def fuse_concept(
             timeout_s=timeout_s,
         )
 
-    result = await read_once(_ask, "The alchemist could not answer")
+    result = await read_once(_ask, "Item fusion could not be completed")
     concept = result.value
     if isinstance(concept, FusionConcept) and _SUFFIX not in concept.image_prompt:
         concept.image_prompt = f"{concept.image_prompt}. {_SUFFIX}"

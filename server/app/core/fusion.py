@@ -118,7 +118,7 @@ async def fusion_turn(
     )
     concept = concept_result.value
     if not isinstance(concept, FusionConcept):
-        raise APIError(502, "AI_UNAVAILABLE", "The alchemist could not answer")
+        raise APIError(502, "AI_UNAVAILABLE", "Item fusion could not be completed")
     described = _as_description(concept)
     image = await render_without_faces(
         image_for(settings),
@@ -140,7 +140,7 @@ async def fusion_turn(
         spread_limit=settings.assessor_spread,
     )
     if not isinstance(assessment, ImageAssessment):
-        raise APIError(502, "AI_UNAVAILABLE", "The assessor could not answer")
+        raise APIError(502, "AI_UNAVAILABLE", "The item could not be scored")
     assessment, similarity = apply_similarity(
         assessment, described, target, settings.scoring.similarity
     )
@@ -173,7 +173,7 @@ async def fusion_turn(
     fresh = db.get(SessionRow, session.id)
     if fresh is None or fresh.version != expected:
         db.rollback()
-        raise APIError(409, "VERSION_CONFLICT", "The expedition moved on")
+        raise APIError(409, "VERSION_CONFLICT", "The session moved on")
     now = datetime.now(UTC)
     item_id = uuid7()
     db.add(

@@ -135,7 +135,7 @@ class SupabaseAuth:
         return AuthClaims(
             user_id=subject,
             email=email,
-            display_name=name or (email.split("@", 1)[0] if email else "Player"),
+            display_name=name or (email.split("@", 1)[0] if email else "Learner"),
             app_role=str(role) if role in {"player", "admin"} else None,
         )
 
