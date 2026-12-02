@@ -145,6 +145,7 @@ function TradeOfferSheet({ visible, onClose }: { visible: boolean; onClose: () =
 
   return (
     <Sheet
+      fullScreen
       visible={visible}
       title={t('Offer a trade')}
       onClose={onClose}

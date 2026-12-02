@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { describeError } from '../../../../api/problem';
 import { isAdmin, type ImageMatch } from '../../../../api/types';
-import { Body, Caption, PixelField, PixelDestination, PixelFrame, ServerNotice, TextButton, Unavailable, useT } from '../../../../components/retro';
+import { Body, Caption, PixelField, PixelDestination, PixelFrame, Screen, ServerNotice, TextButton, Unavailable, useT } from '../../../../components/retro';
 import { trackTitle } from '../../../../features/play/tracks';
 import { ArtifactThumb } from '../../../../features/admin/shared';
 import { useApp } from '../../../../state/app';
@@ -65,9 +65,7 @@ export default function AdminArtifacts() {
   const error = env.accessBlock ?? message ?? (query.error ? t(describeError(query.error)) : null);
 
   return (
-    <ScrollView
-      style={{ backgroundColor: p.paper }}
-      contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+    <Screen
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} />}>
       <PixelDestination title={t('New artifact')} icon="newItem" href="/profile/admin/new" />
       <PixelField title={t('Describe a History reveal image')} value={description} onChangeText={setDescription} />
@@ -99,6 +97,6 @@ export default function AdminArtifacts() {
           </View>
         </PixelFrame>
       ))}
-    </ScrollView>
+    </Screen>
   );
 }

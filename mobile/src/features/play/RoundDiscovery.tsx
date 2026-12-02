@@ -64,7 +64,7 @@ export function RoundDiscovery({ session, closeRound }: { session: Session; clos
       {(first ? learning.can_close : !learning.fusions) && <TextButton
         title={t(first ? 'Plan my fusion' : 'Fuse two items')} testID="chat.pair" disabled={play.sendsArePaused} onPress={open} />}
     </View>
-    <Sheet visible={choosing} title={t(first ? 'Plan my fusion' : 'Fuse two items')} closeTitle={t('Close')} onClose={() => setChoosing(false)}
+    <Sheet fullScreen={first} visible={choosing} title={t(first ? 'Plan my fusion' : 'Fuse two items')} closeTitle={t('Close')} onClose={() => setChoosing(false)}
       footer={<RetroButton title={t(first ? 'Finish round' : 'Fuse these')} onPress={submit}
         disabled={play.sendsArePaused || pair.length !== 2 || (first && !prediction.trim())} />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

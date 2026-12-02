@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
+import { KeyboardViewport } from '../../../components/KeyboardLayout';
 import { MessageRow, TradeCard } from '../../../components/game';
 import { Icon } from '../../../components/Icon';
 import { Loading, PixelField, RetroButton, TextButton, Unavailable, useT } from '../../../components/retro';
@@ -146,7 +147,7 @@ export default function ChatScreen() {
     );
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <View style={{ flex: 1, backgroundColor: p.paper }}>
       <Stack.Screen options={{ title: showChat && session?.title ? session.title : t('Chat'),
         headerLeft: () => view !== 'library' ? <TextButton title={t('Sessions')} disabled={busy || play.isStarting} onPress={() => setView('library')} /> : null,
         headerRight: () => showChat && session ? <Pressable hitSlop={10} accessibilityLabel={t('Session actions')} onPress={() =>
@@ -156,7 +157,7 @@ export default function ChatScreen() {
           { text: t('Cancel'), style: 'cancel' },
         ])}><Icon name="more" size={24} color={p.accent} /></Pressable>
         : view === 'library' && !session ? <TextButton title={t('Message the tutor')} onPress={() => setView('desk')} /> : null }} />
-      {view === 'new' ? <TrackPicker onStarted={opened} /> : !showChat ? <SessionLibrary create={() => setView('new')} opened={opened} /> : <>
+      {view === 'new' ? <TrackPicker onStarted={opened} /> : !showChat ? <SessionLibrary create={() => setView('new')} opened={opened} /> : <KeyboardViewport>
       {session && <RoundHUD session={session} />}
       {readOnly && <TextButton title={t('See the artifact')} disabled={play.isOpeningReveal} onPress={() => void play.showFinalReveal()} />}
       <View style={{ flex: 1 }}>{transcript}</View>
@@ -247,11 +248,11 @@ export default function ChatScreen() {
           ))
         )}
       </Sheet>
-      </>}
+      </KeyboardViewport>}
       <CaptureFlow />
       <WaitingPhotoSheet visible={waiting} onClose={() => setWaiting(false)} />
       <GuessSheet visible={guessing} onClose={() => setGuessing(false)} />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -264,6 +265,7 @@ function GuessSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
   const guess = text.trim();
   return (
     <Sheet
+      fullScreen
       visible={visible}
       title={t('Guess')}
       onClose={onClose}

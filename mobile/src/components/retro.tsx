@@ -4,7 +4,6 @@ import { type ReactNode, useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   type ScrollViewProps,
   StyleSheet,
   Text,
@@ -16,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FormScrollView, KeyboardViewport } from './KeyboardLayout';
 import { appAudio } from '../audio/audio';
 import { useTranslation } from '../i18n';
 import { alpha, usePalette } from '../theme/colors';
@@ -151,11 +151,11 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const column: ViewStyle = { width: '100%', maxWidth, alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg };
   return (
-    <View style={{ flex: 1, backgroundColor: p.paper }}>
+    <KeyboardViewport style={{ backgroundColor: p.paper }}>
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }} {...rest}>
+        <FormScrollView contentContainerStyle={{ paddingBottom: 24 }} {...rest}>
           <View style={column}>{children}</View>
-        </ScrollView>
+        </FormScrollView>
       ) : (
         <View style={[column, { flex: 1 }]}>{children}</View>
       )}
@@ -172,7 +172,7 @@ export function Screen({
           {footer}
         </View>
       ) : null}
-    </View>
+    </KeyboardViewport>
   );
 }
 
