@@ -812,14 +812,15 @@ export class MockApiClient implements ApiClient {
   private learnMessage(session: Session, text: string, itemId: string | null, options?: TutoringOptions): Message[] {
     let learning = { ...session.learning! };
     let round = session.round_no;
-    const action = options?.action ?? (learning.phase === 'opening_probes' ? 'probe_answer' : itemId ? 'item_discussion' : 'question');
+    const latest = this.items.find(i => i.discovery?.session_id === session.id && i.discovery.round_no === round);
+    const review = latest && !learning.debriefed && (!itemId || itemId === latest.id);
+    const action = options?.action ?? (learning.phase === 'opening_probes' ? 'probe_answer' : review ? 'debrief' : itemId ? 'item_discussion' : 'question');
     if (itemId && !this.items.some(i => i.id === itemId && i.discovery?.session_id === session.id)) throw problem('ITEM_NOT_OWNED', 403);
     const plan = options?.planned_pair_ids;
     if (plan && (round !== 1 || action !== 'close_round' || new Set(plan).size !== 2 ||
       !plan.every(id => this.items.some(i => i.id === id && i.origin === 'capture' && i.discovery?.session_id === session.id)))) {
       throw problem('VALIDATION_ERROR', 422);
     }
-    const latest = this.items.find(i => i.discovery?.session_id === session.id && i.discovery.round_no === round);
     const sent: Message[] = [{ ...this.userMessage(text, action === 'debrief' ? latest?.id ?? null : itemId), entry_type: action }];
     const emit = (entry_type: string, content: string, peer_number?: number) =>
       sent.push({ ...this.agentLine('tutor', content), entry_type, peer_number });

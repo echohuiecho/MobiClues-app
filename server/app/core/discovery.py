@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.agents.discovery import (
+    SCORER_VERSION,
     aggregate,
     create_photo,
     fuse_items,
@@ -170,7 +171,7 @@ async def discover(
                 settings.temperatures["assessor"],
             ]
         )
-        identity = (cache_key, artifact_id, "discovery-v3", model)
+        identity = (cache_key, artifact_id, f"discovery-{SCORER_VERSION}", model)
         cached = db.get(ScoreCache, identity) if settings.score_cache else None
         relevance = Relevance.model_validate(cached.result_json) if cached else None
         db.rollback()
@@ -263,7 +264,7 @@ async def discover(
         **score.model_dump(),
         evidence=relevance.model_dump() | {"profile": profile, "policy": policy.model_dump()},
         samples=[],
-        prompt_version="discovery-v3",
+        prompt_version=identity[2],
         model_id=model,
         turn_id=turn_id,
         scored_at=now,

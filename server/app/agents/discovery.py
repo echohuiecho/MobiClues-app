@@ -21,23 +21,25 @@ from app.providers.registry import image_for, llm_for
 from app.safety.images import reencode_jpeg
 
 PROMPTS = Path(__file__).with_name("prompts")
+SCORER_VERSION = "v4"
 TIERS: tuple[TierName, ...] = ("N", "R", "SR", "SSR", "UR")
 
 
 async def tracked[T](settings: Settings, draft: CaptureDraft, role: str, call: Awaitable[T]) -> T:
     temperature = settings.temperatures.get(role, 0.0)
     provider = settings.provider(role)
+    version = SCORER_VERSION if role == "assessor" else "v3"
     try:
         result = await call
     except Exception as exc:
         model = settings.model_for(role)
         outcome = "timeout" if isinstance(exc, TimeoutError) else "schema_error"
         draft.calls.append(
-            PendingCall(role, provider, model, "v3", temperature, 0, 0, 0, 0, outcome)
+            PendingCall(role, provider, model, version, temperature, 0, 0, 0, 0, outcome)
         )
         raise
     _record(
-        draft, agent=role, provider=provider, result=result, prompt="v3", temperature=temperature
+        draft, agent=role, provider=provider, result=result, prompt=version, temperature=temperature
     )
     return result
 
@@ -113,18 +115,22 @@ async def fuse_items(
 
 
 def scoring_prompt(profile: dict[str, object]) -> str:
-    template = (PROMPTS / "scorer_v3.txt").read_text(encoding="utf-8")
-    before, _, rest = template.partition("<item>")
-    _, _, after = rest.partition("</item>")
-    return (
-        (before + "Read the submitted item from the user JSON." + after)
-        .replace("{{ARTIFACT_TITLE}}", str(profile["title"]))
-        .replace("{{ARTIFACT_REFERENCE}}", str(profile["reference"]))
-        .replace("{{ARTIFACT_PROFILE_JSON}}", json.dumps(profile["profile"], ensure_ascii=False))
-        .replace(
-            "{{ARTIFACT_ANCHOR_ITEMS}}", json.dumps(profile.get("anchors", []), ensure_ascii=False)
-        )
-    )
+    template = (PROMPTS / f"scorer_{SCORER_VERSION}.txt").read_text(encoding="utf-8")
+    fields = profile["profile"]
+    if not profile["title"] or not isinstance(fields, dict) or not fields:
+        raise ValueError("Missing artifact scoring reference")
+    values = {
+        "ARTIFACT_TITLE": str(profile["title"]),
+        "ARTIFACT_REFERENCE": str(profile["reference"]),
+        "ARTIFACT_PROFILE_JSON": json.dumps(fields, ensure_ascii=False),
+        "ARTIFACT_ANCHOR_ITEMS": json.dumps(profile.get("anchors", []), ensure_ascii=False),
+    }
+    for key, value in values.items():
+        marker = "{{" + key + "}}"
+        if template.count(marker) != 1 or not value:
+            raise ValueError(f"Missing or ambiguous scoring input {key}")
+        template = template.replace(marker, value)
+    return template
 
 
 def score_input(item: Creation, origin: str, note: str | None) -> dict[str, object]:

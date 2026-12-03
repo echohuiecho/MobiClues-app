@@ -88,7 +88,7 @@ describe('problem codes map to learner actions', () => {
     ['problem_unsupported_media.json', 'backToCamera'],
     ['problem_unsafe_content.json', 'backToCamera'],
     ['problem_version_conflict.json', 'refetchThenResubmit'],
-    ['problem_idempotency_in_progress.json', 'keepWaiting'],
+    ['problem_idempotency_in_progress.json', 'retrySameKey'],
     ['problem_ai_timeout.json', 'retrySameKey'],
     ['problem_ai_unavailable.json', 'retrySameKey'],
     ['problem_session_ended.json', 'showReveal'],
@@ -114,7 +114,7 @@ describe('problem codes map to learner actions', () => {
   it('gives every fixture a message or a silent recovery', () => {
     for (const name of readdirSync(FIXTURES).filter((f) => f.startsWith('problem_'))) {
       const facing = present(problem(name));
-      const silent = ['refetchThenResubmit', 'keepWaiting', 'showReveal', 'reauthenticate'].includes(facing.action.kind);
+      const silent = ['refetchThenResubmit', 'showReveal', 'reauthenticate'].includes(facing.action.kind);
       expect(silent || facing.message.length > 0).toBe(true);
     }
   });

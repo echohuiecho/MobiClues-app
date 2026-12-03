@@ -92,8 +92,9 @@ describe('mock server', () => {
       .rejects.toMatchObject({ status: 409 });
     const two = await mock.capture(id, { ...photo, sha256: 'second' }, one.session.version, keyFrom('two'));
     await mock.capture(id, { ...photo, sha256: 'third' }, two.session.version, keyFrom('three'));
-    const options = { action: 'debrief', peers: true, reflection: true } as const;
+    const options = { peers: true, reflection: true } as const;
     const response = await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options);
+    expect((await mock.session(id)).learning).toMatchObject({ can_close: true, questions: 0 });
     expect(response.filter(m => m.entry_type === 'simulated_peer').map(m => m.peer_number)).toEqual([1, 2]);
     expect(await mock.sendMessage(id, 'Compare the clue.', null, keyFrom('debrief'), options)).toEqual(response);
     const pair: [string, string] = [one.item!.id, two.item!.id];
@@ -256,7 +257,10 @@ describe('live client', () => {
   it('retries with the same idempotency key and If-Match', async () => {
     const seen: { key: string | null; match: string | null; auth: string | null }[] = [];
     const replies = [
-      response(504, { type: 't', title: 'slow', status: 504, code: 'AI_TIMEOUT', retryable: true }),
+      new Response('<html>Gateway Timeout</html>', { status: 504 }),
+      ...Array.from({ length: 4 }, () =>
+        response(409, { type: 't', title: 'busy', status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', retryable: true }),
+      ),
       response(409, { type: 't', title: 'busy', status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', retryable: true }),
       response(
         200,
@@ -282,7 +286,7 @@ describe('live client', () => {
     });
     const result = await client.fuse('s', 'a', 'b', 7, keyFrom('same-key'));
     expect(result.session.version).toBe(8);
-    expect(seen).toHaveLength(3);
+    expect(seen).toHaveLength(7);
     expect(new Set(seen.map((s) => s.key))).toEqual(new Set(['same-key']));
     expect(seen.every((s) => s.match === '"7"' && s.auth === 'Bearer tok')).toBe(true);
     expect(client.log.recent()[0]).toMatchObject({
@@ -291,6 +295,21 @@ describe('live client', () => {
       endpoint: 'POST /v1/sessions/s/turns/fusion',
       serverTimingsTotalMs: 42,
     });
+  });
+
+  it('bounds pending polls and offers a same-key retry instead of staying busy forever', async () => {
+    const fetchImpl = jest.fn(async () => response(409, {
+      type: 't', title: 'busy', status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', retryable: true,
+    }));
+    const client = new LiveApiClient({
+      baseURL: 'http://mac:8000',
+      session: new MemorySession('tok'),
+      retryPolicy: { ...immediateRetry, maxRetries: 0 },
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await expect(client.sendMessage('s', 'Review this clue', null, keyFrom('pending')))
+      .rejects.toMatchObject({ code: 'IDEMPOTENCY_IN_PROGRESS' });
+    expect(fetchImpl).toHaveBeenCalledTimes(61);
   });
 
   it('fails a health probe once when the server is missing', async () => {

@@ -223,15 +223,24 @@ def learning_action(
     elif progress.phase != "discovery":
         raise APIError(409, "VALIDATION_ERROR", "This action requires an open discovery round")
     item_id = body.item_id
-    if action == "debrief":
+    # The first reply to a new clue is its debrief, even after the optional
+    # question allowance is spent. Preserve explicit actions and older attachments.
+    implicit_review = (
+        body.action is None
+        and progress.phase == "discovery"
+        and snapshot.latest_clue_id is not None
+        and not snapshot.debriefed
+    )
+    if action == "debrief" or implicit_review:
         latest = db.scalar(
             select(Discovery).where(
                 Discovery.session_id == game_id, Discovery.clue_id == snapshot.latest_clue_id
             )
         )
-        if latest is None or (item_id and latest.item_id != item_id):
+        if latest is not None and (not item_id or latest.item_id == item_id):
+            action, item_id = "debrief", latest.item_id
+        elif action == "debrief":
             raise APIError(409, "VALIDATION_ERROR", "Debrief the latest discovery")
-        item_id = latest.item_id
     if action == "item_discussion" and not item_id:
         raise APIError(422, "VALIDATION_ERROR", "Attach a discovery from this session")
     if action == "close_round" and (item_id or body.peers or body.reflection):

@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Reviewing a discovery in chat
+
+During discovery, a message with omitted or null `action` reviews the latest unreviewed clue when the learner sends plain text or attaches that discovery. The server includes the latest item and records a debrief without spending an optional question. Attaching an older item still starts an item discussion. Clients can send an explicit `question` to ask separately. The wire schema is unchanged.
+
 ## Adaptive opening probes
 
 The teacher artifact response and patch accept an optional `pedagogy` object with the topic, objectives, concepts, approved context, restricted facts and three fallback questions. The learner API continues to deliver one probe per exchange.

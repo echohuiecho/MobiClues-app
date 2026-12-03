@@ -360,6 +360,7 @@ export class LiveApiClient implements ApiClient {
     }
 
     let attempt = 0;
+    let pendingPolls = 0;
     for (;;) {
       const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' };
       let body: string | FormData | undefined;
@@ -421,12 +422,20 @@ export class LiveApiClient implements ApiClient {
         parsed = null;
       }
       const problem = Problem.fromBody(parsed, response.status, requestId);
-      if (problem.code === 'IDEMPOTENCY_IN_PROGRESS' && attempt < this.policy.maxRetries) {
-        attempt += 1;
+      // A gateway may time out while the original turn is still running.
+      // Replay the same key and allow up to three minutes of pending responses
+      // at the standard interval, independently of the transport retry budget.
+      if (retry && options.key && problem.code === 'IDEMPOTENCY_IN_PROGRESS' && pendingPolls < 60) {
+        pendingPolls += 1;
         await sleep(this.policy.idempotencyDelayMs);
         continue;
       }
-      if (shouldRetry(this.policy, attempt, problem)) {
+      if (retry && options.key && response.status === 504 && problem.code === 'HTTP_504' && attempt < this.policy.maxRetries) {
+        attempt += 1;
+        await sleep(delayFor(this.policy, attempt - 1));
+        continue;
+      }
+      if (retry && shouldRetry(this.policy, attempt, problem)) {
         attempt += 1;
         await sleep(delayFor(this.policy, attempt - 1));
         continue;

@@ -24,15 +24,18 @@ export class DeviceStateFile implements StateFile {
     // Write to a temporary file and move it, so a crash never leaves half a JSON file.
     const temp = new File(this.root, 'local-state.json.tmp');
     temp.create({ overwrite: true });
-    temp.write(text);
+    await temp.write(text);
     if (this.stateFile.exists) this.stateFile.delete();
-    temp.move(this.stateFile);
+    await temp.move(this.stateFile);
   }
 
   async keepPhoto(id: string, uri: string): Promise<string> {
     const target = new File(this.photos, `${id}.jpg`);
     if (target.exists) return target.uri;
-    new File(uri).copy(target);
+    const pending = new File(this.photos, `${id}.pending.jpg`);
+    if (pending.exists) pending.delete();
+    await new File(uri).copy(pending);
+    await pending.move(target);
     return target.uri;
   }
 

@@ -505,9 +505,6 @@ export class PlayModel extends Observable {
         this.phase = { kind: 'needsResubmit', message: message || t('The session moved on. Send it again?') };
         return;
       }
-      case 'keepWaiting':
-        this.phase = { kind: 'working', turn, startedAt: Date.now() };
-        return;
       case 'showReveal':
         await this.finishBecauseEnded();
         return;

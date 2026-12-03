@@ -53,7 +53,8 @@ def test_three_round_tutoring_memory(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert chat("old", "debrief", item_id=a).status_code == 409
     assert chat("early", "close_round").status_code == 409
     capture(client, game, "photo-extra", session()["version"], "Compare a different object.")
-    debrief = chat("debrief1", "debrief", peers=True, reflection=True)
+    # A normal reply about the newest discovery works even with no optional questions left.
+    debrief = chat("debrief1", None, peers=True, reflection=True)
     assert debrief.status_code == 200, debrief.text
     messages = debrief.json()["messages"]
     assert [m["peer_number"] for m in messages if m["entry_type"] == "simulated_peer"] == [1, 2]
@@ -73,7 +74,8 @@ def test_three_round_tutoring_memory(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert fusion.status_code == 200, fusion.text
     assert fusion.json()["session"]["round_no"] == 2
     assert fusion.json()["clue"]["level"] == 1  # Older clients require this field.
-    assert chat("debrief2", "debrief").status_code == 200
+    assert chat("debrief2", None, item_id=fusion.json()["item"]["id"]).status_code == 200
+    assert session()["learning"]["questions"] == 0
     assert chat("close2", "close_round").status_code == 200
     capture(client, game, "photo-c", session()["version"], "Try another material.")
     assert chat("debrief3", "debrief").status_code == 200

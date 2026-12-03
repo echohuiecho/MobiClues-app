@@ -7,6 +7,7 @@ import { PrivacyRejection } from '../api/problem';
 import { inspectMetadata, pixelSize, remainingMetadata, stripMetadata } from '../privacy/jpeg';
 import { loadPatterns, passesLuhn, TextPIIScanner } from '../privacy/pii';
 import { preparePhoto } from '../privacy/sanitize';
+import { DeviceStateFile } from '../storage/deviceFiles';
 
 jest.mock('expo-image-manipulator', () => ({
   ImageManipulator: { manipulate: jest.fn() },
@@ -36,7 +37,18 @@ jest.mock('expo-file-system', () => {
       get type() { return this.name?.endsWith('.jpg') ? 'image/jpeg' : ''; }
       get exists() { return files.has(this.uri); }
       create() {}
-      write(bytes: Uint8Array) { files.set(this.uri, bytes); }
+      async write(bytes: Uint8Array) {
+        await new Promise(resolve => setTimeout(resolve, 1));
+        files.set(this.uri, bytes);
+      }
+      async copy(target: { uri: string }) {
+        await new Promise(resolve => setTimeout(resolve, 1));
+        files.set(target.uri, files.get(this.uri)!);
+      }
+      async move(target: { uri: string }) {
+        await this.copy(target);
+        this.delete();
+      }
       delete() { files.delete(this.uri); }
       async bytes() { return files.get(this.uri); }
     },
@@ -136,7 +148,7 @@ describe('photo uploads', () => {
 
   it('rejects invalid encoder output before a photo can enter the outbox', async () => {
     const encoded = new File('file:///cache/invalid.jpg');
-    encoded.write(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+    await encoded.write(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
     (ImageManipulator.manipulate as jest.Mock).mockReturnValue({
       renderAsync: async () => ({ saveAsync: async () => ({ uri: encoded.uri }) }),
     });
@@ -147,7 +159,7 @@ describe('photo uploads', () => {
     'encodes %s as JPEG and sends only the sanitized bytes through Expo fetch',
     async (name) => {
       const encoded = new File('file:///cache/encoded.jpg');
-      encoded.write(jpeg());
+      await encoded.write(jpeg());
       const saveAsync = jest.fn(async () => ({ uri: encoded.uri }));
       const renderAsync = jest.fn(async () => ({ saveAsync }));
       (ImageManipulator.manipulate as jest.Mock).mockReturnValue({ renderAsync });
@@ -156,7 +168,9 @@ describe('photo uploads', () => {
       expect(ImageManipulator.manipulate).toHaveBeenCalledWith(uri, expect.anything());
       expect(saveAsync).toHaveBeenCalledWith(expect.objectContaining({ format: SaveFormat.JPEG }));
 
-      const capture = await captureForm(photo.uri, photo.checks);
+      const queued = await new DeviceStateFile().keepPhoto(name, photo.uri);
+      expect(await new File(queued).bytes()).toEqual(stripMetadata(jpeg()));
+      const capture = await captureForm(queued, photo.checks);
       const artifact = await jpegFileForm(photo.uri);
       for (const form of [capture, artifact]) {
         // Exercise the same serializer that rejected URI-only parts on Android.

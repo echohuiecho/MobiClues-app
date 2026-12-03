@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from app.agents.discovery import aggregate
+from app.agents.discovery import aggregate, scoring_prompt
 from app.agents.discovery_schemas import Facets, Relevance
 from app.config import get_settings
 from app.db.models import AICall, Discovery, FinalSubmission, ItemScore, Participant, SessionRound
@@ -15,6 +15,26 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from tests.test_capture import _jpeg, _ready
+
+
+def test_scorer_receives_the_private_reference_and_calibration() -> None:
+    prompt = scoring_prompt(
+        {
+            "title": "Target A",
+            "reference": "Reference B",
+            "profile": {"conceptual": "Practice C", "visual": "Shape D", "cultural": "Context E"},
+            "anchors": ["Example F"],
+        }
+    )
+    for value in ("Target A", "Reference B", "Practice C", "Shape D", "Context E", "Example F"):
+        assert value in prompt
+    assert "{{" not in prompt
+    assert "user JSON" in prompt
+
+
+def test_missing_reference_cannot_be_scored_as_zero() -> None:
+    with pytest.raises(ValueError, match="scoring reference"):
+        scoring_prompt({"title": "Target", "reference": "Example", "profile": {}})
 
 
 def headers(key: str, version: int) -> dict[str, str]:

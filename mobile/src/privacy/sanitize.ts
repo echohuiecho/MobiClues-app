@@ -83,7 +83,7 @@ export async function preparePhoto(
 
   const clean = new File(workDirectory(), `${randomUUID()}.jpg`);
   clean.create({ overwrite: true });
-  clean.write(bytes);
+  await clean.write(bytes);
   if (encoded.uri !== clean.uri && encoded.exists) encoded.delete();
 
   const left = remainingMetadata(bytes);

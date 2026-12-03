@@ -96,7 +96,6 @@ export function isProblem(error: unknown): error is Problem {
 export type RecoveryAction =
   | { kind: 'backToCamera' }
   | { kind: 'refetchThenResubmit' }
-  | { kind: 'keepWaiting' }
   | { kind: 'retrySameKey' }
   | { kind: 'showReveal' }
   | { kind: 'clearFusion' }
@@ -144,7 +143,7 @@ export function present(problem: Problem): UserFacingError {
     case 'VERSION_CONFLICT':
       return make('', { kind: 'refetchThenResubmit' }, problem);
     case 'IDEMPOTENCY_IN_PROGRESS':
-      return make('', { kind: 'keepWaiting' }, problem);
+    case 'HTTP_504':
     case 'AI_TIMEOUT':
     case 'AI_UNAVAILABLE':
       return make('The agents are taking too long. Try again?', { kind: 'retrySameKey' }, problem);

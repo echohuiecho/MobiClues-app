@@ -11,7 +11,7 @@ import { Sheet } from '../../../components/Sheet';
 import { CaptureFlow } from '../../../features/play/CaptureFlow';
 import { RoundHUD, TrackPicker, TurnProgress } from '../../../features/play/LearningSession';
 import { TeachingTags } from '../../../features/play/TeachingTags';
-import { RoundDiscovery } from '../../../features/play/RoundDiscovery';
+import { FusionSheet, RoundDiscovery } from '../../../features/play/RoundDiscovery';
 import { SessionLibrary } from '../../../features/play/SessionLibrary';
 import { WaitingPhotoSheet } from '../../../features/play/WaitingPhotoSheet';
 import { useApp } from '../../../state/app';
@@ -52,6 +52,7 @@ export default function ChatScreen() {
   const [peers, setPeers] = useState(false);
   const [reflection, setReflection] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [guessing, setGuessing] = useState(false);
 
   const reload = useCallback(async () => {
@@ -93,20 +94,27 @@ export default function ChatScreen() {
   const attached = chat.attachedItemId ? inventory.item(chat.attachedItemId) : undefined;
   const busy = play.sendsArePaused || chat.sending;
   const trimmed = chat.draft.trim();
+  const needsReview = learning?.phase === 'discovery' && !learning.debriefed && learning.photos + learning.fusions > 0;
+  const review = () => send(trimmed || t('How does my latest clue relate to my idea?'), null, 'debrief');
 
   const actions = session && !readOnly && <View style={{ gap: 6 }}>
-    {learning && <RoundDiscovery key={session.id} session={session} closeRound={(text, pair) => send(text, null, 'close_round', pair)} />}
+    {learning && <RoundDiscovery session={session} open={() => {
+      setPlanning(true);
+      void inventory.reload();
+    }} />}
+    {needsReview && <RetroButton title={t('Review latest clue')} disabled={busy} onPress={review} />}
+    {learning?.can_close && session.round_no !== 1 && <RetroButton
+      title={t(session.round_no === 2 ? 'Start Round 3' : 'Continue to final selection')}
+      disabled={busy} onPress={() => send(trimmed || t('Finish round'), null, 'close_round')} />}
     {!learning && <TextButton title={t('Photograph an object')} disabled={busy} onPress={() => play.beginCapture()} />}
     {learning?.phase === 'discovery' && <>
-      <Text style={[RetroType.caption, { color: p.secondary }]}>{t('Questions remaining {{0}}', { 0: 3 - learning.questions })}</Text>
+      <Text style={[RetroType.caption, { color: p.secondary }]}>{t('Optional questions remaining {{0}}', { 0: 3 - learning.questions })}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {learning.photos + learning.fusions > 0 && <TextButton disabled={busy} title={t('Debrief latest clue')} onPress={() => send(trimmed || t('How does my latest clue relate to my idea?'), null, 'debrief')} />}
-        {learning.can_close && session?.round_no !== 1 && <TextButton disabled={busy} title={t('Finish round')} onPress={() => send(trimmed || t('Finish round'), null, 'close_round')} />}
         {chat.composerOpen && <><TextButton title={t(peers ? 'Peers on' : 'Invite simulated peers')} onPress={() => setPeers(!peers)} />
         <TextButton title={t(reflection ? 'Reflection on' : 'Invite reflection')} onPress={() => setReflection(!reflection)} /></>}
       </View>
     </>}
-    {learning?.phase === 'final_submission' && <TextButton title={t('Select a final item')} onPress={() => router.push('/inventory')} />}
+    {learning?.phase === 'final_submission' && <RetroButton title={t('Select a final item')} onPress={() => router.push('/inventory')} />}
     {play.outboxPending && <TextButton title={t('Waiting photo')} onPress={() => setWaiting(true)} />}
     {play.phase.kind === 'working' && <TurnProgress kind={play.phase.turn} startedAt={play.phase.startedAt} />}
   </View>;
@@ -224,13 +232,15 @@ export default function ChatScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Send')}
-            disabled={busy || !trimmed || learning?.phase === 'final_submission' || (learning?.phase === 'discovery' && learning.questions >= 3 && !attached)}
+            disabled={busy || !trimmed || learning?.phase === 'final_submission' || (learning?.phase === 'discovery' && learning.questions >= 3 && !attached && !needsReview)}
             onPress={() => send(trimmed, chat.attachedItemId)}
             style={{ opacity: busy || !trimmed ? 0.4 : 1 }}>
             <Icon name="send" color={p.accent} size={34} />
           </Pressable>
         </View>
       </View>}
+      {planning && session && !readOnly && <FusionSheet key={session.id + session.round_no} session={session}
+        close={() => setPlanning(false)} closeRound={(text, pair) => send(text, null, 'close_round', pair)} />}
       <Sheet visible={picking} title={t('Attach an item')} onClose={() => setPicking(false)} closeTitle={t('Close')}>
         {inventory.items.length === 0 ? (
           <Unavailable icon="box" title={t('Nothing to attach')} />
