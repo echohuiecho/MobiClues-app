@@ -1,31 +1,29 @@
+import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import type { ClientChecks } from './types';
 
-/**
- * React Native's FormData accepts a `{ uri, name, type }` file part. On web it needs a Blob.
- * Never set Content-Type yourself: fetch adds the boundary.
- */
-async function filePart(uri: string, name: string): Promise<Blob | { uri: string; name: string; type: string }> {
+/** Expo fetch reads the sanitized .jpg through File.bytes() and supplies the multipart boundary. */
+async function imageForm(uri: string, webFilename: string): Promise<FormData> {
+  const form = new FormData();
   if (Platform.OS === 'web') {
     const response = await fetch(uri);
-    return response.blob();
+    form.append('image', await response.blob(), webFilename);
+  } else {
+    form.append('image', new File(uri));
   }
-  return { uri, name, type: 'image/jpeg' };
+  return form;
 }
 
 /** `image` is the sanitised JPEG and `meta` is the ClientChecks JSON string, as the contract requires. */
 export async function captureForm(jpegUri: string, checks: ClientChecks): Promise<FormData> {
-  const form = new FormData();
-  form.append('image', (await filePart(jpegUri, 'capture.jpg')) as unknown as Blob, 'capture.jpg');
+  const form = await imageForm(jpegUri, 'capture.jpg');
   form.append('meta', JSON.stringify(sortedChecks(checks)));
   return form;
 }
 
-export async function jpegFileForm(jpegUri: string): Promise<FormData> {
-  const form = new FormData();
-  form.append('image', (await filePart(jpegUri, 'artifact.jpg')) as unknown as Blob, 'artifact.jpg');
-  return form;
+export function jpegFileForm(jpegUri: string): Promise<FormData> {
+  return imageForm(jpegUri, 'artifact.jpg');
 }
 
 /** Keys sorted, like the Swift encoder, so a resend is byte-identical. */

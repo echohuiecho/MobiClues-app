@@ -1,5 +1,47 @@
+import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { convertFormDataAsync } from 'expo/src/winter/fetch/convertFormData';
+
+import { captureForm, jpegFileForm, sortedChecks } from '../api/multipart';
+import { PrivacyRejection } from '../api/problem';
 import { inspectMetadata, pixelSize, remainingMetadata, stripMetadata } from '../privacy/jpeg';
 import { loadPatterns, passesLuhn, TextPIIScanner } from '../privacy/pii';
+import { preparePhoto } from '../privacy/sanitize';
+
+jest.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: jest.fn() },
+  SaveFormat: { JPEG: 'jpeg' },
+}));
+
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digest: async () => new ArrayBuffer(32),
+  randomUUID: () => 'clean',
+}));
+
+jest.mock('expo-file-system', () => {
+  const files = new Map<string, Uint8Array>();
+  return {
+    Paths: { cache: 'file:///cache' },
+    Directory: class {
+      uri = 'file:///cache/sanitized';
+      create() {}
+    },
+    File: class {
+      uri: string;
+      constructor(path: string | { uri: string }, name?: string) {
+        this.uri = typeof path === 'string' ? path : path.uri + '/' + name;
+      }
+      get name() { return this.uri.split('/').pop(); }
+      get type() { return this.name?.endsWith('.jpg') ? 'image/jpeg' : ''; }
+      get exists() { return files.has(this.uri); }
+      create() {}
+      write(bytes: Uint8Array) { files.set(this.uri, bytes); }
+      delete() { files.delete(this.uri); }
+      async bytes() { return files.get(this.uri); }
+    },
+  };
+});
 
 // Ports PrivacyTests.swift. The phone re-encodes with expo-image-manipulator, then strips any
 // metadata segment the encoder kept. These tests build JPEG headers by hand to prove the strip.
@@ -79,6 +121,55 @@ describe('JPEG metadata', () => {
   it('rejects bytes that are not a JPEG', () => {
     expect(() => stripMetadata(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toThrow();
   });
+});
+
+describe('photo uploads', () => {
+  const originalFormData = globalThis.FormData;
+  beforeAll(() => {
+    // Jest supplies Node's browser FormData. Install the native implementation used on phones.
+    const native = jest.requireActual('react-native/Libraries/Network/FormData').default;
+    const { installFormDataPatch } = jest.requireActual('expo/src/winter/FormData');
+    installFormDataPatch(native);
+    globalThis.FormData = native;
+  });
+  afterAll(() => { globalThis.FormData = originalFormData; });
+
+  it('rejects invalid encoder output before a photo can enter the outbox', async () => {
+    const encoded = new File('file:///cache/invalid.jpg');
+    encoded.write(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+    (ImageManipulator.manipulate as jest.Mock).mockReturnValue({
+      renderAsync: async () => ({ saveAsync: async () => ({ uri: encoded.uri }) }),
+    });
+    await expect(preparePhoto('file:///cache/input.png')).rejects.toBeInstanceOf(PrivacyRejection);
+  });
+
+  it.each(['camera.jpg', 'library.png', 'library.heic', 'library.webp'])(
+    'encodes %s as JPEG and sends only the sanitized bytes through Expo fetch',
+    async (name) => {
+      const encoded = new File('file:///cache/encoded.jpg');
+      encoded.write(jpeg());
+      const saveAsync = jest.fn(async () => ({ uri: encoded.uri }));
+      const renderAsync = jest.fn(async () => ({ saveAsync }));
+      (ImageManipulator.manipulate as jest.Mock).mockReturnValue({ renderAsync });
+      const uri = 'file:///cache/' + name;
+      const photo = await preparePhoto(uri);
+      expect(ImageManipulator.manipulate).toHaveBeenCalledWith(uri, expect.anything());
+      expect(saveAsync).toHaveBeenCalledWith(expect.objectContaining({ format: SaveFormat.JPEG }));
+
+      const capture = await captureForm(photo.uri, photo.checks);
+      const artifact = await jpegFileForm(photo.uri);
+      for (const form of [capture, artifact]) {
+        // Exercise the same serializer that rejected URI-only parts on Android.
+        const { body } = await convertFormDataAsync(form, 'boundary');
+        const wire = Buffer.from(body).toString('latin1');
+        expect(wire).toMatch(/name="image"; filename="[^"]+\.jpg"\r\ncontent-type: image\/jpeg/i);
+        const clean = Buffer.from(stripMetadata(jpeg())).toString('latin1');
+        expect(wire).toContain('\r\n\r\n' + clean + '\r\n--boundary');
+        expect(wire.includes('name="meta"')).toBe(form === capture);
+        if (form === capture) expect(wire).toContain(JSON.stringify(sortedChecks(photo.checks)));
+      }
+    },
+  );
 });
 
 describe('personal data patterns', () => {
