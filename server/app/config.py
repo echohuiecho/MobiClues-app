@@ -56,7 +56,14 @@ class VectorConfig(BaseModel):
     limit: int
 
 
+class OpenAIChatConfig(BaseModel):
+    send_sampling: bool = True
+    input_per_million: float = Field(ge=0)
+    output_per_million: float = Field(ge=0)
+
+
 class Settings(BaseModel):
+    openai_chat: dict[str, OpenAIChatConfig] = Field(default_factory=dict)
     vectors: VectorConfig
     qdrant_url: str = ""
     qdrant_api_key: str = ""
@@ -197,6 +204,7 @@ def load_settings(root: Path | None = None) -> Settings:
     if database_url == "supabase://" and not (supabase_url and service_key):
         raise RuntimeError("DATABASE_URL=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
     return Settings(
+        openai_chat=raw.get("openai_chat", {}),
         vectors=VectorConfig.model_validate(raw["vectors"]),
         qdrant_url=os.getenv("QDRANT_URL", "").strip(),
         qdrant_api_key=os.getenv("QDRANT_API_KEY", "").strip(),

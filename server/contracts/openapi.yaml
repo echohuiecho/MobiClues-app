@@ -2550,6 +2550,10 @@ components:
   schemas:
     AdminArtifact:
       properties:
+        pedagogy:
+          anyOf:
+          - $ref: '#/components/schemas/Pedagogy'
+          - type: 'null'
         reading_text:
           type: string
           title: Reading Text
@@ -2710,6 +2714,10 @@ components:
       title: ArtifactCreate
     ArtifactPatch:
       properties:
+        pedagogy:
+          anyOf:
+          - $ref: '#/components/schemas/Pedagogy'
+          - type: 'null'
         reading_text:
           anyOf:
           - type: string
@@ -3498,6 +3506,62 @@ components:
       required:
       - messages
       title: MessagePage
+    Pedagogy:
+      properties:
+        topic:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Topic
+        objectives:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Objectives
+        concepts:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Concepts
+        context:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Context
+        restricted_facts:
+          items:
+            type: string
+            maxLength: 800
+            minLength: 1
+          type: array
+          maxItems: 80
+          title: Restricted Facts
+        recall:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Recall
+        conceptual:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Conceptual
+        applied:
+          type: string
+          maxLength: 800
+          minLength: 1
+          title: Applied
+      type: object
+      required:
+      - topic
+      - objectives
+      - concepts
+      - context
+      - restricted_facts
+      - recall
+      - conceptual
+      - applied
+      title: Pedagogy
     PlayerCreate:
       properties:
         display_name:

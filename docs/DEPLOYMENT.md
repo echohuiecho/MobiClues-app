@@ -51,6 +51,8 @@ For a new project that needs its first admin, also set `MOBICLUES_ADMIN_EMAIL` a
 
 ## 4. Deploy and verify the API as the release operator
 
+With `MOBICLUES_PROVIDERS=openai`, [server configuration](../server/config/default.toml) selects GPT-5.6 Luna for photo descriptions, fusion text and tutoring, GPT-5.6 Terra for relevance scoring, and GPT Image 2 for rendering. Check for per-role provider overrides in the component environment. Redeploy the server after changing these assignments. The phone needs no model keys or rebuild for this change. See [model routing](adr/025-paper-model-routing.md).
+
 1. Review the service configuration, choose **Create Resources** (or deploy the updated component), and open the build and deployment logs. The startup sequence checks the Supabase revision and verifies the configured provider model IDs.
 2. Copy the public HTTPS origin from the app’s **Overview** page and run the checks below. Replace the example hostname with the one DigitalOcean assigned.
 
@@ -60,7 +62,7 @@ For a new project that needs its first admin, also set `MOBICLUES_ADMIN_EMAIL` a
    curl --fail-with-body "$API_URL/v1/meta"
    ```
 
-   Expect HTTP 200 with `{"status":"ok","database":"ok","providers":"ok"}` from the first request. The second returns the API version and active model configuration. The health handler checks database connectivity and provider key presence. Verify Qdrant separately through a History retrieval turn. [Health and metadata handlers](../server/app/api/meta.py)
+   Expect HTTP 200 with `{"status":"ok","database":"ok","providers":"ok"}` from the first request. The second reports the curator as `text` and the renderer as `image`. Expect `gpt-5.6-luna` and `gpt-image-2`. Verify the tutor and scorer separately in new `ai_calls` rows after a probe and a scored photo. The health handler checks database connectivity and provider key presence. Verify Qdrant separately through a History retrieval turn. [Health and metadata handlers](../server/app/api/meta.py)
 
 3. **For a new backing environment**, open the web service’s **Console** at the component root and run `python -m scripts.publish_history`. The importer publishes the three History targets to Supabase and Qdrant. An existing Supabase/Qdrant pair with these revisions already published can proceed directly to the app check. The first embedding operation on a fresh instance needs outbound access for the configured FastEmbed weights and sufficient memory to load them. [Corpus publication workflow](supabase.md#publish-the-history-corpus)
 

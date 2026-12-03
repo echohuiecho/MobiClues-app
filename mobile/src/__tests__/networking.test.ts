@@ -120,11 +120,16 @@ describe('mock server', () => {
     const start = (key: string) => mock.startSession('food-culture', null, keyFrom(key), 'learning_v1');
     const fixed = await start('fixed');
     expect(fixed.current_clue?.text).toBe('Water changes inside me.');
+    expect((await mock.messages(fixed.id, null)).items[0].text).toBe(draft.pedagogy?.recall);
+    await mock.updateArtifact(draft.id, { pedagogy: { ...draft.pedagogy!, conceptual: 'How does heat change water?' } });
+    await mock.publishArtifact(draft.id);
     await mock.setTrackAssignment('food-culture', null);
     expect(await start('fixed')).toEqual(fixed);
     const next = await start('auto');
     expect(next.current_clue?.text).not.toBe(fixed.current_clue?.text);
     expect(await mock.session(fixed.id)).toEqual(fixed);
+    const followup = await mock.sendMessage(fixed.id, 'Cooking', null, keyFrom('reply'));
+    expect(followup.at(-1)?.text).toBe(draft.pedagogy?.conceptual);
     expect(JSON.stringify(await mock.listSessions())).not.toContain('Demo kettle');
   });
 
@@ -137,7 +142,7 @@ describe('mock server', () => {
     mock.grantAdmin();
     const opening = (await mock.messages(session.id, null)).items[0];
     const tags = await mock.teachingAnnotations(session.id);
-    expect(tags[opening.id][0]).toMatchObject({ role: 'Knowledge Checker', values: ['Opening probe', 1, 3] });
+    expect(tags[opening.id][0]).toMatchObject({ role: 'Knowledge Checker', values: ['Recall probe', 1, 3] });
     expect((await mock.teachingAnnotations(other.id))[opening.id]).toBeUndefined();
   });
 

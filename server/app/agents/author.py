@@ -7,7 +7,7 @@ from app.agents.schemas import ArtifactDraft
 from app.api.errors import APIError
 from app.providers.base import LLM, LLMResult, TextPart
 
-_PROMPT = Path(__file__).parent / "prompts" / "author.v1.md"
+_PROMPT = Path(__file__).parent / "prompts" / "author.v2.md"
 
 
 async def draft_artifact(

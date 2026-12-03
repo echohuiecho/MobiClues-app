@@ -11,7 +11,8 @@ def llm_for(settings: Settings, role: str) -> LLM:
     if name == "mock":
         return MockLLM()
     if name == "openai":
-        return OpenAILLM(settings.openai_api_key, settings.model_for(role))
+        model = settings.model_for(role)
+        return OpenAILLM(settings.openai_api_key, model, config=settings.openai_chat.get(model))
     if name == "gemini":
         return GeminiLLM(
             settings.gemini_api_key,

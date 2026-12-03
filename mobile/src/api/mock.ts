@@ -95,11 +95,11 @@ export class MockApiClient implements ApiClient {
   private delayMs = 0;
   private clock = 0;
   private drafts: AdminArtifact[] = [];
-  private publishedTargets = new Map<string, { card: Reveal['artifact']; riddle: string }>([
+  private publishedTargets = new Map<string, { card: Reveal['artifact']; riddle: string; pedagogy?: AdminArtifact['pedagogy'] }>([
     ['artifact-steamer', { card: clone(revealFixture.artifact), riddle: learningFixture.current_clue.text }],
   ]);
   private fixedTargets = new Map<string, string>();
-  private assignments = new Map<string, { owner: string; artifactId: string; card: Reveal['artifact'] }>();
+  private assignments = new Map<string, { owner: string; artifactId: string; card: Reveal['artifact']; pedagogy?: AdminArtifact['pedagogy'] }>();
   private accounts = new Map<string, { user: User; password: string }>();
 
   constructor() {
@@ -270,8 +270,9 @@ export class MockApiClient implements ApiClient {
       const [artifactId, target] = candidates.find(([id]) => id === fixed) ?? first;
       created.theme = target.card.theme;
       created.current_clue.text = target.riddle;
-      this.assignments.set(created.id, { owner: this.user.id, artifactId, card: clone(target.card) });
-      messages.push({ ...this.agentLine('tutor', 'What do you already know about this topic?'), entry_type: 'probe' });
+      this.assignments.set(created.id, { owner: this.user.id, artifactId, card: clone(target.card), pedagogy: target.pedagogy });
+      const recall = target.pedagogy?.recall ?? 'What everyday activity does the riddle remind you of?';
+      messages.push({ ...this.agentLine('tutor', recall), entry_type: 'probe' });
     }
     this.sessions.set(created.id, { owner: this.user.id, state: created, messages, fusedRound: null, reveal: null });
     return this.store(key, fingerprint, created);
@@ -618,7 +619,8 @@ export class MockApiClient implements ApiClient {
     for (const msg of record.messages) {
       if (msg.role === 'user') { attached = !!msg.attachment; continue; }
       if (msg.entry_type === 'probe') {
-        tags[msg.id] = [{ role: 'Knowledge Checker', label: '{{0}} {{1}} of {{2}}', values: ['Opening probe', ++probes, 3] }];
+        const label = ['Recall probe', 'Conceptual probe', 'Applied probe'][probes];
+        tags[msg.id] = [{ role: 'Knowledge Checker', label: '{{0}} {{1}} of {{2}}', values: [label, ++probes, 3] }];
       } else if (msg.entry_type === 'answer' || msg.entry_type === 'debrief') {
         tags[msg.id] = [{ role: 'Answer Generator', label: attached ? 'Attached item discussed' : 'Tutor reply' }];
       } else if (msg.entry_type === 'simulated_peer' && msg.peer_number) {
@@ -676,6 +678,16 @@ export class MockApiClient implements ApiClient {
     await this.pause();
     this.requireAdmin();
     const created: AdminArtifact = {
+      pedagogy: {
+        topic: 'Daily routines',
+        objectives: 'Connect familiar activities to the features of everyday objects.',
+        concepts: 'Purpose, shape and use',
+        context: 'People adapt objects to make repeated tasks easier.',
+        restricted_facts: [],
+        recall: 'What task do you repeat every day?',
+        conceptual: 'How could an object make that task easier?',
+        applied: 'What would you change about an object you use every day?',
+      },
       reading_text: '',
       id: `draft-${this.drafts.length + 1}`,
       name_en: 'Draft artifact',
@@ -733,6 +745,7 @@ export class MockApiClient implements ApiClient {
     this.publishedTargets.set(id, {
       card: { name: row.name_en, theme: row.theme, summary: row.summary, sources: clone(row.sources), image_url: `/v1/artifacts/${id}/image` },
       riddle: row.clue_ladder[0],
+      pedagogy: row.pedagogy ? clone(row.pedagogy) : null,
     });
     row.status = 'published';
     return clone(row);
@@ -816,7 +829,11 @@ export class MockApiClient implements ApiClient {
         learning.phase = 'discovery';
         emit('answer', 'Which everyday object could help you explore that idea?');
       } else {
-        emit('probe', answered === 0 ? 'Why would that practice matter?' : 'How might that idea apply to an everyday object?');
+        const guide = this.assignments.get(session.id)?.pedagogy;
+        const question = answered === 0
+          ? guide?.conceptual ?? 'Which detail in the riddle suggests why someone might do that?'
+          : guide?.applied ?? 'How might that idea apply to an everyday object?';
+        emit('probe', question);
       }
     } else if (learning.phase === 'discovery') {
       if (action === 'close_round' && learning.can_close) {

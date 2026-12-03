@@ -294,27 +294,25 @@ async def start_session(
     run = None
     probe = None
     if study:
-        opening_readings = (
-            curated.readings(track_rows) if pin else tutoring.track_readings(db, artifact.theme)
-        )
         pinned_ids = [r.id for r in track_rows]
         pinned_target = pin.id if pin else None
-        run = TutorRun(settings, turn.id, opening_readings, [])
+        rules = tutoring.track_rules(db, artifact, track_rows)
+        if not rules.permits(artifact.clue_ladder[0]):
+            fail_turn(db, turn, "VALIDATION_ERROR")
+            raise APIError(422, "VALIDATION_ERROR", "Ask the teacher to revise the opening riddle")
+        run = TutorRun(settings, turn.id, {}, [], rules=rules)
+        context = tutoring.artifact_context(artifact) | {"round": 1}
+        tutoring.request_probe(context, artifact, 1, 3)
         result = await tutoring.execute(
             db,
             run,
             {
                 "action": "opening",
-                "context": tutoring.artifact_context(artifact) | {"round": 1},
+                "context": context,
             },
             turn,
         )
-        try:
-            probe = tutoring.safe_text(result["questions"][0], artifact)
-        except APIError as exc:
-            db.add_all(run.calls)
-            fail_turn(db, turn, exc.code)
-            raise
+        probe = result["questions"][0]
     row = SessionRow(
         assignment_no=assignment_no,
         multiple_sessions=multiple,

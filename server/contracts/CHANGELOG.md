@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Adaptive opening probes
+
+The teacher artifact response and patch accept an optional `pedagogy` object with the topic, objectives, concepts, approved context, restricted facts and three fallback questions. The learner API continues to deliver one probe per exchange.
+
 ## Teaching annotations
 
 Educators can read message-keyed inline tags for a learning session in their library with `GET /v1/admin/sessions/{session_id}/teaching-annotations`. The response contains short display labels and interpolation values.

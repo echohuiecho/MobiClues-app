@@ -20,6 +20,7 @@ from app.core.budget import ensure_budget
 from app.core.ids import uuid7
 from app.core.image_link import fetch_public_image
 from app.core.orchestrator import EmptyFinder
+from app.core.pedagogy import DisclosureRules, Pedagogy, guide_for
 from app.core.players import provision_player, public_user
 from app.core.supabase_auth import AuthClaims, get_auth
 from app.core.teaching_annotations import TeachingTag, teaching_annotations
@@ -172,6 +173,7 @@ class ArtifactCreate(BaseModel):
 
 
 class AdminArtifact(BaseModel):
+    pedagogy: Pedagogy | None = None
     reading_text: str = ""
     indexed_revision: str | None = None
     id: str
@@ -192,6 +194,7 @@ class AdminArtifact(BaseModel):
 
 
 class ArtifactPatch(BaseModel):
+    pedagogy: Pedagogy | None = None
     reading_text: str | None = Field(default=None, max_length=40000)
     name_en: str | None = Field(default=None, max_length=120)
     name_zh_hant: str | None = Field(default=None, max_length=120)
@@ -277,6 +280,7 @@ def _public(db: Session, row: Artifact) -> AdminArtifact:
     status: Literal["draft", "published"] = "published" if row.status == "published" else "draft"
     publication = db.get(CorpusPublication, row.id)
     return AdminArtifact(
+        pedagogy=guide_for(row),
         reading_text=row.reveal.get("reading_text", ""),
         indexed_revision=publication.revision_id if publication else None,
         id=row.id,
@@ -547,6 +551,7 @@ async def create_artifact(
         ),
         clue_ladder=[draft.opening_riddle],
         reveal={
+            "pedagogy": draft.pedagogy.model_dump(),
             "summary": draft.summary,
             "image": f"blobs/artifacts/{artifact_id}.jpg",
             "licence": "Admin-supplied picture of the object.",
@@ -604,6 +609,8 @@ def patch_artifact(
         row.clue_ladder = body.clue_ladder
     if body.reading_text is not None:
         row.reveal = dict(row.reveal) | {"reading_text": body.reading_text.strip()}
+    if body.pedagogy is not None:
+        row.reveal = dict(row.reveal) | {"pedagogy": body.pedagogy.model_dump()}
     if body.summary is not None:
         reveal = dict(row.reveal) if isinstance(row.reveal, dict) else {}
         reveal["summary"] = body.summary
@@ -688,6 +695,11 @@ def publish_artifact(
         or db.get(CorpusPublication, row.id) is not None
     )
     _assert_publishable(row, check_image=not curated_target)
+    others = [
+        curated.target(r) for r in curated.published(db, row.theme) if r.artifact_id != row.id
+    ]
+    rules = DisclosureRules.for_track([row, *others])
+    rules.validate_guide(guide_for(row), row.clue_ladder[0])
     if curated_target:
         # Save any repaired clues before external indexing.
         db.commit()

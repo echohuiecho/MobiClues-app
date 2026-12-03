@@ -28,11 +28,30 @@ merchant = "mock"
 author = "mock"
 
 [models]
-# Optional per-role overrides (e.g. openai_assessor) allow a stronger scoring model.
+# The paper assigns Terra only to relevance scoring. Keep auxiliary roles on the fallback.
 gemini_text = "gemini-3.5-flash"
 gemini_image = "gemini-3.1-flash-image"
 openai_text = "gpt-4.1"
+openai_curator = "gpt-5.6-luna"
+openai_alchemist = "gpt-5.6-luna"
+openai_tutor = "gpt-5.6-luna"
+openai_assessor = "gpt-5.6-terra"
 openai_image = "gpt-image-2"
+
+# Standard USD per million tokens. Estimate all prompt tokens at the uncached rate.
+[openai_chat."gpt-5.6-luna"]
+send_sampling = false
+input_per_million = 0.20
+output_per_million = 1.20
+
+[openai_chat."gpt-5.6-terra"]
+send_sampling = false
+input_per_million = 2.00
+output_per_million = 12.00
+
+[openai_chat."gpt-4.1"]
+input_per_million = 2.00
+output_per_million = 8.00
 
 [prompts]
 curator = "v1"
@@ -41,7 +60,7 @@ assessor = "v3"
 tutor = "v1"
 referee = "v1"
 merchant = "v1"
-author = "v1"
+author = "v2"
 
 [temperatures]
 curator = 0.2

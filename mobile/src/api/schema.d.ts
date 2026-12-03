@@ -728,6 +728,7 @@ export interface components {
     schemas: {
         /** AdminArtifact */
         AdminArtifact: {
+            pedagogy?: components["schemas"]["Pedagogy"] | null;
             /**
              * Reading Text
              * @default
@@ -807,6 +808,7 @@ export interface components {
         };
         /** ArtifactPatch */
         ArtifactPatch: {
+            pedagogy?: components["schemas"]["Pedagogy"] | null;
             /** Reading Text */
             reading_text?: string | null;
             /** Name En */
@@ -1167,6 +1169,25 @@ export interface components {
             messages: components["schemas"]["Message"][];
             /** Next */
             next?: string | null;
+        };
+        /** Pedagogy */
+        Pedagogy: {
+            /** Topic */
+            topic: string;
+            /** Objectives */
+            objectives: string;
+            /** Concepts */
+            concepts: string;
+            /** Context */
+            context: string;
+            /** Restricted Facts */
+            restricted_facts: string[];
+            /** Recall */
+            recall: string;
+            /** Conceptual */
+            conceptual: string;
+            /** Applied */
+            applied: string;
         };
         /** PlayerCreate */
         PlayerCreate: {

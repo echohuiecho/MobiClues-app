@@ -6,6 +6,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.api.errors import APIError
+from app.config import OpenAIChatConfig
 from app.providers.base import ImagePart, ImageResult, LLMResult, PlainTextReply, TextPart
 
 
@@ -15,8 +16,10 @@ class OpenAILLM:
         api_key: str,
         model: str,
         *,
+        config: OpenAIChatConfig | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
+        self.config = config
         self.api_key = api_key
         self.model = model
         self.transport = transport
@@ -43,7 +46,6 @@ class OpenAILLM:
                 content.append({"type": "image_url", "image_url": {"url": url}})
         payload: dict[str, object] = {
             "model": self.model,
-            "temperature": temperature,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": content},
@@ -58,8 +60,10 @@ class OpenAILLM:
         }
         if schema is PlainTextReply:
             del payload["response_format"]
-        if seed is not None:
-            payload["seed"] = seed
+        if self.config is None or self.config.send_sampling:
+            payload["temperature"] = temperature
+            if seed is not None:
+                payload["seed"] = seed
         started = time.perf_counter()
         async with httpx.AsyncClient(transport=self.transport) as client:
             response = await client.post(
@@ -79,13 +83,20 @@ class OpenAILLM:
         except (ValidationError, json.JSONDecodeError) as exc:
             raise APIError(502, "AI_UNAVAILABLE", "OpenAI returned an unreadable reply") from exc
         usage = body.get("usage", {})
+        inputs = int(usage.get("prompt_tokens", 0))
+        outputs = int(usage.get("completion_tokens", 0))
+        cost = 0.0
+        if self.config is not None:
+            cost = (
+                inputs * self.config.input_per_million + outputs * self.config.output_per_million
+            ) / 1_000_000
         return LLMResult(
             value=value,
             model_id=self.model,
             latency_ms=int((time.perf_counter() - started) * 1000),
-            input_tokens=int(usage.get("prompt_tokens", 0)),
-            output_tokens=int(usage.get("completion_tokens", 0)),
-            est_cost_usd=0.0,
+            input_tokens=inputs,
+            output_tokens=outputs,
+            est_cost_usd=cost,
         )
 
 

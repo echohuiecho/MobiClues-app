@@ -1,12 +1,26 @@
+import json
 from pathlib import Path
+from xml.etree import ElementTree
 
 import numpy as np
 import pytest
+from app.agents.tutoring import InitialAssessment, Peers, Probe, Reflection, Review
 from app.config import get_settings
 from app.core import curated
-from app.db.models import AgentDecision, AICall, CorpusPublication, CorpusRevision, SessionCorpus
+from app.core.pedagogy import DisclosureRules, guide_for, history_guides
+from app.db.models import (
+    AgentDecision,
+    AICall,
+    CorpusPublication,
+    CorpusRevision,
+    Message,
+    SessionCorpus,
+    Turn,
+)
 from app.db.session import get_engine
 from app.providers import corpus_vectors as vectors
+from app.providers.base import PlainTextReply
+from app.providers.mock import MockLLM
 from qdrant_client import QdrantClient
 from scripts.publish_history import main as publish_history
 from sqlalchemy import func, select
@@ -28,7 +42,7 @@ class Encoder:
         return iter([self.vector])
 
 
-def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def history_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     client, _ = _client(tmp_path, monkeypatch, admin=True)
     monkeypatch.setattr(vectors, "connect", lambda _: QdrantClient(path=str(tmp_path / "index")))
     monkeypatch.setattr(
@@ -36,6 +50,145 @@ def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest
     )
     monkeypatch.setattr(vectors, "image_encoder", lambda _: Encoder(512))
     publish_history()
+    return client
+
+
+def test_adaptive_probes_and_track_secrecy(tmp_path, monkeypatch):
+    client = history_client(tmp_path, monkeypatch)
+    client.post("/v1/consent")
+    assignment = "/v1/admin/learning-tracks/history/assignment"
+    original = MockLLM._value
+    prompts = []
+    assessed = []
+    leak = "Where were the Lewis Chessmen discovered?"
+    olduvai = "olduvai-stone-chopping-tool"
+
+    def simulate(provider, schema, system, parts, digest):
+        result = original(provider, schema, system, parts, digest)
+        if schema in (Probe, InitialAssessment):
+            block = ElementTree.fromstring("<root>" + parts[0].text + "</root>")
+            inputs = json.loads(block.findtext("turn_data"))
+            if schema is InitialAssessment:
+                assessed.append(inputs["probe_evidence"]["questions"])
+            else:
+                prompts.append((system, block))
+                if "Planning ahead" in system:
+                    if result.level == "recall":
+                        result.text = leak
+                    if result.level == "applied":
+                        result.text = "How would you organise a football tournament?"
+        if schema is Review and "football tournament" in parts[0].text:
+            result.allowed = [False]
+        if schema is PlainTextReply:
+            result.text = "Look at the Rhind—Mathematical Papyrus."
+        if schema is Peers:
+            result.turns[0].text = "路易斯棋子"
+            result.turns[1].text = "Compare the Early Writing Tablet."
+        if schema is Reflection:
+            result.text = "What did you learn about Norway and ivory?"
+        return result
+
+    monkeypatch.setattr(MockLLM, "_value", simulate)
+    for target, guide in history_guides().items():
+        assert client.put(assignment, json={"fixed_artifact_id": target}).status_code == 204
+        start = client.post(
+            "/v1/sessions",
+            json={"theme": "history", "workflow": "learning_v1", "multiple_sessions": True},
+            headers=headers("open-" + target, 1),
+        )
+        assert start.status_code == 201, start.text
+        sid = start.json()["id"]
+        route = f"/v1/sessions/{sid}/messages"
+        first = client.get(route).json()["messages"][0]["text"]
+        assert first == guide.recall
+        system, block = prompts[-1]
+        assert guide.topic in system and guide.context in system
+        assert all(
+            name not in system + ElementTree.tostring(block, encoding="unicode")
+            for name in [
+                "Lewis Chessmen",
+                "Olduvai Stone Chopping Tool",
+                "Rhind Mathematical Papyrus",
+            ]
+        )
+        assert json.loads(block.findtext("passages")) == {}
+        if target != olduvai:
+            continue
+        root = route
+
+    def send(key, text, version, **options):
+        result = client.post(root, json={"text": text, **options}, headers=headers(key, version))
+        assert result.status_code == 200, result.text
+        return result.json()["messages"]
+
+    second = send("unsure", "I don't know", 1)
+    assert second[-1]["text"].startswith("That's okay.")
+    assert json.loads(prompts[-1][1].findtext("learner_message")) == "I don't know"
+    assert send("unsure", "I don't know", 1) == second
+    assert len(prompts) == 4
+    third = send("reason", "I pack early to save time.", 2)
+    assert third[-1]["text"] == history_guides()[olduvai].applied
+    assert json.loads(prompts[-1][1].findtext("learner_message")) == "I pack early to save time."
+    assert "I don't know" in prompts[-1][1].findtext("history")
+    send("apply", "My lunchbox keeps food ready.", 3)
+    assert [q["text"] for q in assessed[0]] == [
+        history_guides()[olduvai].recall,
+        second[-1]["text"],
+        third[-1]["text"],
+    ]
+    assert assessed[0][1]["supported"]
+    replies = send("compare", "Can we compare?", 4, peers=True, reflection=True)
+    assert "Early Writing Tablet" in str(replies)
+    assert all(
+        term not in client.get(root).text
+        for term in ["Lewis Chessmen", "Rhind", "路易斯棋子", "Norway", "football tournament"]
+    )
+
+    # A pre-upgrade disclosure stays private on history reads and idempotent replay.
+    with Session(get_engine()) as db:
+        row = db.get_one(Message, second[-1]["id"])
+        row.text = leak
+        turn = db.get_one(Turn, row.turn_id)
+        saved = json.loads(json.dumps(turn.response_json))
+        saved["body"]["messages"][-1]["text"] = leak
+        turn.response_json = saved
+        db.commit()
+    assert leak not in client.get(root).text
+    assert leak not in str(send("unsure", "I don't know", 1))
+
+
+def test_teacher_context_is_private_and_versioned(tmp_path, monkeypatch):
+    client = history_client(tmp_path, monkeypatch)
+    route = "/v1/admin/artifacts/lewis-chessmen"
+    guide = client.get(route).json()["pedagogy"]
+    old_revision = client.get(route).json()["indexed_revision"]
+    with Session(get_engine()) as db:
+        old = curated.target(db.get_one(CorpusRevision, old_revision))
+        old.reveal = {k: v for k, v in old.reveal.items() if k != "pedagogy"}
+        assert guide_for(old).model_dump() == guide
+    guide["recall"] = "Where did the Ahmes papyrus come from?"
+    assert client.patch(route, json={"pedagogy": guide}).status_code == 200
+    assert client.post(route + "/publish").status_code == 422
+    guide["recall"] = "Which games let people take different roles?"
+    guide["restricted_facts"].append("island + carved figures")
+    assert client.patch(route, json={"pedagogy": guide}).json()["pedagogy"] == guide
+    published = client.post(route + "/publish")
+    assert published.status_code == 200, published.text
+    with Session(get_engine()) as db:
+        updated = curated.target(db.get_one(CorpusRevision, published.json()["indexed_revision"]))
+        assert guide_for(updated).model_dump() == guide
+        assert (
+            guide_for(curated.target(db.get_one(CorpusRevision, old_revision))).recall
+            != guide["recall"]
+        )
+        rules = DisclosureRules.for_track([updated])
+        assert not rules.permits("LEWIS—ＣＨＥＳＳＭＥＮ")
+        assert not rules.permits("What about carved figures?", "Imagine an island.")
+        assert rules.permits("What roles might people play on an island?")
+
+
+def test_history_publication_search_and_pins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    client = history_client(tmp_path, monkeypatch)
     publish_history()
     with Session(get_engine()) as db:
         assert db.scalar(select(func.count()).select_from(CorpusRevision)) == 3

@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.core.pedagogy import Pedagogy
+
 
 class SceneComponent(BaseModel):
     title: str = Field(max_length=60)
@@ -132,6 +134,7 @@ class DraftCalibration(BaseModel):
 
 
 class ArtifactDraft(BaseModel):
+    pedagogy: Pedagogy
     name: DraftName
     aliases: list[str] = Field(min_length=1, max_length=8)
     theme: str = Field(min_length=1, max_length=40)

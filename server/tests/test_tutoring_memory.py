@@ -129,8 +129,13 @@ def test_three_round_tutoring_memory(tmp_path: Path, monkeypatch: pytest.MonkeyP
         assert db.scalars(select(Message.text).where(Message.turn_id == final_turn)).all() == [
             question
         ]
-        trace = db.scalars(select(AgentDecision).where(AgentDecision.turn_id == final_turn)).one()
-        assert trace.node == "reflection" and trace.prompt_version == "tutoring-v2"
+        final_nodes = {
+            d.node: d
+            for d in db.scalars(select(AgentDecision).where(AgentDecision.turn_id == final_turn))
+        }
+        assert final_nodes["review"].output["allowed"] == [True]
+        trace = final_nodes["reflection"]
+        assert trace.prompt_version == "tutoring-v4"
         assert trace.output["text"] == question
         assert len(db.scalars(select(Assessment)).all()) == 4
         decisions = db.scalars(select(AgentDecision)).all()
@@ -225,12 +230,60 @@ def test_roles_receive_shared_prefix_and_isolated_turn_data():
         }
         system, dynamic = run.prompt(key, state, ["chapter"])
         assert system.startswith("You are one agent inside MobiClues")
-        assert f"ROLE: {role}" in system and "Private reference" in system
+        assert f"ROLE: {role}" in system
+        assert ("Private reference" in system) == (key == "answer")
+        assert ("Secret target" in system) == (key == "answer")
         assert "{{" not in system + dynamic and learner_text not in system
         root = ElementTree.fromstring("<root>" + dynamic + "</root>")
         assert len(root.findall("state")) == 1 and "ACTIVE" in root.findtext("state")
         assert json.loads(root.findtext("learner_message")) == learner_text
-        assert json.loads(root.findtext("passages")) == {"chapter": "A cited fact."}
+        assert json.loads(root.findtext("passages")) == (
+            {"chapter": "A cited fact."} if key == "answer" else {}
+        )
+
+
+def test_review_failure_retries_without_advancing_or_exposing_a_rejected_example(
+    tmp_path, monkeypatch
+):
+    from app.agents.tutoring import Review
+    from app.providers.mock import MockLLM
+
+    client = _client(tmp_path, monkeypatch)
+    client.post("/v1/consent")
+    started = client.post(
+        "/v1/sessions", json={"workflow": "learning_v1"}, headers=headers("start", 1)
+    )
+    root = "/v1/sessions/" + started.json()["id"]
+    original = MockLLM._value
+    attempts = 0
+
+    def review(provider, schema, system, parts, digest):
+        nonlocal attempts
+        if schema is Review:
+            attempts += 1
+            if attempts == 1:
+                raise RuntimeError("Review unavailable")
+            return Review(allowed=[False], example_safe=False)
+        return original(provider, schema, system, parts, digest)
+
+    monkeypatch.setattr(MockLLM, "_value", review)
+
+    def answer():
+        return client.post(
+            root + "/messages", json={"text": "I'm unsure"}, headers=headers("retry", 1)
+        )
+
+    assert answer().status_code == 502
+    assert client.get(root).json()["version"] == 1
+    assert len(client.get(root + "/messages").json()["messages"]) == 1
+    accepted = answer()
+    assert accepted.status_code == 200
+    assert (
+        accepted.json()["messages"][-1]["text"]
+        == "Why might someone need what the riddle describes?"
+    )
+    assert answer().json() == accepted.json()
+    assert attempts == 2
 
 
 def test_existing_two_probe_opening_can_complete(tmp_path, monkeypatch):
@@ -246,7 +299,8 @@ def test_existing_two_probe_opening_can_complete(tmp_path, monkeypatch):
         row.output = {"questions": ["A prior question?", "How would you apply it?"]}
         db.commit()
     first = client.post(root + "/messages", json={"text": "One idea"}, headers=headers("one", 1))
-    assert first.json()["messages"][-1]["text"] == "How would you apply it?"
+    assert first.json()["messages"][-1]["entry_type"] == "probe"
+    assert first.json()["messages"][-1]["text"] != "How would you apply it?"
     second = client.post(
         root + "/messages", json={"text": "An application"}, headers=headers("two", 2)
     )

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.tutoring import Diagnosis, TutorRun, TutorState
@@ -16,6 +16,7 @@ from app.core.budget import spent_today
 from app.core.idempotency import fail_turn
 from app.core.ids import uuid7
 from app.core.learning_rounds import LearningProgress
+from app.core.pedagogy import LEVELS, DisclosureRules, guide_for
 from app.db.models import (
     AgentDecision,
     Artifact,
@@ -33,7 +34,7 @@ from app.db.models import (
 )
 from app.db.models import Message as MessageRow
 from app.db.models import Session as Game
-from app.safety.leak import leaks_name
+from app.safety.photo_advice import repeats_sensitive_suggestion
 from app.storage.blobs import get_blob
 from app.storage.store import StorageError, get_blob_store
 
@@ -74,20 +75,70 @@ def track_readings(db: Session, theme: str) -> dict[str, str]:
     }
 
 
-def safe_text(text: str, artifact: Artifact) -> str:
-    aliases = [artifact.id, artifact.name_zh_hant, *artifact.aliases]
-    if (
-        text.strip()
-        and not any(
-            label in text.upper() for label in ("NO_KNOWLEDGE", "SOME_KNOWLEDGE", "KNOWLEDGEABLE")
+def track_rules(db: Session, artifact: Artifact, rows: list[CorpusRevision]) -> DisclosureRules:
+    targets = (
+        [curated.target(row) for row in rows]
+        if rows
+        else list(
+            db.scalars(
+                select(Artifact).where(
+                    Artifact.theme == artifact.theme, Artifact.status == "published"
+                )
+            )
         )
-        and not leaks_name(text, artifact.name_en, aliases)
-    ):
-        return text
-    for fallback in ("Which feature supports your idea?", "What would you try next?"):
-        if not leaks_name(fallback, artifact.name_en, aliases):
-            return fallback
-    raise APIError(502, "AI_UNAVAILABLE", "The tutor could not produce a safe reply")
+    )
+    return DisclosureRules.for_track([artifact, *targets])
+
+
+def session_targets(db: Session, game: Game) -> tuple[Artifact, list[CorpusRevision]]:
+    pin = db.get(SessionCorpus, game.id)
+    if not pin:
+        return db.get_one(Artifact, game.artifact_id), []
+    rows = list(
+        db.scalars(
+            select(CorpusRevision)
+            .where(CorpusRevision.id.in_(pin.track_revisions))
+            .order_by(CorpusRevision.artifact_id)
+        )
+    )
+    return curated.target(db.get_one(CorpusRevision, pin.target_revision)), rows
+
+
+def protect_history(
+    artifact: Artifact, rules: DisclosureRules, dialogue: list[dict[str, Any]]
+) -> None:
+    """Mask old disclosures when reading active chats, preserving the original study records."""
+    previous = artifact.clue_ladder[0]
+    learner = ""
+    probe_no = 0
+    for line in dialogue:
+        if line["role"] != "agent":
+            learner = line["text"]
+            continue
+        is_probe = line["type"] == "probe"
+        if not rules.permits(line["text"], previous) or repeats_sensitive_suggestion(
+            line["text"], learner
+        ):
+            preferred = "Which detail connects your idea to the riddle?"
+            if is_probe and probe_no < len(LEVELS):
+                preferred = getattr(guide_for(artifact), LEVELS[probe_no])
+                if repeats_sensitive_suggestion(preferred, learner):
+                    preferred = "Which feature supports your idea?"
+            line["text"] = rules.fallback(preferred, previous)
+            line["replaced"] = True
+        previous += " " + line["text"]
+        if is_probe:
+            probe_no += 1
+
+
+def request_probe(context: dict[str, Any], artifact: Artifact, position: int, total: int) -> None:
+    level = "applied" if position == total else LEVELS[position - 1]
+    context["probe"] = {
+        "level": level,
+        "position": position,
+        "total": total,
+        "example": getattr(guide_for(artifact), level),
+    }
 
 
 def save_trace(db: Session, run: TutorRun) -> None:
@@ -270,11 +321,18 @@ def artifact_context(artifact: Artifact) -> dict[str, Any]:
         "riddle": artifact.clue_ladder[0],
         "artifact_title": artifact.name_en,
         "artifact_reference": artifact.reveal.get("reading_text") or artifact.reveal["summary"],
+        "teaching": guide_for(artifact).teaching_context(),
+        "source_revision": artifact.corpus_version,
     }
 
 
 def conversation_context(
-    db: Session, artifact: Artifact, snapshot: SessionRound, cards: list[dict[str, Any]], text: str
+    db: Session,
+    artifact: Artifact,
+    snapshot: SessionRound,
+    cards: list[dict[str, Any]],
+    text: str,
+    rules: DisclosureRules | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     recent = list(
         reversed(
@@ -283,11 +341,10 @@ def conversation_context(
                 .outerjoin(LearningAction, LearningAction.turn_id == MessageRow.turn_id)
                 .where(MessageRow.session_id == snapshot.session_id)
                 .order_by(MessageRow.created_at.desc(), MessageRow.id.desc())
-                .limit(30)
             ).all()
         )
     )
-    dialogue = [
+    dialogue: list[dict[str, Any]] = [
         {
             "role": m.role,
             "type": m.entry_type,
@@ -297,11 +354,16 @@ def conversation_context(
         }
         for m, n in recent
     ]
+    if rules:
+        protect_history(artifact, rules, dialogue)
+    previous_text = " ".join(m["text"] for m in dialogue if m["role"] == "agent")
+    dialogue = dialogue[-30:]
     prior = db.get(Assessment, snapshot.assessment_turn_id) if snapshot.assessment_turn_id else None
     context = artifact_context(artifact) | {
         "round": snapshot.round_no,
         "text": text,
         "dialogue": dialogue,
+        "previous_text": previous_text,
         "inventory": cards,
         "prior_rationale": prior.rationale if prior else None,
         "misconceptions": prior.misconceptions if prior else [],
@@ -310,7 +372,10 @@ def conversation_context(
             "dialogue": [m for m in dialogue if m["round"] == snapshot.round_no],
         },
     }
-    return context, {"message_ids": [m.id for m, _ in recent], "item_ids": [c["id"] for c in cards]}
+    return context, {
+        "message_ids": [m.id for m, _ in recent[-30:]],
+        "item_ids": [c["id"] for c in cards],
+    }
 
 
 async def learning_chat(
@@ -329,21 +394,11 @@ async def learning_chat(
             raise APIError(422, "VALIDATION_ERROR", "Plan two different objects at round one close")
         if not set(pair) <= {c["id"] for c in cards if c["origin"] == "capture"}:
             raise APIError(403, "ITEM_NOT_OWNED", "Choose photos from this session")
-    artifact = db.get_one(Artifact, game.artifact_id)
-    pin = db.get(SessionCorpus, game_id)
-    rows = []
-    if pin:
-        artifact = curated.target(db.get_one(CorpusRevision, pin.target_revision))
-        rows = list(
-            db.scalars(
-                select(CorpusRevision)
-                .where(CorpusRevision.id.in_(pin.track_revisions))
-                .order_by(CorpusRevision.artifact_id)
-            )
-        )
-    readings = curated.readings(rows) if pin else track_readings(db, artifact.theme)
+    artifact, rows = session_targets(db, game)
+    rules = track_rules(db, artifact, rows)
+    readings = curated.readings(rows) if rows else track_readings(db, artifact.theme)
     owner = game.user_id
-    context, ids = conversation_context(db, artifact, snapshot, cards, body.text)
+    context, ids = conversation_context(db, artifact, snapshot, cards, body.text, rules)
     if body.planned_pair_ids:
         ids["planned_pair_ids"] = list(body.planned_pair_ids)
     ids["learner_turn_id"] = turn_id
@@ -376,39 +431,48 @@ async def learning_chat(
         previous,
         attachment,
         retrieval=curated.retriever(settings, rows) if rows else None,
+        rules=rules,
     )
     graph_action: str = action
-    followup: str | None = None
     if action == "probe_answer":
-        answered = (
-            db.scalar(
-                select(func.count())
-                .select_from(LearningAction)
-                .where(
-                    LearningAction.session_id == game_id, LearningAction.action == "probe_answer"
-                )
-            )
-            or 0
+        openings = list(
+            db.scalars(decisions.where(AgentDecision.node == "opening").order_by(AgentDecision.id))
         )
-        opening = db.scalar(decisions.where(AgentDecision.node == "opening"))
-        if opening is None:
-            # A revision-008/009 opening snapshot may predate stored probes.
+        probes = [m for m in context["dialogue"] if m["type"] == "probe"]
+        shown = [m["text"] for m in probes]
+        # Older sessions stored two or three planned probes together. Keep their length,
+        # replace unseen questions and assess only the wording actually displayed.
+        first = openings[0].output if openings else {}
+        total = first.get("total", len(first.get("questions", [])) or 3)
+        if len(shown) < total:
             graph_action = "opening"
-            action = "opening"
+            request_probe(context, artifact, len(shown) + 1, total)
         else:
-            questions = opening.output["questions"]
-            if answered + 1 < len(questions):
-                following = questions[answered + 1]
-                followup = following if isinstance(following, str) else following["text"]
-            else:
-                graph_action = "diagnose"
-                ids["probe_count"] = len(questions)
-                # Older openings persisted just the question text.
-                context["probe_evidence"] = {
-                    "questions": questions,
-                    "dialogue": context["dialogue"],
-                    "latest_answer": body.text,
+            graph_action = "diagnose"
+            ids["probe_count"] = total
+            evidence = [{"text": text} for text in shown]
+            for opening in openings:
+                start = opening.output.get("position", 1) - 1
+                for i, question in enumerate(opening.output["questions"], start):
+                    if (
+                        i < len(shown)
+                        and isinstance(question, dict)
+                        and question["text"] == shown[i]
+                    ):
+                        evidence[i] = question
+            answers = [m["text"] for m in context["dialogue"] if m["type"] == "probe_answer"] + [
+                body.text
+            ]
+            paired = [
+                question
+                | {
+                    "level": question.get("level", "applied" if i == total - 1 else LEVELS[i]),
+                    "answer": answer,
+                    "replaced": probes[i].get("replaced", False),
                 }
+                for i, (question, answer) in enumerate(zip(evidence, answers, strict=True))
+            ]
+            context["probe_evidence"] = {"questions": paired, "latest_answer": body.text}
     state: TutorState = {
         "action": graph_action,
         "context": context,
@@ -426,13 +490,12 @@ async def learning_chat(
             ) from exc
         if run.picture is None:
             raise APIError(503, "AI_UNAVAILABLE", "The attached image could not be loaded")
-    result = await execute(db, run, state, turn) if followup is None else state
+    result = await execute(db, run, state, turn)
     try:
         game = db.get_one(Game, game_id)
         if game.version != version or game.status != "active":
             raise APIError(409, "VERSION_CONFLICT", "The session moved on")
         snapshot = db.get_one(SessionRound, (game_id, round_no))
-        artifact = curated.assigned(db, game_id, db.get_one(Artifact, game.artifact_id))
         turn = db.get_one(Turn, turn_id)
         game.version += 1
         db.add(
@@ -451,7 +514,7 @@ async def learning_chat(
                     db,
                     game_id,
                     turn_id,
-                    safe_text(text, artifact),
+                    text,
                     entry,
                     now + timedelta(microseconds=len(outputs)),
                     peer=peer,
@@ -473,8 +536,6 @@ async def learning_chat(
             )
         if graph_action == "opening":
             emit(result["questions"][0], "probe")
-        elif followup:
-            emit(followup, "probe")
         elif action == "close_round":
             emit(
                 "Choose your final discovery."

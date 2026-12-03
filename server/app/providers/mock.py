@@ -27,6 +27,7 @@ from app.agents.schemas import (
     ScoreCard,
     TutorReply,
 )
+from app.core.pedagogy import Pedagogy
 from app.providers.base import ImagePart, ImageResult, LLMResult, TextPart
 
 _DESCRIPTION = (
@@ -102,42 +103,47 @@ class MockLLM:
             Peers,
             PeerTurn,
             Probe,
-            Probes,
             Queries,
             Reflection,
+            Review,
             UpdatedAssessment,
         )
         from app.providers.base import PlainTextReply
 
         text = _text(parts)
-        if schema is Probes:
-            return Probes(
-                questions=[
-                    Probe(
-                        level="recall",
-                        text="What do you already know about this topic?",
-                        expected_points=["Describe a practice."],
-                    ),
-                    Probe(
-                        level="conceptual",
-                        text="Why would this practice matter?",
-                        expected_points=["Explain its purpose."],
-                    ),
-                    Probe(
-                        level="applied",
-                        text="How might an everyday object illustrate that idea?",
-                        expected_points=["Give an example."],
-                    ),
-                ]
+        if schema is Review:
+            return Review(allowed=[True for _ in json.loads(text)["candidates"]], example_safe=True)
+        if schema is Probe:
+            block = ElementTree.fromstring("<root>" + text + "</root>")
+            request = json.loads(block.findtext("turn_data") or "{}")["probe"]
+            answer = json.loads(block.findtext("learner_message") or '""')
+            unsure = answer.lower().replace("’", "'") in {"i don't know", "not sure"}
+            return Probe(
+                level=request["level"],
+                text=("That's okay. " if unsure else "") + request["example"],
+                expected_points=["Explain a connection to everyday experience."],
+                supported=unsure,
             )
         if schema is InitialAssessment:
+            block = ElementTree.fromstring("<root>" + text + "</root>")
+            questions = json.loads(block.findtext("turn_data") or "{}")["probe_evidence"][
+                "questions"
+            ]
             return InitialAssessment(
                 label="SOME_KNOWLEDGE",
                 rationale="The learner proposed an example.",
+                major_misconception=False,
                 misconceptions=[],
                 per_question=[
-                    Judgement(level=lev, judgement="partial", evidence="an example")
-                    for lev in ["recall", "conceptual", "applied"]
+                    Judgement(
+                        level=q["level"],
+                        judgement="partial",
+                        evidence=q["answer"],
+                        contribution="assisted",
+                        new_idea="",
+                        help_given="Example" if q.get("supported") else "",
+                    )
+                    for q in questions
                 ],
                 confidence="medium",
             )
@@ -147,6 +153,8 @@ class MockLLM:
                 rationale="The learner compared their creations.",
                 changed=False,
                 evidence=["compared creations"],
+                independent_evidence=[],
+                independent_transfer=False,
                 open_misconceptions=[],
                 confidence="medium",
             )
@@ -304,6 +312,16 @@ def _artifact_draft() -> ArtifactDraft:
         "service so the next pot tastes the same as the first."
     )
     return ArtifactDraft(
+        pedagogy=Pedagogy(
+            topic="Keeping supplies fresh",
+            objectives="Connect storage choices to a daily routine.",
+            concepts="Storage, freshness, repeated use",
+            context="Shops keep ingredients ready for repeated use throughout the day.",
+            restricted_facts=[],
+            recall="How do you keep food fresh at home?",
+            conceptual="Why might a busy shop organise supplies differently from a household?",
+            applied="How would you organise ingredients for a school event?",
+        ),
         name=DraftName(en="Harbour tea caddy", zh_hant="茶葉罐"),
         aliases=["leaf tin"],
         theme="food-culture",

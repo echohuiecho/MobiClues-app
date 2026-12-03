@@ -16,6 +16,7 @@ from app.api.errors import APIError
 from app.config import Settings, VectorConfig
 from app.core.budget import ensure_budget
 from app.core.idempotency import request_hash
+from app.core.pedagogy import guide_for
 from app.db.models import AICall, Artifact, CorpusPublication, CorpusRevision, SessionCorpus
 from app.db.supabase_rpc import StaleWriteError
 from app.providers import corpus_vectors as vectors
@@ -46,7 +47,7 @@ def sections(text: str) -> list[str]:
 
 
 def document(row: Artifact) -> dict[str, Any]:
-    return {
+    fields = {
         field: getattr(row, field)
         for field in (
             "name_en",
@@ -59,6 +60,8 @@ def document(row: Artifact) -> dict[str, Any]:
             "sources",
         )
     }
+    fields["reveal"] = {**row.reveal, "pedagogy": guide_for(row).model_dump()}
+    return fields
 
 
 def published(db: Session, track: str | None = None) -> list[CorpusRevision]:

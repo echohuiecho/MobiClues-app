@@ -1,0 +1,28 @@
+# Teaching summaries of the corresponding chapters cited in targets.yaml.
+lewis-chessmen:
+  topic: Games and social roles
+  objectives: Explain how a game can represent a society through roles and rules.
+  concepts: Games, symbols, differences in status, actions allowed by a role.
+  context: People can use familiar roles in games. Clothing, size and position can show differences in responsibility or power.
+  restricted_facts: [Isle of Lewis, Lewis chess, 路易斯棋, 刘易斯棋, 劉易斯棋, 路易斯西洋棋, Outer Hebrides, walrus ivory + chess, Norway + ivory, walrus + 1200, chess + 1831]
+  recall: What games have you played where different characters have different roles?
+  conceptual: Imagine a game where everyone has a different job. How could the rules show who has more power?
+  applied: If you made a game about your school, how would you show the different roles people have?
+olduvai-stone-chopping-tool:
+  topic: Planning ahead and adapting everyday objects
+  objectives: Connect preparation and material choices to evidence of human planning.
+  concepts: Everyday needs, preparation, shape, material, traces of deliberate changes.
+  context: People sometimes prepare objects before they need them. An object's shape and marks can give clues about what someone intended to do.
+  restricted_facts: [Olduvai, Oldupai, 奧杜威, 奥杜威, 奧杜瓦伊, 奥杜瓦伊, Tanzania + two million, Tanzania + marrow, flake + marrow]
+  recall: What do people sometimes prepare before they know when they will need it?
+  conceptual: Imagine packing for a picnic. Why might you prepare something today that you may only need tomorrow?
+  applied: Look around you. Which everyday object shows that someone planned ahead, and what detail gives you that idea?
+rhind-mathematical-papyrus:
+  topic: Everyday mathematics and record keeping
+  objectives: Explain how calculations and written records help people share supplies fairly.
+  concepts: Counting, equal shares, practical arithmetic, recording quantities.
+  context: Communities use mathematics to divide supplies and record quantities. Written examples help others check or learn a method.
+  restricted_facts: [Rhind, Ahmes, Ahmose, 萊因德, 莱因德, 蘭德數學, 兰德数学, papyrus + arithmetic, papyrus + mathematics, papyrus + mathematical, scroll + 84, Egyptian + 84 problems]
+  recall: What do you think ancient communities used mathematics for?
+  conceptual: Imagine sharing food among several families. How might keeping a record help you check that the shares are fair?
+  applied: How would you show a friend how to divide today's supplies so someone else could check your calculation?

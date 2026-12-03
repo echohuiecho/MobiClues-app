@@ -96,6 +96,8 @@ def teaching_annotations(db: Session, session_id: str) -> dict[str, list[Teachin
     prior = None
     questions = []
     probe_no = 0
+    probe_total = 0
+    offset = 0
     for message, action in rows:
         turn = message.turn_id
         if not turn:
@@ -111,6 +113,8 @@ def teaching_annotations(db: Session, session_id: str) -> dict[str, list[Teachin
             if opening := decisions.get("opening"):
                 questions = opening.output.get("questions", [])
                 probe_no = 0
+                offset = opening.output.get("position", 1) - 1
+                probe_total = opening.output.get("total", len(questions))
             if probe_no < len(questions):
                 question = questions[probe_no]
                 kind = question.get("level") if isinstance(question, dict) else None
@@ -124,8 +128,8 @@ def teaching_annotations(db: Session, session_id: str) -> dict[str, list[Teachin
                         "Knowledge Checker",
                         "{{0}} {{1}} of {{2}}",
                         label,
-                        probe_no + 1,
-                        len(questions),
+                        offset + probe_no + 1,
+                        probe_total,
                     )
                 )
             probe_no += 1

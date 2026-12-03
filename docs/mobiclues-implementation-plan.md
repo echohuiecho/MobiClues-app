@@ -1,6 +1,6 @@
 # MobiClues three-round implementation plan
 
-Status — in progress, 1 December 2026. Scope covers the Expo app, FastAPI, the shared contract, and Supabase Postgres in development and production. The Chat, Inventory and Profile tabs retain the existing visual design. The [architecture glossary](../CONTEXT.md) follows the paper. The paper defines the learning cycle and the implementation notes specify the round rules.
+Status — in progress, 3 December 2026. Scope covers the Expo app, FastAPI, the shared contract, and Supabase Postgres in development and production. The Chat, Inventory and Profile tabs retain the existing visual design. The [architecture glossary](../CONTEXT.md) follows the paper. The paper defines the learning cycle and the implementation notes specify the round rules.
 
 ## Fit the learning cycle into the current UI
 
@@ -38,7 +38,7 @@ Use existing [models](../server/app/db/models.py), events, messages, scores, and
 
 ## Tutoring and discovery
 
-The tutoring graph uses the full T0–T7 templates in [tutoring.v2.toml](../server/app/agents/prompts/tutoring.v2.toml). Each call receives the shared context and its role instructions. The closing submission runs the Reflection Agent in revealed mode against the selected item, the learner’s path and their last assessment. The reveal and Chat display the same committed question. A failed generation leaves the third round ready for retry.
+The tutoring graph uses the T0–T7 templates in [tutoring.v4.toml](../server/app/agents/prompts/tutoring.v4.toml). The [adaptive opening milestone](adr/024-adaptive-opening-probes.md) gives each role the context it needs, generates one probe per exchange and checks active replies for disclosure across the track. The [assessment and photo guidance update](adr/026-independent-understanding-and-photo-privacy.md) distinguishes assisted reasoning from independent transfer and reviews photo suggestions for privacy. The closing submission runs the Reflection Agent in revealed mode against the selected item, the learner’s path and their last assessment. The reveal and Chat display the same committed question. A failed generation leaves the third round ready for retry.
 
 Implement a typed LangGraph state for the current round, learner label and rationale, open misconceptions, recent dialogue, inventory IDs, latest clue, and opt-ins. Persist durable state in the application database. Give each model-backed node its own versioned prompt and validated output.
 

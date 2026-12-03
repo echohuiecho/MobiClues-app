@@ -18,6 +18,7 @@ from app.api.inventory import owned_active, scored_item
 from app.api.schemas import Attachment, ChatRequest, Message, MessageList, MessagePage
 from app.api.sessions import current_clue
 from app.config import Settings, get_settings
+from app.core import tutoring
 from app.core.idempotency import claim_turn, fail_turn, request_hash
 from app.core.ids import uuid7
 from app.core.round_graph import run_round
@@ -27,6 +28,12 @@ from app.db.models import Message as MessageRow
 from app.db.models import Session as SessionRow
 from app.providers.base import ImagePart, LLMResult, TextPart
 from app.providers.registry import llm_for
+from app.safety.photo_advice import (
+    PHOTO_PRIVACY,
+    SAFE_PHOTO,
+    private_photo_risk,
+    repeats_sensitive_suggestion,
+)
 from app.storage.blobs import get_blob
 from app.storage.store import StorageError, get_blob_store
 
@@ -115,7 +122,13 @@ async def send_message(
     )
     if replay is not None and int(replay["http_status"]) == 200:
         response.headers["Idempotent-Replay"] = "true"
-        return MessageList.model_validate(replay["body"])
+        saved = MessageList.model_validate(replay["body"])
+        existing = db.get(SessionRow, id)
+        if existing:
+            visible = {m.id: m.text for m in _session_messages(db, existing)}
+            for message in saved.messages:
+                message.text = visible[message.id]
+        return saved
     game = db.get(SessionRow, id)
     if game is None or game.user_id != user.id or game.deleted_at is not None:
         fail_turn(db, turn, "VALIDATION_ERROR")
@@ -172,7 +185,9 @@ async def send_desk_message(
     )
     if replay is not None and int(replay["http_status"]) == 200:
         response.headers["Idempotent-Replay"] = "true"
-        return MessageList.model_validate(replay["body"])
+        saved = MessageList.model_validate(replay["body"])
+        _protect_photo_history(saved.messages)
+        return saved
     return await _converse(
         db,
         settings,
@@ -232,7 +247,7 @@ async def _converse(
 
     async def _ask() -> LLMResult[BaseModel]:
         return await llm.generate_json(
-            system=_CHAT_PROMPT.read_text(encoding="utf-8"),
+            system=_CHAT_PROMPT.read_text(encoding="utf-8") + "\n" + PHOTO_PRIVACY,
             parts=history_parts(prior, body.text, item_note=note, clue=clue, image=picture),
             schema=TutorReply,
             temperature=temperature,
@@ -243,6 +258,8 @@ async def _converse(
     result = await read_once(_ask, "The tutor could not answer")
     reply = result.value if isinstance(result.value, TutorReply) else None
     text = _shorten(reply.text) if reply and reply.text else "What would you like to know about it?"
+    if private_photo_risk(text) or repeats_sensitive_suggestion(text, body.text):
+        text = SAFE_PHOTO
     now = datetime.now(UTC)
     messages = [
         Message(
@@ -352,6 +369,37 @@ def _public_message(row: MessageRow) -> Message:
     )
 
 
+def _protect_photo_history(messages: list[Message]) -> None:
+    previous = ""
+    for message in messages:
+        if message.role == "user":
+            previous = message.text
+        elif message.role == "agent" and (
+            private_photo_risk(message.text) or repeats_sensitive_suggestion(message.text, previous)
+        ):
+            message.text = "Which everyday detail helped you develop your idea?"
+
+
+def _session_messages(db: Session, game: SessionRow) -> list[Message]:
+    rows = db.scalars(
+        select(MessageRow)
+        .where(MessageRow.session_id == game.id)
+        .order_by(MessageRow.created_at, MessageRow.id)
+    )
+    messages = [_public_message(row) for row in rows]
+    if game.workflow_version == "learning_v1" and game.status == "active":
+        artifact, targets = tutoring.session_targets(db, game)
+        dialogue: list[dict[str, object]] = [
+            {"role": m.role, "type": m.entry_type, "text": m.text} for m in messages
+        ]
+        tutoring.protect_history(artifact, tutoring.track_rules(db, artifact, targets), dialogue)
+        for message, line in zip(messages, dialogue, strict=True):
+            message.text = str(line["text"])
+    else:
+        _protect_photo_history(messages)
+    return messages
+
+
 @router.get("/v1/sessions/{id}/messages", response_model=MessagePage)
 def list_messages(
     id: str,
@@ -365,20 +413,14 @@ def list_messages(
     if game is None or game.user_id != user.id or game.deleted_at is not None:
         raise APIError(404, "VALIDATION_ERROR", "That session was not found")
     limit = max(1, min(limit, 100))
-    rows = list(
-        db.scalars(
-            select(MessageRow)
-            .where(MessageRow.session_id == id)
-            .order_by(MessageRow.created_at, MessageRow.id)
-        )
-    )
+    rows = _session_messages(db, game)
     if after:
         ids = [row.id for row in rows]
         if after in ids:
             rows = rows[ids.index(after) + 1 :]
     page = rows[:limit]
     next_id = page[-1].id if len(rows) > limit else None
-    return MessagePage(messages=[_public_message(row) for row in page], next=next_id)
+    return MessagePage(messages=page, next=next_id)
 
 
 @router.get("/v1/messages", response_model=MessagePage)
@@ -398,10 +440,12 @@ def list_desk_messages(
             .order_by(MessageRow.created_at, MessageRow.id)
         )
     )
+    messages = [_public_message(row) for row in rows]
+    _protect_photo_history(messages)
     if after:
-        ids = [row.id for row in rows]
+        ids = [message.id for message in messages]
         if after in ids:
-            rows = rows[ids.index(after) + 1 :]
-    page = rows[:limit]
-    next_id = page[-1].id if len(rows) > limit else None
-    return MessagePage(messages=[_public_message(row) for row in page], next=next_id)
+            messages = messages[ids.index(after) + 1 :]
+    page = messages[:limit]
+    next_id = page[-1].id if len(messages) > limit else None
+    return MessagePage(messages=page, next=next_id)
