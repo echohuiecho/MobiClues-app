@@ -2,7 +2,7 @@
 
 3 December 2026 · History track · English · Round 1
 
-**Historical baseline.** Both runs used tutoring-v3. [ADR 026](adr/026-independent-understanding-and-photo-privacy.md) describes the subsequent changes to assessment and photo guidance. The conversations below preserve the original outputs.
+**Historical baseline.** Both runs used tutoring-v3. See the [live v4 comparison](knowledge-checker-v4-live-comparison.md) for the follow-up results and [ADR 026](adr/026-independent-understanding-and-photo-privacy.md) for the design. The conversations below preserve the original outputs.
 
 **For evaluators.** This report names all three answers. The target headings, private assessments and review notes are annotations. Only the quoted dialogue and opening riddle represent what the learner receives.
 

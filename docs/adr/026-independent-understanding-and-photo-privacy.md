@@ -28,6 +28,8 @@ The closing Reflection Agent may name the revealed artifact. One additional priv
 
 ## Verification
 
-The [original conversations](../knowledge-checker-live-test.md) used v3. The [offline regression cases](../../server/tests/test_tutoring_calibration.py) cover the two uncertain learner examples, independent transfer after hints, unsupported quotations, later promotion, unsafe suggestions despite reviewer approval, and safe alternatives. They simulate provider decisions. A fresh live run would be needed to measure v4 behavior on Luna.
+The [original conversations](../knowledge-checker-live-test.md) used v3. The [offline regression cases](../../server/tests/test_tutoring_calibration.py) cover the two uncertain learner examples, independent transfer after hints, unsupported quotations, later promotion, unsafe suggestions despite reviewer approval, and safe alternatives. They simulate provider decisions.
+
+The [live Luna comparison](../knowledge-checker-v4-live-comparison.md) confirmed both original diagnosis corrections on identical dialogue. No displayed reply encouraged a sensitive photo. Four of six follow-ups lost a useful refusal and safe alternative during review. The report distinguishes the drafts from what learners actually saw.
 
 Redeploy the API to activate the change. The existing JSON decision records hold the extra evidence. The mobile contract and Supabase schema are unchanged.
